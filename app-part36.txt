@@ -1,0 +1,983 @@
+ZiBhaXIKCQljb25zdCBmbG9hdCBOID0gMi41NDVFMjU7IC8vIG51bWJlciBvZiBtb2xlY3VsZXMgcGVyIHVuaXQgdm9sdW1lIGZvciBhaXIgYXQgMjg4LjE1SyBhbmQgMTAxM21iIChzZWEgbGV2ZWwgLTQ1IGNlbHNpdXMpCgoJCS8vIG9wdGljYWwgbGVuZ3RoIGF0IHplbml0aCBmb3IgbW9sZWN1bGVzCgkJY29uc3QgZmxvYXQgcmF5bGVpZ2haZW5pdGhMZW5ndGggPSA4LjRFMzsKCQljb25zdCBmbG9hdCBtaWVaZW5pdGhMZW5ndGggPSAxLjI1RTM7CgkJLy8gNjYgYXJjIHNlY29uZHMgLT4gZGVncmVlcywgYW5kIHRoZSBjb3NpbmUgb2YgdGhhdAoJCWNvbnN0IGZsb2F0IHN1bkFuZ3VsYXJEaWFtZXRlckNvcyA9IDAuOTk5OTU2Njc2OTQ2NDQ4NDQzNTUzNTc0NjE5OTA2OTc2NDc4OTI2ODQ4NjkyODczOTAwODU5MzI0OwoKCQkvLyAzLjAgLyAoIDE2LjAgKiBwaSApCgkJY29uc3QgZmxvYXQgVEhSRUVfT1ZFUl9TSVhURUVOUEkgPSAwLjA1OTY4MzEwMzY1OTQ2MDc1OwoJCS8vIDEuMCAvICggNC4wICogcGkgKQoJCWNvbnN0IGZsb2F0IE9ORV9PVkVSX0ZPVVJQSSA9IDAuMDc5NTc3NDcxNTQ1OTQ3Njc7CgoJCWZsb2F0IHJheWxlaWdoUGhhc2UoIGZsb2F0IGNvc1RoZXRhICkgewoJCQlyZXR1cm4gVEhSRUVfT1ZFUl9TSVhURUVOUEkgKiAoIDEuMCArIHBvdyggY29zVGhldGEsIDIuMCApICk7CgkJfQoKCQlmbG9hdCBoZ1BoYXNlKCBmbG9hdCBjb3NUaGV0YSwgZmxvYXQgZyApIHsKCQkJZmxvYXQgZzIgPSBwb3coIGcsIDIuMCApOwoJCQlmbG9hdCBpbnZlcnNlID0gMS4wIC8gcG93KCAxLjAgLSAyLjAgKiBnICogY29zVGhldGEgKyBnMiwgMS41ICk7CgkJCXJldHVybiBPTkVfT1ZFUl9GT1VSUEkgKiAoICggMS4wIC0gZzIgKSAqIGludmVyc2UgKTsKCQl9CgoJCXZvaWQgbWFpbigpIHsKCgkJCXZlYzMgZGlyZWN0aW9uID0gbm9ybWFsaXplKCB2V29ybGRQb3NpdGlvbiAtIGNhbWVyYVBvc2l0aW9uICk7CgoJCQkvLyBvcHRpY2FsIGxlbmd0aAoJCQkvLyBjdXRvZmYgYW5nbGUgYXQgOTAgdG8gYXZvaWQgc2luZ3VsYXJpdHkgaW4gbmV4dCBmb3JtdWxhLgoJCQlmbG9hdCB6ZW5pdGhBbmdsZSA9IGFjb3MoIG1heCggMC4wLCBkaXJlY3Rpb24ueSApICk7CgkJCWZsb2F0IGludmVyc2UgPSAxLjAgLyAoIGNvcyggemVuaXRoQW5nbGUgKSArIDAuMTUgKiBwb3coIDkzLjg4NSAtICggKCB6ZW5pdGhBbmdsZSAqIDE4MC4wICkgLyBwaSApLCAtMS4yNTMgKSApOwoJCQlmbG9hdCBzUiA9IHJheWxlaWdoWmVuaXRoTGVuZ3RoICogaW52ZXJzZTsKCQkJZmxvYXQgc00gPSBtaWVaZW5pdGhMZW5ndGggKiBpbnZlcnNlOwoKCQkJLy8gY29tYmluZWQgZXh0aW5jdGlvbiBmYWN0b3IKCQkJdmVjMyBGZXggPSBleHAoIC0oIHZCZXRhUiAqIHNSICsgdkJldGFNICogc00gKSApOwoKCQkJLy8gaW4gc2NhdHRlcmluZwoJCQlmbG9hdCBjb3NUaGV0YSA9IGRvdCggZGlyZWN0aW9uLCB2U3VuRGlyZWN0aW9uICk7CgoJCQlmbG9hdCByUGhhc2UgPSByYXlsZWlnaFBoYXNlKCBjb3NUaGV0YSAqIDAuNSArIDAuNSApOwoJCQl2ZWMzIGJldGFSVGhldGEgPSB2QmV0YVIgKiByUGhhc2U7CgoJCQlmbG9hdCBtUGhhc2UgPSBoZ1BoYXNlKCBjb3NUaGV0YSwgbWllRGlyZWN0aW9uYWxHICk7CgkJCXZlYzMgYmV0YU1UaGV0YSA9IHZCZXRhTSAqIG1QaGFzZTsKCgkJCXZlYzMgTGluID0gcG93KCB2U3VuRSAqICggKCBiZXRhUlRoZXRhICsgYmV0YU1UaGV0YSApIC8gKCB2QmV0YVIgKyB2QmV0YU0gKSApICogKCAxLjAgLSBGZXggKSwgdmVjMyggMS41ICkgKTsKCQkJTGluICo9IG1peCggdmVjMyggMS4wICksIHBvdyggdlN1bkUgKiAoICggYmV0YVJUaGV0YSArIGJldGFNVGhldGEgKSAvICggdkJldGFSICsgdkJldGFNICkgKSAqIEZleCwgdmVjMyggMS4wIC8gMi4wICkgKSwgY2xhbXAoIHBvdyggMS4wIC0gdlN1bkRpcmVjdGlvbi55LCA1LjAgKSwgMC4wLCAxLjAgKSApOwoKCQkJLy8gbmlnaHRza3kKCQkJZmxvYXQgdGhldGEgPSBhY29zKCBkaXJlY3Rpb24ueSApOyAvLyBlbGV2YXRpb24gLS0+IHktYXhpcywgWy1waS8yLCBwaS8yXQoJCQlmbG9hdCBwaGkgPSBhdGFuKCBkaXJlY3Rpb24ueiwgZGlyZWN0aW9uLnggKTsgLy8gYXppbXV0aCAtLT4geC1heGlzIFstcGkvMiwgcGkvMl0KCQkJdmVjMiB1diA9IHZlYzIoIHBoaSwgdGhldGEgKSAvIHZlYzIoIDIuMCAqIHBpLCBwaSApICsgdmVjMiggMC41LCAwLjAgKTsKCQkJdmVjMyBMMCA9IHZlYzMoIDAuMSApICogRmV4OwoKCQkJLy8gY29tcG9zaXRpb24gKyBzb2xhciBkaXNjCgkJCWZsb2F0IHN1bmRpc2MgPSBjbGFtcCggKCBjb3NUaGV0YSAtIHN1bkFuZ3VsYXJEaWFtZXRlckNvcyApICogNTAwMDAuMCwgMC4wLCAxLjAgKSAqIHNob3dTdW5EaXNjOwoJCQl2ZWMzIHN1bmRpc2NDb2xvciA9ICggNzYwLjAgKiBzdW5kaXNjICkgKiBtaW4oIHZTdW5FICogRmV4LCA4MC4wICk7CgoJCQl2ZWMzIHRleENvbG9yID0gKCBMaW4gKyBMMCApICogMC4wNCArIHN1bmRpc2NDb2xvciArIHZlYzMoIDAuMCwgMC4wMDAzLCAwLjAwMDc1ICk7CgoJCQkvLyBDbG91ZHMKCQkJaWYgKCBkaXJlY3Rpb24ueSA+IDAuMCAmJiBjbG91ZENvdmVyYWdlID4gMC4wICkgewoKCQkJCS8vIFByb2plY3QgdG8gY2xvdWQgcGxhbmUgKGhpZ2hlciBlbGV2YXRpb24gPSBjbG91ZHMgYXBwZWFyIGxvd2VyL2Nsb3NlcikKCQkJCWZsb2F0IGVsZXZhdGlvbiA9IG1peCggMS4wLCAwLjEsIGNsb3VkRWxldmF0aW9uICk7CgkJCQl2ZWMyIGNsb3VkVVYgPSBkaXJlY3Rpb24ueHogLyAoIGRpcmVjdGlvbi55ICogZWxldmF0aW9uICk7CgkJCQljbG91ZFVWICo9IGNsb3VkU2NhbGU7CgkJCQljbG91ZFVWICs9IHRpbWUgKiBjbG91ZFNwZWVkOwoKCQkJCS8vIENsb3VkIGRlbnNpdHkgZmllbGQKCQkJCWZsb2F0IGV2b2x2ZSA9IHRpbWUgKiBjbG91ZFNwZWVkICogMzAwLjA7CgkJCQlmbG9hdCBjbG91ZE5vaXNlID0gY2xhbXAoIGZibSggY2xvdWRVViAqIDEwMDAuMCwgZXZvbHZlICkgKiAwLjcgKyAwLjUsIDAuMCwgMS4wICk7CgoJCQkJLy8gTGFyZ2Utc2NhbGUgY292ZXJhZ2UgdmFyaWF0aW9uOiBjbGVhciBnYXBzIG5leHQgdG8gZGVuc2UgYmFua3MKCQkJCWZsb2F0IHJlZ2lvbiA9IG5vaXNlKCBjbG91ZFVWICogMzAwLjAgKSAqIDAuMzcgKyAwLjU7CgkJCQlmbG9hdCBjb3YgPSBjbGFtcCggY2xvdWRDb3ZlcmFnZSArICggcmVnaW9uIC0gMC41ICkgKiAwLjYsIDAuMCwgMS4wICk7CgoJCQkJLy8gQ2FydmUgY2xvdWRzIHdoZXJlIG5vaXNlIHJpc2VzIGFib3ZlIHRoZSBjb3ZlcmFnZSBsZXZlbAoJCQkJZmxvYXQgdGhyZXNob2xkID0gMS4wIC0gY292OwoJCQkJZmxvYXQgY2xvdWRNYXNrID0gc21vb3Roc3RlcCggdGhyZXNob2xkLCB0aHJlc2hvbGQgKyAwLjMsIGNsb3VkTm9pc2UgKTsKCgkJCQkvLyBGYWRlIGNsb3VkcyBuZWFyIGhvcml6b24gKGFkanVzdGVkIGJ5IGVsZXZhdGlvbikKCQkJCWZsb2F0IGhvcml6b25GYWRlID0gc21vb3Roc3RlcCggMC4wLCAwLjAzICsgMC4wNiAqIGNsb3VkRWxldmF0aW9uLCBkaXJlY3Rpb24ueSApOwoJCQkJY2xvdWRNYXNrICo9IGhvcml6b25GYWRlOwoKCQkJCS8vIENsb3VkIGxpZ2h0aW5nIGZyb20gdGhlIHNreSdzIG93biByYWRpYW5jZQoJCQkJZmxvYXQgZGF5RmFjdG9yID0gc21vb3Roc3RlcCggLTAuMDgsIDAuMywgdlN1bkRpcmVjdGlvbi55ICk7CgkJCQl2ZWMzIHN1bkNvbG9yID0gdlN1bkUgKiBGZXggKiAwLjIyICogMC4wNDsgLy8gMC4yMiB+IGFsYmVkby9waSwgMC4wNCA9IGV4cG9zdXJlOyB0aGUgYWVyaWFsIGNvbXBvc2l0ZSBhZGRzIHRoZSBleWUtbGVnIGV4dGluY3Rpb24KCQkJCXZlYzMgc2t5QW1iaWVudCA9IExpbiAqIDAuMDQgKyB2ZWMzKCAwLjAsIDAuMDAwMywgMC4wMDA3NSApOwoKCQkJCS8vIEJlZXItcG93ZGVyIHNlbGYtc2hhZG93IGZyb20gdGhlIHNhbXBsZWQgZGVuc2l0eQoJCQkJZmxvYXQgZGVwdGggPSBtYXgoIDAuMCwgY2xvdWROb2lzZSAtIHRocmVzaG9sZCApOwoJCQkJZmxvYXQgYmVlciA9IGV4cCggZGVwdGggKiAtNC4wICk7CgkJCQlmbG9hdCBwb3dkZXIgPSAxLjAgLSBiZWVyICogYmVlcjsgLy8gYmVlcipiZWVyID09IGV4cCgtOCpkZXB0aCkKCQkJCWZsb2F0IHNoYWRlID0gbWl4KCAwLjQ1LCAxLjAsIGNsYW1wKCBiZWVyICogcG93ZGVyICogMi42LCAwLjAsIDEuMCApICk7IC8vIDIuNiA9IDEvMC4zODUsIG5vcm1hbGl6ZXMgYmVlcipwb3dkZXIgcGVhayB0byAxCgoJCQkJLy8gSGVueWV5LUdyZWVuc3RlaW4gZm9yd2FyZCBsb2JlICggZyA9IDAuNyApOiBzaWx2ZXIgbGluaW5nIG9uIHJpbXMgdG93YXJkIHRoZSBzdW4KCQkJCWZsb2F0IHNpbHZlciA9IGNsYW1wKCAwLjUxIC8gcG93KCAxLjQ5IC0gY29zVGhldGEgKiAxLjQsIDEuNSApLCAwLjAsIDMuMCApOyAvLyAwLjUxPTEtZ14yLCAxLjQ5PTErZ14yLCAxLjQ9MmcKCQkJCWZsb2F0IGVkZ2UgPSBjbG91ZE1hc2sgKiAoIDEuMCAtIGNsb3VkTWFzayApICogNC4wOwoKCQkJCXZlYzMgY2xvdWRDb2xvciA9IHNreUFtYmllbnQgKyBzdW5Db2xvciAqIHNoYWRlOwoJCQkJY2xvdWRDb2xvciArPSBzdW5Db2xvciAqIHNpbHZlciAqIGVkZ2UgKiAwLjY7CgkJCQljbG91ZENvbG9yICo9IG1heCggZGF5RmFjdG9yLCAwLjAzICk7CgoJCQkJLy8gQ2xvdWQgb3BhY2l0eSB2aWEgQmVlcidzIGxhdzogZGVuc2l0eSBzZXRzIGhvdyBzb2xpZCB0aGUgY2xvdWRzIGdldAoJCQkJZmxvYXQgYWxwaGEgPSAoIDEuMCAtIGV4cCggZGVwdGggKiBjbG91ZERlbnNpdHkgKiAtMTIuMCApICkgKiBob3Jpem9uRmFkZTsKCgkJCQkvLyBPY2NsdWRlIHRoZSBzdW4gZGlzYy9nbG93IGJlaGluZCBvcGFxdWUgY2xvdWQKCQkJCXRleENvbG9yIC09IEwwICogMC4wNCAqIGFscGhhOwoKCQkJCS8vIENvbXBvc2l0ZSB0aHJvdWdoIHRoZSBhdG1vc3BoZXJlIHNvIGRpc3RhbnQgY2xvdWRzIGRpc3NvbHZlIGludG8gaGF6ZQoJCQkJdmVjMyBjbG91ZEFlcmlhbCA9IG1peCggdGV4Q29sb3IsIGNsb3VkQ29sb3IsIEZleCApOwoJCQkJdGV4Q29sb3IgPSBtaXgoIHRleENvbG9yLCBjbG91ZEFlcmlhbCwgYWxwaGEgKTsKCgkJCX0KCgkJCWdsX0ZyYWdDb2xvciA9IHZlYzQoIHRleENvbG9yLCAxLjAgKTsKCgkJCSNpbmNsdWRlIDx0b25lbWFwcGluZ19mcmFnbWVudD4KCQkJI2luY2x1ZGUgPGNvbG9yc3BhY2VfZnJhZ21lbnQ+CgoJCX1gfTt2YXIgSHU9Y2xhc3MgZXh0ZW5kcyBzdHtjb25zdHJ1Y3RvcihlPWRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoImRpdiIpKXtzdXBlcigpLHRoaXMuaXNDU1MyRE9iamVjdD0hMCx0aGlzLmVsZW1lbnQ9ZSx0aGlzLmVsZW1lbnQuc3R5bGUucG9zaXRpb249ImFic29sdXRlIix0aGlzLmVsZW1lbnQuc3R5bGUudXNlclNlbGVjdD0ibm9uZSIsdGhpcy5lbGVtZW50LnNldEF0dHJpYnV0ZSgiZHJhZ2dhYmxlIiwhMSksdGhpcy5jZW50ZXI9bmV3IFooLjUsLjUpLHRoaXMucm90YXRpb24yRD0wLHRoaXMuYWRkRXZlbnRMaXN0ZW5lcigicmVtb3ZlZCIsZnVuY3Rpb24oKXt0aGlzLnRyYXZlcnNlKGZ1bmN0aW9uKHQpe3QuZWxlbWVudCYmdC5lbGVtZW50IGluc3RhbmNlb2YgdC5lbGVtZW50Lm93bmVyRG9jdW1lbnQuZGVmYXVsdFZpZXcuRWxlbWVudCYmdC5lbGVtZW50LnBhcmVudE5vZGUhPT1udWxsJiZ0LmVsZW1lbnQucmVtb3ZlKCl9KX0pfWNvcHkoZSx0KXtyZXR1cm4gc3VwZXIuY29weShlLHQpLHRoaXMuZWxlbWVudD1lLmVsZW1lbnQuY2xvbmVOb2RlKCEwKSx0aGlzLmNlbnRlcj1lLmNlbnRlcix0aGlzLnJvdGF0aW9uMkQ9ZS5yb3RhdGlvbjJELHRoaXN9fSxXbz1uZXcgUixlXz1uZXcgT2UsdF89bmV3IE9lLG5fPW5ldyBSLGlfPW5ldyBSLFd1PWNsYXNze2NvbnN0cnVjdG9yKGU9e30pe2xldCB0PXRoaXMsbixpLHMsbyxhPXtvYmplY3RzOm5ldyBXZWFrTWFwfSxsPWUuZWxlbWVudCE9PXZvaWQgMD9lLmVsZW1lbnQ6ZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgiZGl2Iik7bC5zdHlsZS5vdmVyZmxvdz0iaGlkZGVuIix0aGlzLmRvbUVsZW1lbnQ9bCx0aGlzLnNvcnRPYmplY3RzPSEwLHRoaXMuZ2V0U2l6ZT1mdW5jdGlvbigpe3JldHVybnt3aWR0aDpuLGhlaWdodDppfX0sdGhpcy5yZW5kZXI9ZnVuY3Rpb24ocCxfKXtwLm1hdHJpeFdvcmxkQXV0b1VwZGF0ZT09PSEwJiZwLnVwZGF0ZU1hdHJpeFdvcmxkKCksXy5wYXJlbnQ9PT1udWxsJiZfLm1hdHJpeFdvcmxkQXV0b1VwZGF0ZT09PSEwJiZfLnVwZGF0ZU1hdHJpeFdvcmxkKCksZV8uY29weShfLm1hdHJpeFdvcmxkSW52ZXJzZSksdF8ubXVsdGlwbHlNYXRyaWNlcyhfLnByb2plY3Rpb25NYXRyaXgsZV8pLGgocCxwLF8pLHRoaXMuc29ydE9iamVjdHMmJmYocCl9LHRoaXMuc2V0U2l6ZT1mdW5jdGlvbihwLF8pe249cCxpPV8scz1uLzIsbz1pLzIsbC5zdHlsZS53aWR0aD1wKyJweCIsbC5zdHlsZS5oZWlnaHQ9XysicHgifTtmdW5jdGlvbiBjKHApe3AuaXNDU1MyRE9iamVjdCYmKHAuZWxlbWVudC5zdHlsZS5kaXNwbGF5PSJub25lIik7Zm9yKGxldCBfPTAsZz1wLmNoaWxkcmVuLmxlbmd0aDtfPGc7XysrKWMocC5jaGlsZHJlbltfXSl9ZnVuY3Rpb24gaChwLF8sZyl7aWYocC52aXNpYmxlPT09ITEpe2MocCk7cmV0dXJufWlmKHAuaXNDU1MyRE9iamVjdCl7V28uc2V0RnJvbU1hdHJpeFBvc2l0aW9uKHAubWF0cml4V29ybGQpLFdvLmFwcGx5TWF0cml4NCh0Xyk7bGV0IG09V28uej49LTEmJldvLno8PTEmJnAubGF5ZXJzLnRlc3QoZy5sYXllcnMpPT09ITAsdj1wLmVsZW1lbnQ7aWYodi5zdHlsZS5kaXNwbGF5PW09PT0hMD8iIjoibm9uZSIsbT09PSEwKXtwLm9uQmVmb3JlUmVuZGVyKHQsXyxnKTtsZXQgeD0xMDAqcC5jZW50ZXIueCxiPTEwMCpwLmNlbnRlci55O3Yuc3R5bGUudHJhbnNmb3JtT3JpZ2luPWAke3h9JSAke2J9JWA7bGV0IFQ9LXAucm90YXRpb24yRCx3PVdvLngqcytzLHk9LVdvLnkqbytvO3Yuc3R5bGUudHJhbnNmb3JtPWB0cmFuc2xhdGUoJHsteH0lLCAkey1ifSUpIHRyYW5zbGF0ZSgke3d9cHgsICR7eX1weCkgcm90YXRlKCR7VH1yYWQpYCx2LnBhcmVudE5vZGUhPT1sJiZsLmFwcGVuZENoaWxkKHYpLHAub25BZnRlclJlbmRlcih0LF8sZyl9bGV0IE09e2Rpc3RhbmNlVG9DYW1lcmFTcXVhcmVkOnUoZyxwKX07YS5vYmplY3RzLnNldChwLE0pfWZvcihsZXQgbT0wLHY9cC5jaGlsZHJlbi5sZW5ndGg7bTx2O20rKyloKHAuY2hpbGRyZW5bbV0sXyxnKX1mdW5jdGlvbiB1KHAsXyl7cmV0dXJuIG5fLnNldEZyb21NYXRyaXhQb3NpdGlvbihwLm1hdHJpeFdvcmxkKSxpXy5zZXRGcm9tTWF0cml4UG9zaXRpb24oXy5tYXRyaXhXb3JsZCksbl8uZGlzdGFuY2VUb1NxdWFyZWQoaV8pfWZ1bmN0aW9uIGQocCl7bGV0IF89W107cmV0dXJuIHAudHJhdmVyc2VWaXNpYmxlKGZ1bmN0aW9uKGcpe2cuaXNDU1MyRE9iamVjdCYmXy5wdXNoKGcpfSksX31mdW5jdGlvbiBmKHApe2xldCBfPWQocCkuc29ydChmdW5jdGlvbihtLHYpe2lmKG0ucmVuZGVyT3JkZXIhPT12LnJlbmRlck9yZGVyKXJldHVybiB2LnJlbmRlck9yZGVyLW0ucmVuZGVyT3JkZXI7bGV0IE09YS5vYmplY3RzLmdldChtKS5kaXN0YW5jZVRvQ2FtZXJhU3F1YXJlZCx4PWEub2JqZWN0cy5nZXQodikuZGlzdGFuY2VUb0NhbWVyYVNxdWFyZWQ7cmV0dXJuIE0teH0pLGc9Xy5sZW5ndGg7Zm9yKGxldCBtPTAsdj1fLmxlbmd0aDttPHY7bSsrKV9bbV0uZWxlbWVudC5zdHlsZS56SW5kZXg9Zy1tfX19O3ZhcntsZXJwOmxyfT1mcyxhbj1bMTUxLDE2MCwxMzcsOTEsOTAsMTUsMTMxLDEzLDIwMSw5NSw5Niw1MywxOTQsMjMzLDcsMjI1LDE0MCwzNiwxMDMsMzAsNjksMTQyLDgsOTksMzcsMjQwLDIxLDEwLDIzLDE5MCw2LDE0OCwyNDcsMTIwLDIzNCw3NSwwLDI2LDE5Nyw2Miw5NCwyNTIsMjE5LDIwMywxMTcsMzUsMTEsMzIsNTcsMTc3LDMzLDg4LDIzNywxNDksNTYsODcsMTc0LDIwLDEyNSwxMzYsMTcxLDE2OCw2OCwxNzUsNzQsMTY1LDcxLDEzNCwxMzksNDgsMjcsMTY2LDc3LDE0NiwxNTgsMjMxLDgzLDExMSwyMjksMTIyLDYwLDIxMSwxMzMsMjMwLDIyMCwxMDUsOTIsNDEsNTUsNDYsMjQ1LDQwLDI0NCwxMDIsMTQzLDU0LDY1LDI1LDYzLDE2MSwxLDIxNiw4MCw3MywyMDksNzYsMTMyLDE4NywyMDgsODksMTgsMTY5LDIwMCwxOTYsMTM1LDEzMCwxMTYsMTg4LDE1OSw4NiwxNjQsMTAwLDEwOSwxOTgsMTczLDE4NiwzLDY0LDUyLDIxNywyMjYsMjUwLDEyNCwxMjMsNSwyMDIsMzgsMTQ3LDExOCwxMjYsMjU1LDgyLDg1LDIxMiwyMDcsMjA2LDU5LDIyNyw0NywxNiw1OCwxNywxODIsMTg5LDI4LDQyLDIyMywxODMsMTcwLDIxMywxMTksMjQ4LDE1MiwyLDQ0LDE1NCwxNjMsNzAsMjIxLDE1MywxMDEsMTU1LDE2Nyw0MywxNzIsOSwxMjksMjIsMzksMjUzLDE5LDk4LDEwOCwxMTAsNzksMTEzLDIyNCwyMzIsMTc4LDE4NSwxMTIsMTA0LDIxOCwyNDYsOTcsMjI4LDI1MSwzNCwyNDIsMTkzLDIzOCwyMTAsMTQ0LDEyLDE5MSwxNzksMTYyLDI0MSw4MSw1MSwxNDUsMjM1LDI0OSwxNCwyMzksMTA3LDQ5LDE5MiwyMTQsMzEsMTgxLDE5OSwxMDYsMTU3LDE4NCw4NCwyMDQsMTc2LDExNSwxMjEsNTAsNDUsMTI3LDQsMTUwLDI1NCwxMzgsMjM2LDIwNSw5MywyMjIsMTE0LDY3LDI5LDI0LDcyLDI0MywxNDEsMTI4LDE5NSw3OCw2NiwyMTUsNjEsMTU2LDE4MF07Zm9yKGxldCByPTA7cjwyNTY7cisrKWFuWzI1NityXT1hbltyXTtmdW5jdGlvbiBWcChyKXtyZXR1cm4gcipyKnIqKHIqKHIqNi0xNSkrMTApfWZ1bmN0aW9uIGdzKHIsZSx0LG4pe2xldCBpPXImMTUscz1pPDg/ZTp0LG89aTw0P3Q6aT09MTJ8fGk9PTE0P2U6bjtyZXR1cm4oKGkmMSk9PTA/czotcykrKChpJjIpPT0wP286LW8pfXZhciBYdT1jbGFzc3tub2lzZShlLHQsbil7bGV0IGk9TWF0aC5mbG9vcihlKSxzPU1hdGguZmxvb3IodCksbz1NYXRoLmZsb29yKG4pLGE9aSYyNTUsbD1zJjI1NSxjPW8mMjU1O2UtPWksdC09cyxuLT1vO2xldCBoPWUtMSx1PXQtMSxkPW4tMSxmPVZwKGUpLHA9VnAodCksXz1WcChuKSxnPWFuW2FdK2wsbT1hbltnXStjLHY9YW5bZysxXStjLE09YW5bYSsxXStsLHg9YW5bTV0rYyxiPWFuW00rMV0rYztyZXR1cm4gbHIobHIobHIoZ3MoYW5bbV0sZSx0LG4pLGdzKGFuW3hdLGgsdCxuKSxmKSxscihncyhhblt2XSxlLHUsbiksZ3MoYW5bYl0saCx1LG4pLGYpLHApLGxyKGxyKGdzKGFuW20rMV0sZSx0LGQpLGdzKGFuW3grMV0saCx0LGQpLGYpLGxyKGdzKGFuW3YrMV0sZSx1LGQpLGdzKGFuW2IrMV0saCx1LGQpLGYpLHApLF8pfX07dmFyIHF1PWNsYXNze2NvbnN0cnVjdG9yKGU9TWF0aCl7dGhpcy5ncmFkMz1bWzEsMSwwXSxbLTEsMSwwXSxbMSwtMSwwXSxbLTEsLTEsMF0sWzEsMCwxXSxbLTEsMCwxXSxbMSwwLC0xXSxbLTEsMCwtMV0sWzAsMSwxXSxbMCwtMSwxXSxbMCwxLC0xXSxbMCwtMSwtMV1dLHRoaXMuZ3JhZDQ9W1swLDEsMSwxXSxbMCwxLDEsLTFdLFswLDEsLTEsMV0sWzAsMSwtMSwtMV0sWzAsLTEsMSwxXSxbMCwtMSwxLC0xXSxbMCwtMSwtMSwxXSxbMCwtMSwtMSwtMV0sWzEsMCwxLDFdLFsxLDAsMSwtMV0sWzEsMCwtMSwxXSxbMSwwLC0xLC0xXSxbLTEsMCwxLDFdLFstMSwwLDEsLTFdLFstMSwwLC0xLDFdLFstMSwwLC0xLC0xXSxbMSwxLDAsMV0sWzEsMSwwLC0xXSxbMSwtMSwwLDFdLFsxLC0xLDAsLTFdLFstMSwxLDAsMV0sWy0xLDEsMCwtMV0sWy0xLC0xLDAsMV0sWy0xLC0xLDAsLTFdLFsxLDEsMSwwXSxbMSwxLC0xLDBdLFsxLC0xLDEsMF0sWzEsLTEsLTEsMF0sWy0xLDEsMSwwXSxbLTEsMSwtMSwwXSxbLTEsLTEsMSwwXSxbLTEsLTEsLTEsMF1dLHRoaXMucD1bXTtmb3IobGV0IHQ9MDt0PDI1Njt0KyspdGhpcy5wW3RdPU1hdGguZmxvb3IoZS5yYW5kb20oKSoyNTYpO3RoaXMucGVybT1bXTtmb3IobGV0IHQ9MDt0PDUxMjt0KyspdGhpcy5wZXJtW3RdPXRoaXMucFt0JjI1NV07dGhpcy5zaW1wbGV4PVtbMCwxLDIsM10sWzAsMSwzLDJdLFswLDAsMCwwXSxbMCwyLDMsMV0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMCwwLDAsMF0sWzEsMiwzLDBdLFswLDIsMSwzXSxbMCwwLDAsMF0sWzAsMywxLDJdLFswLDMsMiwxXSxbMCwwLDAsMF0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMSwzLDIsMF0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMCwwLDAsMF0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMCwwLDAsMF0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMSwyLDAsM10sWzAsMCwwLDBdLFsxLDMsMCwyXSxbMCwwLDAsMF0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMiwzLDAsMV0sWzIsMywxLDBdLFsxLDAsMiwzXSxbMSwwLDMsMl0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMCwwLDAsMF0sWzIsMCwzLDFdLFswLDAsMCwwXSxbMiwxLDMsMF0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMCwwLDAsMF0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMCwwLDAsMF0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMiwwLDEsM10sWzAsMCwwLDBdLFswLDAsMCwwXSxbMCwwLDAsMF0sWzMsMCwxLDJdLFszLDAsMiwxXSxbMCwwLDAsMF0sWzMsMSwyLDBdLFsyLDEsMCwzXSxbMCwwLDAsMF0sWzAsMCwwLDBdLFswLDAsMCwwXSxbMywxLDAsMl0sWzAsMCwwLDBdLFszLDIsMCwxXSxbMywyLDEsMF1dfW5vaXNlKGUsdCl7bGV0IG4saSxzLG89LjUqKE1hdGguc3FydCgzKS0xKSxhPShlK3QpKm8sbD1NYXRoLmZsb29yKGUrYSksYz1NYXRoLmZsb29yKHQrYSksaD0oMy1NYXRoLnNxcnQoMykpLzYsdT0obCtjKSpoLGQ9bC11LGY9Yy11LHA9ZS1kLF89dC1mLGcsbTtwPl8/KGc9MSxtPTApOihnPTAsbT0xKTtsZXQgdj1wLWcraCxNPV8tbStoLHg9cC0xKzIqaCxiPV8tMSsyKmgsVD1sJjI1NSx3PWMmMjU1LHk9dGhpcy5wZXJtW1QrdGhpcy5wZXJtW3ddXSUxMixFPXRoaXMucGVybVtUK2crdGhpcy5wZXJtW3crbV1dJTEyLEM9dGhpcy5wZXJtW1QrMSt0aGlzLnBlcm1bdysxXV0lMTIsST0uNS1wKnAtXypfO0k8MD9uPTA6KEkqPUksbj1JKkkqdGhpcy5fZG90KHRoaXMuZ3JhZDNbeV0scCxfKSk7bGV0IEw9LjUtdip2LU0qTTtMPDA/aT0wOihMKj1MLGk9TCpMKnRoaXMuX2RvdCh0aGlzLmdyYWQzW0VdLHYsTSkpO2xldCBGPS41LXgqeC1iKmI7cmV0dXJuIEY8MD9zPTA6KEYqPUYscz1GKkYqdGhpcy5fZG90KHRoaXMuZ3JhZDNbQ10seCxiKSksNzAqKG4raStzKX1ub2lzZTNkKGUsdCxuKXtsZXQgaSxzLG8sYSxjPShlK3QrbikqLjMzMzMzMzMzMzMzMzMzMzMsaD1NYXRoLmZsb29yKGUrYyksdT1NYXRoLmZsb29yKHQrYyksZD1NYXRoLmZsb29yKG4rYyksZj0xLzYscD0oaCt1K2QpKmYsXz1oLXAsZz11LXAsbT1kLXAsdj1lLV8sTT10LWcseD1uLW0sYixULHcseSxFLEM7dj49TT9NPj14PyhiPTEsVD0wLHc9MCx5PTEsRT0xLEM9MCk6dj49eD8oYj0xLFQ9MCx3PTAseT0xLEU9MCxDPTEpOihiPTAsVD0wLHc9MSx5PTEsRT0wLEM9MSk6TTx4PyhiPTAsVD0wLHc9MSx5PTAsRT0xLEM9MSk6djx4PyhiPTAsVD0xLHc9MCx5PTAsRT0xLEM9MSk6KGI9MCxUPTEsdz0wLHk9MSxFPTEsQz0wKTtsZXQgST12LWIrZixMPU0tVCtmLEY9eC13K2YsRD12LXkrMipmLEI9TS1FKzIqZixXPXgtQysyKmYsWD12LTErMypmLGllPU0tMSszKmYsaz14LTErMypmLEo9aCYyNTUsJD11JjI1NSxFZT1kJjI1NSxtZT10aGlzLnBlcm1bSit0aGlzLnBlcm1bJCt0aGlzLnBlcm1bRWVdXV0lMTIsSmU9dGhpcy5wZXJtW0orYit0aGlzLnBlcm1bJCtUK3RoaXMucGVybVtFZSt3XV1dJTEyLFhlPXRoaXMucGVybVtKK3krdGhpcy5wZXJtWyQrRSt0aGlzLnBlcm1bRWUrQ11dXSUxMixZZT10aGlzLnBlcm1bSisxK3RoaXMucGVybVskKzErdGhpcy5wZXJtW0VlKzFdXV0lMTIsWT0uNi12KnYtTSpNLXgqeDtZPDA/aT0wOihZKj1ZLGk9WSpZKnRoaXMuX2RvdDModGhpcy5ncmFkM1ttZV0sdixNLHgpKTtsZXQgUT0uNi1JKkktTCpMLUYqRjtRPDA/cz0wOihRKj1RLHM9USpRKnRoaXMuX2RvdDModGhpcy5ncmFkM1tKZV0sSSxMLEYpKTtsZXQgaGU9LjYtRCpELUIqQi1XKlc7aGU8MD9vPTA6KGhlKj1oZSxvPWhlKmhlKnRoaXMuX2RvdDModGhpcy5ncmFkM1tYZV0sRCxCLFcpKTtsZXQgUmU9LjYtWCpYLWllKmllLWsqaztyZXR1cm4gUmU8MD9hPTA6KFJlKj1SZSxhPVJlKlJlKnRoaXMuX2RvdDModGhpcy5ncmFkM1tZZV0sWCxpZSxrKSksMzIqKGkrcytvK2EpfW5vaXNlNGQoZSx0LG4saSl7bGV0IHM9dGhpcy5ncmFkNCxvPXRoaXMuc2ltcGxleCxhPXRoaXMucGVybSxsPShNYXRoLnNxcnQoNSktMSkvNCxjPSg1LU1hdGguc3FydCg1KSkvMjAsaCx1LGQsZixwLF89KGUrdCtuK2kpKmwsZz1NYXRoLmZsb29yKGUrXyksbT1NYXRoLmZsb29yKHQrXyksdj1NYXRoLmZsb29yKG4rXyksTT1NYXRoLmZsb29yKGkrXykseD0oZyttK3YrTSkqYyxiPWcteCxUPW0teCx3PXYteCx5PU0teCxFPWUtYixDPXQtVCxJPW4tdyxMPWkteSxGPUU+Qz8zMjowLEQ9RT5JPzE2OjAsQj1DPkk/ODowLFc9RT5MPzQ6MCxYPUM+TD8yOjAsaWU9ST5MPzE6MCxrPUYrRCtCK1crWCtpZSxKPW9ba11bMF0+PTM/MTowLCQ9b1trXVsxXT49Mz8xOjAsRWU9b1trXVsyXT49Mz8xOjAsbWU9b1trXVszXT49Mz8xOjAsSmU9b1trXVswXT49Mj8xOjAsWGU9b1trXVsxXT49Mj8xOjAsWWU9b1trXVsyXT49Mj8xOjAsWT1vW2tdWzNdPj0yPzE6MCxRPW9ba11bMF0+PTE/MTowLGhlPW9ba11bMV0+PTE/MTowLFJlPW9ba11bMl0+PTE/MTowLE1lPW9ba11bM10+PTE/MTowLEdlPUUtSitjLGN0PUMtJCtjLHRlPUktRWUrYyxyZT1MLW1lK2Msb2U9RS1KZSsyKmMsYWU9Qy1YZSsyKmMsdWU9SS1ZZSsyKmMsVmU9TC1ZKzIqYyxCZT1FLVErMypjLEhlPUMtaGUrMypjLFplPUktUmUrMypjLE49TC1NZSszKmMsbHQ9RS0xKzQqYyxldD1DLTErNCpjLFA9SS0xKzQqYyxTPUwtMSs0KmMsej1nJjI1NSxWPW0mMjU1LEs9diYyNTUsbGU9TSYyNTUsZGU9YVt6K2FbVithW0srYVtsZV1dXV0lMzIsaj1hW3orSithW1YrJCthW0srRWUrYVtsZSttZV1dXV0lMzIsbmU9YVt6K0plK2FbVitYZSthW0srWWUrYVtsZStZXV1dXSUzMixfZT1hW3orUSthW1YraGUrYVtLK1JlK2FbbGUrTWVdXV1dJTMyLFVlPWFbeisxK2FbVisxK2FbSysxK2FbbGUrMV1dXV0lMzIscGU9LjYtRSpFLUMqQy1JKkktTCpMO3BlPDA/aD0wOihwZSo9cGUsaD1wZSpwZSp0aGlzLl9kb3Q0KHNbZGVdLEUsQyxJLEwpKTtsZXQgZmU9LjYtR2UqR2UtY3QqY3QtdGUqdGUtcmUqcmU7ZmU8MD91PTA6KGZlKj1mZSx1PWZlKmZlKnRoaXMuX2RvdDQoc1tqXSxHZSxjdCx0ZSxyZSkpO2xldCBQZT0uNi1vZSpvZS1hZSphZS11ZSp1ZS1WZSpWZTtQZTwwP2Q9MDooUGUqPVBlLGQ9UGUqUGUqdGhpcy5fZG90NChzW25lXSxvZSxhZSx1ZSxWZSkpO2xldCB6ZT0uNi1CZSpCZS1IZSpIZS1aZSpaZS1OKk47emU8MD9mPTA6KHplKj16ZSxmPXplKnplKnRoaXMuX2RvdDQoc1tfZV0sQmUsSGUsWmUsTikpO2xldCBLZT0uNi1sdCpsdC1ldCpldC1QKlAtUypTO3JldHVybiBLZTwwP3A9MDooS2UqPUtlLHA9S2UqS2UqdGhpcy5fZG90NChzW1VlXSxsdCxldCxQLFMpKSwyNyooaCt1K2QrZitwKX1fZG90KGUsdCxuKXtyZXR1cm4gZVswXSp0K2VbMV0qbn1fZG90MyhlLHQsbixpKXtyZXR1cm4gZVswXSp0K2VbMV0qbitlWzJdKml9X2RvdDQoZSx0LG4saSxzKXtyZXR1cm4gZVswXSp0K2VbMV0qbitlWzJdKmkrZVszXSpzfX07Z2xvYmFsVGhpcy5USFJFRT1PYmplY3QuYXNzaWduKHt9LG5wLHtPcmJpdENvbnRyb2xzOk9vLE1hcENvbnRyb2xzOlB1LEdMVEZMb2FkZXI6TnUsUm9vbUVudmlyb25tZW50Ok91LEVmZmVjdENvbXBvc2VyOnp1LFJlbmRlclBhc3M6a3UsU2hhZGVyUGFzczpHbyxVbnJlYWxCbG9vbVBhc3M6SG8sT3V0cHV0UGFzczpWdSxSb3VuZGVkQm94R2VvbWV0cnk6R3UsU2t5OnBjLENTUzJEUmVuZGVyZXI6V3UsQ1NTMkRPYmplY3Q6SHUsSW1wcm92ZWROb2lzZTpYdSxTaW1wbGV4Tm9pc2U6cXUsQnVmZmVyR2VvbWV0cnlVdGlsczpscCxTa2VsZXRvblV0aWxzOnVwfSk7fSkoKTsKLyohIEJ1bmRsZWQgbGljZW5zZSBpbmZvcm1hdGlvbjoKCnRocmVlL2J1aWxkL3RocmVlLmNvcmUuanM6CnRocmVlL2J1aWxkL3RocmVlLm1vZHVsZS5qczoKICAoKioKICAgKiBAbGljZW5zZQogICAqIENvcHlyaWdodCAyMDEwLTIwMjYgVGhyZWUuanMgQXV0aG9ycwogICAqIFNQRFgtTGljZW5zZS1JZGVudGlmaWVyOiBNSVQKICAgKikKKi8K",cv.width/2,cv.height/2);
+    PR.ready=false;setHUD(0,"0 / "+PR.cfg.gates,"0 km/h");return;
+  }
+  buildPowderScene();
+  PR.ready=true;
+  powderResize();
+  powderPlaceRider(0);
+  powderSnapCamera();
+  updatePowderHud();
+}
+function powderGo(){powderToast("GO! "+(PR.riderKind==="ski"?"⛷️":"🏂"));sfx.boost();}
+const POWDER_TERRAIN=["Open Bowl","Pine Forest","Sunset Bowl","Aurora Ice","Storm Peak"];
+const POWDER_LIFTS=["Meadow Lift","Pine Lift","Sunset Lift","Aurora Lift","Storm Lift"];
+function drawPowderMap(){
+  const cv2=$("powderMap");if(!cv2)return;
+  const g=cv2.getContext("2d"),W=cv2.width,H=cv2.height,cfg=PR.cfg;
+  g.clearRect(0,0,W,H);
+  g.save();g.beginPath();g.arc(W/2,H/2,W/2-2,0,Math.PI*2);g.clip();
+  const bg=g.createRadialGradient(W*.38,H*.3,10,W/2,H/2,W*.72);
+  bg.addColorStop(0,"#1d4a73");bg.addColorStop(1,"#0a223e");
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  /* faint contour rings + side trails */
+  g.strokeStyle="rgba(160,205,245,.22)";g.lineWidth=2;
+  for(let r=34;r<W*.72;r+=30){g.beginPath();
+    g.arc(W/2,H*.42,r,0,Math.PI*2);g.stroke();}
+  const X=s=>W/2+powderCenter(s)*1.05,Y=s=>18+(H-36)*(s/cfg.len);
+  g.strokeStyle="rgba(255,255,255,.4)";g.lineWidth=3;g.setLineDash([2,7]);
+  for(const off of[-34,34]){g.beginPath();
+    for(let s=0;s<=cfg.len;s+=26){const x=X(s)+off,y=Y(s);
+      s===0?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();}
+  g.setLineDash([]);
+  /* the run itself */
+  g.strokeStyle="#ffb52e";g.lineWidth=5;g.lineJoin="round";g.beginPath();
+  for(let s=0;s<=cfg.len;s+=14){const x=X(s),y=Y(s);
+    s===0?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();
+  /* gates + finish */
+  for(const gt of PR.gateList){g.fillStyle=gt.done?"#35c759":"#ffffff";
+    g.beginPath();g.arc(X(gt.s)+gt.u*.8,Y(gt.s),4,0,Math.PI*2);g.fill();}
+  g.fillStyle="#ff5a1a";g.beginPath();
+  g.arc(X(cfg.len),Y(cfg.len),6,0,Math.PI*2);g.fill();
+  /* rider arrow */
+  const rx=X(PR.s)+PR.u*.8,ry=Y(PR.s);
+  g.save();g.translate(rx,ry);
+  g.rotate(Math.atan2(powderCenterD(PR.s),1)+PR.uVel*.02);
+  g.fillStyle="#ffffff";g.strokeStyle="#f5510a";g.lineWidth=3;
+  g.beginPath();g.moveTo(0,11);g.lineTo(-7,-7);g.lineTo(0,-3);
+  g.lineTo(7,-7);g.closePath();g.fill();g.stroke();g.restore();
+  g.restore();
+}
+function updatePowderHud(){
+  if(active!=="powder")return;
+  const hudKey=PR.score+"|"+PR.gatesHit+"|"+Math.round(PR.v*3.6);
+  if(hudKey!==PR.hudCache){PR.hudCache=hudKey;
+    setHUD(PR.score,PR.gatesHit+" / "+PR.gatesTotal,
+      Math.round(PR.v*3.6)+" km/h");
+    $("phSpeed").textContent=Math.round(PR.v*3.6);
+    $("phPoints").textContent="★ "+PR.score+" PTS";
+    $("phGates").textContent="🚩 Gates "+PR.gatesHit+" / "+PR.gatesTotal;}
+  const tenth=Math.floor(elapsed*10);
+  if(tenth!==PR._hudTenth){PR._hudTenth=tenth;
+    const m=Math.floor(elapsed/60),sec=elapsed-m*60;
+    $("phTime").textContent="⏱ "+m+":"+(sec<10?"0":"")+sec.toFixed(1);
+    $("hudTime").textContent=fmtTime(elapsed);}
+  const pct=clamp(PR.s/PR.cfg.len,0,1)*100,pctR=Math.round(pct*2)/2;
+  if(pctR!==PR._hudPct){PR._hudPct=pctR;
+    $("hudProgressFill").style.width=pctR.toFixed(1)+"%";
+    $("hudProgress").setAttribute("aria-valuenow",String(Math.round(pct)));
+    $("phBarFill").style.width=pctR.toFixed(1)+"%";}
+  const dist=Math.max(0,Math.round(PR.cfg.len-PR.s)),
+        alt=Math.round(2860+powderBaseY(PR.s)*2.4);
+  if(dist!==PR._piDist){PR._piDist=dist;
+    $("piRun").textContent=GAMES.powder.names[level-1];
+    $("piAlt").textContent="⛰ "+alt+" m";
+    $("piDist").textContent=dist+" m to lodge";
+    $("phRun").textContent=GAMES.powder.names[level-1];
+    $("phMountain").textContent="Powder Ride · Level "+level;
+    $("phTerrain").textContent=POWDER_TERRAIN[level-1];
+    $("phLift").textContent=POWDER_LIFTS[level-1];
+    $("phLiftSub").textContent="⛰ Lift · "+alt+" m";
+    $("phDist").textContent="🚩 "+dist+" m left";
+    $("phAlt").textContent="⛰ "+alt.toLocaleString()+" m";
+    if(Math.abs(PR.s-(PR._mapS||-99))>3||dist===PR.cfg.len-9){
+      PR._mapS=PR.s;drawPowderMap();}}
+}
+function powderPose(t){
+  if(!PR.parts)return;
+  const tuck=PR.crouch,parts=PR.parts,lean=PR.lean;
+  const speedF=Math.min(1,PR.v/24);
+  /* body bob: rollers + a little life at speed, still in the air */
+  const bob=PR.air?0:Math.sin(PR.s*.55)*.035*speedF+Math.sin(t*7)*.012*speedF;
+  parts.body.position.y=(PR.air?.12:0)+bob;  /* skis/board stay on the snow */
+  parts.body.position.x=lean*.22;                 /* hips into the turn */
+  const pitch=.14+tuck*.5+(PR.air?-.3:0)+Math.sin(PR.s*.4)*.03*speedF;
+  const baseYaw=PR.riderKind==="board"?Math.PI/2.6:0;
+  parts.torso.position.y=1.02-tuck*.26;           /* crouch drops the torso */
+  if(parts.hips)parts.hips.position.y=1.06-tuck*.2;
+  parts.torso.rotation.y=baseYaw-lean*.55;        /* counter-rotation */
+  parts.torso.rotation.x=pitch;
+  parts.torso.rotation.z=lean*.35;
+  if(parts.head){parts.head.rotation.x=-pitch*.55+(PR.air?-.18:0);
+    parts.head.rotation.y=lean*.7;}               /* look into the turn */
+  /* legs: knees bend with crouch, outside leg drives the carve */
+  const knee=.25+tuck*.75+(PR.air?-.35:0);
+  if(parts.legL){parts.legL.rotation.x=-knee*.55+lean*.3;
+    parts.legL.position.y=1.04-tuck*.16+Math.max(0,lean)*.1;}
+  if(parts.legR){parts.legR.rotation.x=-knee*.55-lean*.3;
+    parts.legR.position.y=1.04-tuck*.16+Math.max(0,-lean)*.1;}
+  /* skis/board edge into the carve */
+  if(parts.skiL)parts.skiL.rotation.z=lean*.6;
+  if(parts.skiR&&parts.skiR!==parts.skiL)parts.skiR.rotation.z=lean*.6;
+  /* arms: pole plants alternate with distance, outside arm lifts
+     in a carve, both sweep back in a tuck, up and out in the air */
+  const plant=Math.sin(PR.s*.42)*speedF;
+  const braking=keys.brake||PR.dragBrake;
+  let armBase=PR.air?-2.25:tuck>.7?.85:-.15;
+  if(braking&&!PR.air)armBase=-.55;
+  parts.armL.rotation.x=armBase+lean*.5+plant*.38;
+  parts.armR.rotation.x=armBase-lean*.5-plant*.38;
+  parts.armL.rotation.z=.3+lean*.95+(PR.air?.55:0)+(braking?.4:0);
+  parts.armR.rotation.z=-.3+lean*.95-(PR.air?.55:0)-(braking?.4:0);
+  if(parts.foreL)parts.foreL.rotation.x=(PR.air?.5:-.35)+plant*.3-lean*.25;
+  if(parts.foreR)parts.foreR.rotation.x=(PR.air?.5:-.35)-plant*.3+lean*.25;
+  if(parts.scarf){parts.scarf.rotation.x=-.04+speedF*.3+Math.sin(t*9)*.08;
+    parts.scarf.rotation.y=Math.sin(t*6.3)*.22-lean*.5;}
+  PR.leanG.rotation.z=lean;
+  PR.bodyG.rotation.y=PR.trickT>0?(1-PR.trickT/.55)*Math.PI*2*PR.trickKind:0;
+  PR.bodyG.rotation.x=PR.tumble>0?Math.sin((1.1-PR.tumble)/1.1*Math.PI*2)*.9:0;
+}
+function powderPlaceRider(t){
+  if(!PR.rider)return;
+  const p=powderPos(PR.s,PR.u);
+  PR.rider.position.set(p.x,PR.y+.07,p.z);  /* edge clearance in a carve */
+  const aheadS=PR.s+10,aheadU=PR.u+PR.uVel*.38,
+        ap=powderPos(aheadS,aheadU);
+  ap.y=PR.air?PR.y+PR.vy*.2:powderHeight(aheadS,aheadU)+.55;
+  if(!PR._aim)PR._aim=ap.clone();
+  PR._aim.lerp(ap,SHOT?1:.35);           /* smoothed heading, no snapping */
+  PR.rider.lookAt(PR._aim.x,PR._aim.y,PR._aim.z);
+  powderPose(t||0);
+}
+function powderSnapCamera(){
+  if(!PR.camera)return;
+  /* close behind-side chase: rider large in frame, seen 3/4;
+     portrait phones pull back so the slope stays visible */
+  const back=powderPos(PR.s-(PR.camera.aspect<.8?8.6:5.9),PR.u*.8+1.2);
+  PR.camPos.set(back.x,Math.max(back.y+1.7,PR.y+2.25),back.z);
+  PR.camera.position.copy(PR.camPos);
+  const look=powderPos(PR.s+11,PR.u);
+  if(!PR.camLook)PR.camLook=new THREE.Vector3();
+  PR.camLook.set(look.x,PR.y+1.05,look.z);
+  PR.camera.lookAt(PR.camLook);
+  if(PR._aim)PR._aim.set(look.x,PR.y+.5,look.z);
+}
+function powderCrash(){
+  PR.crashes++;PR.tumble=1.1;PR.invuln=2.2;PR.shake=.55;
+  PR.v*=.22;PR.uVel*=.3;PR.score=Math.max(0,PR.score-50);
+  PR.trickT=0;sfx.thud();powderToast("Ouch! 💥");
+  const p=powderPos(PR.s,PR.u);
+  powderSpawnSpray(p.x,PR.y+.4,p.z,42,7,5);
+  if(navigator.vibrate)try{navigator.vibrate(60);}catch(e){}
+}
+
+/* ---- physics ---- */
+function updatePowder(dt){
+  if(!PR.ready)return;
+  const cfg=PR.cfg;
+  if(PR.won){ /* coast to a stop behind the finish overlay */
+    PR.v=Math.max(0,PR.v-7*dt);PR.s+=PR.v*dt;
+    PR.uVel*=(1-2*dt);PR.u+=PR.uVel*dt;
+    PR.y=powderHeight(PR.s,PR.u);
+    powderStepSpray(dt);return;
+  }
+  PR.invuln=Math.max(0,PR.invuln-dt);
+  PR.tumble=Math.max(0,PR.tumble-dt);
+  PR.jumpBuf=Math.max(0,PR.jumpBuf-dt);
+  const steer=clamp((keys.right?1:0)-(keys.left?1:0)+PR.dragSteer,-1,1);
+  const tucking=(keys.down||PR.dragTuck)&&!PR.air&&PR.tumble<=0;
+  const braking=(keys.brake||PR.dragBrake)&&!PR.air;
+  PR.crouch+=(((tucking)?.95:PR.air?.12:.38)-PR.crouch)*Math.min(1,dt*7);
+  /* speed: gravity on the grade vs drag; tuck cuts drag, carving
+     and deep powder scrub speed, brake is strong but gentle */
+  const grade=(powderBaseY(PR.s)-powderBaseY(PR.s+6))/6;
+  let accel=26*Math.max(.04,grade)*(PR.air?.25:1);
+  accel-=(tucking?.0095:.018)*PR.v*PR.v*(cfg.ice?1-cfg.ice*.35:1);
+  if(tucking)accel+=2.4;                 /* tuck = forward, felt at any speed */
+  if(braking)accel-=14;                  /* brake = stop, not just slow */
+  const w=powderWidth(PR.s),deep=Math.abs(PR.u)>w/2;
+  if(deep&&!PR.air)accel-=1.7+PR.v*.09+Math.abs(PR.uVel)*.2; /* open bowl: powder slows, never traps */
+  if(!PR.air)accel-=Math.abs(PR.uVel)*.34; /* carve scrub */
+  if(PR.tumble>0)accel-=9;
+  PR.v=clamp(PR.v+accel*dt,0,37);
+  if(braking&&PR.v<.7)PR.v=0;            /* a full stop while brake is held */
+  if(PR.v<3&&!braking&&PR.tumble<=0)PR.v+=(deep?7:3.2)*dt; /* never get stuck */
+  PR.topSpeed=Math.max(PR.topSpeed,PR.v);
+  /* carving */
+  const latGrip=PR.air?.25:(cfg.ice?1-cfg.ice*.3:1);
+  if(PR.tumble<=0)PR.uVel+=steer*(15+PR.v*.55)*latGrip*dt;
+  PR.uVel*=Math.exp(-dt*(PR.air?.25:1.55));
+  PR.uVel=clamp(PR.uVel,-13,13);
+  const prevS=PR.s;
+  PR.s+=PR.v*dt;PR.u+=PR.uVel*dt;
+  const maxU=powderWidth(PR.s)/2+26;
+  if(Math.abs(PR.u)>maxU){PR.u=Math.sign(PR.u)*maxU;
+    PR.uVel=Math.sign(PR.u)*Math.min(0,Math.sign(PR.u)*PR.uVel);}
+  PR.lean+=((clamp(-PR.uVel*.052,-.72,.72))-PR.lean)*Math.min(1,dt*6.5);
+  /* vertical: ground follow, ramps, jumps, tricks */
+  const groundY=powderHeight(PR.s,PR.u);
+  if(!PR.air){
+    PR.y=groundY;
+    for(const r of PR.rampList){
+      if(prevS<r.s&&PR.s>=r.s&&Math.abs(PR.u-r.u)<3.6&&PR.v>7){
+        PR.air=true;PR.airT=0;PR._trickUsed=false;PR.vy=PR.v*.34+3.4;sfx.whoosh();
+        powderToast("Air! 🕊️");break;}}
+    if(!PR.air&&PR.jumpBuf>0&&PR.tumble<=0){
+      PR.jumpBuf=0;PR.air=true;PR.airT=0;PR._trickUsed=false;PR.vy=7.6;sfx.jump();}
+  }
+  if(PR.air){
+    PR.airT+=dt;PR.vy-=21*dt;PR.y+=PR.vy*dt;
+    if(PR.jumpBuf>0&&PR.trickT<=0&&PR.airT>.12&&!PR._trickUsed){
+      PR.jumpBuf=0;PR._trickUsed=true;PR.trickT=.55;
+      PR.trickKind=PR.tricks%2? -1:1;sfx.trick();}
+    if(PR.trickT>0){PR.trickT-=dt;
+      if(PR.trickT<=0){PR.tricks++;PR.score+=100;
+        powderToast("🌀 SPIN TRICK!|+100 points");sfx.gate();}}
+    if(PR.y<=groundY&&PR.vy<0){
+      PR.y=groundY;PR.air=false;
+      const p=powderPos(PR.s,PR.u);
+      powderSpawnSpray(p.x,PR.y+.3,p.z,26,6,3.6);
+      if(PR.trickT>.28){PR.trickT=0;powderCrash();}
+      else if(PR.airT>.42){const airPts=Math.round(PR.airT*38);
+        PR.score+=airPts;
+        powderToast(PR.airT.toFixed(1)+" S AIR|+"+airPts+" points");
+        sfx.pop();}
+      PR.vy=0;PR.airT=0;}
+  }
+  /* spray while carving / braking / in deep powder */
+  if(!PR.air&&PR.v>5&&(Math.abs(PR.uVel)>2.6||braking||deep)){
+    const p=powderPos(PR.s-1.2,PR.u-Math.sign(PR.uVel||1)*.4);
+    powderSpawnSpray(p.x,PR.y+.3,p.z,braking?10:8,6.4,4.2);}
+  /* gates */
+  for(const g of PR.gateList){
+    if(!g.done&&prevS<g.s&&PR.s>=g.s){g.done=true;
+      if(Math.abs(PR.u-g.u)<=g.half){PR.gatesHit++;PR.score+=150;
+        sfx.gate();powderToast("🚩 GATE!|+150 points");
+        g.ring.material.emissive.setHex(0x1d7a35);
+        g.ring.material.color.setHex(0x35c759);
+      }else powderToast("Missed the gate");
+    }}
+  for(const cp of PR.checkpoints){
+    if(!cp.done&&prevS<cp.s&&PR.s>=cp.s){cp.done=true;PR.score+=100;
+      sfx.check();powderToast("⭐ CHECKPOINT!|+100 points");}}
+  for(const st of PR.starList){
+    if(!st.taken&&Math.abs(PR.s-st.s)<2.4&&Math.abs(PR.u-st.u)<2.4&&
+       Math.abs(PR.y+1.2-st.baseY)<3.2){
+      st.taken=true;st.mesh.visible=false;PR.starsGot++;PR.score+=50;
+      sfx.coin();powderToast("⭐ STAR!|+50 points");
+      powderSpawnSpray(st.mesh.position.x,st.baseY,st.mesh.position.z,16,4,3);}}
+  /* trees & rocks */
+  if(PR.invuln<=0&&PR.tumble<=0){
+    for(const c of PR.colliders){
+      if(Math.abs(c.s-PR.s)<1.5&&Math.abs(c.u-PR.u)<c.r&&
+         PR.y<powderHeight(c.s,c.u)+2.4){powderCrash();break;}}}
+  powderStepSpray(dt);
+  updatePowderHud();
+  /* finish */
+  if(PR.s>=cfg.len&&!PR.won){
+    PR.won=true;
+    const timeBonus=Math.max(0,Math.round((cfg.par-elapsed)*12));
+    PR.score+=timeBonus;
+    const gateFrac=PR.gatesTotal?PR.gatesHit/PR.gatesTotal:0;
+    let starCount=1;
+    if(gateFrac>=.6||PR.score>=750)starCount=2;
+    if(gateFrac>=.85&&elapsed<=cfg.par)starCount=3;
+    const p=powderPos(PR.s,PR.u);
+    powderSpawnSpray(p.x,PR.y+1,p.z,60,9,7);
+    levelCleared(starCount,
+      "You rode <b>"+GAMES.powder.names[level-1]+"</b>! 🏔️<br>"+
+      "Gates <b>"+PR.gatesHit+" / "+PR.gatesTotal+"</b> · Stars ⭐ <b>"+
+      PR.starsGot+"</b> · Tricks 🌀 <b>"+PR.tricks+"</b><br>"+
+      "Top speed <b>"+Math.round(PR.topSpeed*3.6)+" km/h</b> · Score <b>"+
+      PR.score+"</b>"+(timeBonus?" (time bonus +"+timeBonus+")":""));
+  }
+}
+
+/* ---- rendering + ambient life ---- */
+function drawPowder(t){
+  if(!PR.ready||!PR.renderer||!PR.scene)return;
+  const dt=PR.lastDrawT?clamp(t-PR.lastDrawT,0,.05):.016;
+  PR.lastDrawT=t;
+  powderPlaceRider(t);
+  /* camera: gentle sway on the intro, chase cam in play */
+  const riderP=PR.rider.position;
+  if(mode==="intro"&&!SHOT){
+    const a=Math.sin(t*.3)*2.2,base=powderPos(PR.s+10.5,PR.u+6.5+a);
+    PR.camPos.set(base.x,PR.y+3.1,base.z);
+    PR.camera.position.lerp(PR.camPos,Math.min(1,dt*3));
+    PR.camera.lookAt(riderP.x,PR.y+1.3,riderP.z);
+    PR.camera.fov+=(((PR.camera.aspect<.8)?70:58)-PR.camera.fov)*dt*3;PR.camera.updateProjectionMatrix();
+  }else{
+    const backS=PR.s-(PR.camera.aspect<.8?8.6:5.9)-Math.min(2.2,PR.v*.045),
+          backU=PR.u*.8+1.2-PR.lean*1.6,
+          back=powderPos(backS,backU);
+    const want=new THREE.Vector3(back.x,
+      Math.max(back.y+1.7,PR.y+2.2+Math.min(.8,PR.v*.018)
+        -(PR.crouch>.7?.35:0)+(PR.air?.7:0)),back.z);
+    if(SHOT)PR.camPos.copy(want);
+    else PR.camPos.lerp(want,1-Math.exp(-dt*4.6));
+    PR.camera.position.copy(PR.camPos);
+    if(PR.shake>0){PR.shake=Math.max(0,PR.shake-dt*1.4);
+      const reduced=window.matchMedia&&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if(!reduced){PR.camera.position.x+=(Math.random()-.5)*PR.shake;
+        PR.camera.position.y+=(Math.random()-.5)*PR.shake*.7;}}
+    const look=powderPos(PR.s+11.5,PR.u+PR.uVel*.32);
+    if(!PR.camLook)PR.camLook=new THREE.Vector3(look.x,PR.y+1.05,look.z);
+    if(SHOT)PR.camLook.set(look.x,PR.y+1.05,look.z);
+    else PR.camLook.lerp(new THREE.Vector3(look.x,PR.y+1.05,look.z),
+      1-Math.exp(-dt*5.2));
+    PR.camera.lookAt(PR.camLook);
+    const wantFov=(PR.camera.aspect<.8?72:57)+clamp(PR.v-16,0,21)*.65+(keys.down?3:0);
+    if(Math.abs(PR.camera.fov-wantFov)>.05){
+      PR.camera.fov+=(wantFov-PR.camera.fov)*Math.min(1,dt*3);
+      PR.camera.updateProjectionMatrix();}
+  }
+  /* arch banners fade out as the camera passes under them instead of
+     filling the top of the frame */
+  const camS=-PR.camera.position.z;
+  for(const a of PR.arches){
+    const d=Math.abs(camS-a.s);
+    const op=(SHOT&&SHOT.scene==="start")?1:clamp((d-5)/11,0,1);
+    for(const m of a.mats){m.opacity=op;m.visible=op>.02;}}
+  /* adaptive quality: sustained slow frames drop the pixel cap once */
+  if(!SHOT&&mode==="playing"){
+    PR.frameEma=PR.frameEma*.95+dt*1000*.05;
+    if(PR.frameEma>26&&PR.pixCap>1){if(++PR.slowFrames>45){
+      PR.pixCap=PR.pixCap>1.2?1.15:1;PR.slowFrames=0;powderResize();}}
+    else PR.slowFrames=0;}
+  /* sky, sun and shadow frustum follow the rider */
+  if(PR.sky)PR.sky.position.copy(PR.camera.position);
+  for(const o of PR.skyFollow)
+    o.position.z=PR.camera.position.z-(o.name==="moon"?700:640);
+  if(PR.sun){PR.sun.position.set(riderP.x+70,PR.y+95,riderP.z-55);
+    PR.sun.target.position.copy(riderP);}
+  for(const cl of PR.clouds)
+    cl.position.x=cl.userData.baseX+Math.sin(t*.02+cl.position.z*.01)*14;
+  PR.aurora.forEach((m,i)=>{m.material.opacity=.52+.22*Math.sin(t*.5+i*1.7);});
+  for(const st of PR.starList)if(!st.taken){
+    st.mesh.rotation.y=t*2.4;st.mesh.rotation.x=Math.sin(t*2)*.4;
+    st.mesh.position.y=st.baseY+Math.sin(t*2.2+st.s)*.22;}
+  for(const g of PR.gateList)if(!g.done)
+    g.ring.scale.setScalar(1+Math.sin(t*3.4+g.s)*.06);
+  /* chairlift chairs ride up one side and down the other */
+  if(PR.liftU)for(const ch of PR.chairs){
+    const span=PR.cfg.len+70;
+    let frac=(ch.off+t*.006)%1;if(ch.side>0)frac=1-frac;
+    const s=-10+frac*span,
+          u=(ch.lift===2&&PR.liftU2?PR.liftU2(s):PR.liftU(s))+ch.side,
+          p=powderPos(s,u);
+    const spanF=((s+10)%54)/54,sag=Math.sin(spanF*Math.PI)*1.15;
+    ch.grp.position.set(p.x,p.y+(ch.lift===2?10.92:10.12)-sag,p.z);
+    ch.grp.rotation.y=ch.side>0?Math.PI:0;        /* face direction of travel */
+    ch.grp.rotation.z=Math.sin(t*1.3+ch.off*9)*.04;}
+  /* lodge chimney smoke */
+  if(PR.lodgeTop)for(const sm of PR.smoke){
+    const f=(t*.14+sm.userData.ph)%1;
+    sm.position.set(PR.lodgeTop.x+f*3.4,PR.lodgeTop.y+f*7,PR.lodgeTop.z+f*1.4);
+    sm.scale.setScalar(.7+f*2.1);sm.material.opacity=.42*(1-f);}
+  /* fellow skiers cruise down their lanes and loop back up */
+  if(PR.others)for(const o of PR.others){
+    const span=PR.cfg.len+40;
+    const os=((o.off+t*o.speed)%span)-10,
+          ou=o.lane*powderWidth(os)/2+Math.sin(os*.05+o.ph)*2.2,
+          op=powderPos(os,ou);
+    o.grp.position.copy(op);
+    const oa=powderPos(os+8,ou+Math.cos(os*.05+o.ph)*1.2);
+    o.grp.lookAt(oa.x,op.y+.4,oa.z);
+    o.grp.rotateZ(Math.sin(os*.05+o.ph)*.22);}
+  powderUpdateTrail();
+  /* snowfall wraps around the camera */
+  if(PR.snowfall){const sf=PR.snowfall,cam=PR.camera.position;
+    for(let i=0;i<sf.n;i++){
+      sf.pos[i*3]=cam.x+sf.base[i*3]+Math.sin(t*1.4+i)*1.3;
+      sf.pos[i*3+1]=cam.y-6+((sf.base[i*3+1]-t*6.5)%55+55)%55;
+      sf.pos[i*3+2]=cam.z+sf.base[i*3+2]-18;}
+    sf.pts.geometry.attributes.position.needsUpdate=true;}
+  PR.renderer.render(PR.scene,PR.camera);
+}
+/* drag on the snow to steer (desktop + touch); drag up to tuck
+   and go faster, drag down to brake — same as the arrow keys */
+(function(){
+  const el=$("powderCv");let dragId=null,startX=0,startY=0;
+  el.addEventListener("pointerdown",e=>{
+    if(active!=="powder"||mode!=="playing")return;
+    dragId=e.pointerId;startX=e.clientX;startY=e.clientY;
+    try{el.setPointerCapture(e.pointerId);}catch(err){}});
+  el.addEventListener("pointermove",e=>{
+    if(e.pointerId!==dragId)return;
+    PR.dragSteer=clamp((e.clientX-startX)/85,-1,1);
+    PR.dragTuck=e.clientY-startY<-55;
+    PR.dragBrake=e.clientY-startY>55;});
+  const end=e=>{if(e.pointerId!==dragId)return;dragId=null;
+    PR.dragSteer=0;PR.dragTuck=false;PR.dragBrake=false;};
+  el.addEventListener("pointerup",end);
+  el.addEventListener("pointercancel",end);
+  /* a release the canvas never sees must not leave the rider
+     steering/tucking/braking unattended */
+  window.addEventListener("pointerup",end,true);
+  window.addEventListener("pointercancel",end,true);
+  window.addEventListener("blur",()=>{dragId=null;
+    PR.dragSteer=0;PR.dragTuck=false;PR.dragBrake=false;});
+})();
+/* Screenshot mode for Powder Ride 3D: rider posed mid-carve down
+   the mountain (or at the start arch), clean frozen scene,
+   locks/passes bypassed, progress never written. */
+function startShotPowder(){
+  active="powder";level=SHOT.level;elapsed=0;mode="intro";
+  PR.riderKind=SHOT.rider||"ski";
+  $("gameTitle").textContent=GAMES.powder.title;
+  $("gameSub").textContent="Level "+level;
+  cv.style.display="none";
+  $("powderCv").classList.add("show");
+  $("memory").classList.remove("show");
+  $("math").classList.remove("show");
+  $("edu").classList.remove("show");
+  $("padPlatform").classList.remove("show");
+  $("padTurbo").classList.remove("show");
+  $("padCube").classList.remove("show");
+  $("padPowder").classList.remove("show");
+  $("padSnake").classList.remove("show");
+  $("enterBtn").classList.remove("show");
+  $("gameView").classList.add("immersive","powder");
+  hideOverlay();hideUpdatePop();
+  document.title="Powder Ride 3D — Level "+level+" · "+
+    GAMES.powder.names[level-1]+" (screenshot)";
+  showView("game");
+  resizeCanvas();
+  resetPowder();
+  const cfg=PR.cfg;
+  /* scene=start|gate|ramp|air|finish pose the rider at that moment;
+     the default mid-run shot sits clear of the checkpoint arches */
+  const gate0=PR.gateList[1]||PR.gateList[0],ramp0=PR.rampList[0];
+  PR.s=SHOT.scene==="start"?9:
+    SHOT.scene==="gate"&&gate0?gate0.s-17:
+    SHOT.scene==="ramp"&&ramp0?ramp0.s-19:
+    SHOT.scene==="air"&&ramp0?ramp0.s+7:
+    SHOT.scene==="finish"?cfg.len-24:
+    clamp(SHOT.x!=null?SHOT.x:cfg.len*.46,8,cfg.len-30);
+  PR.u=SHOT.scene==="gate"&&gate0?gate0.u:
+    (SHOT.scene==="ramp"||SHOT.scene==="air")&&ramp0?ramp0.u:
+    Math.sin(2)*powderWidth(PR.s)*.14;
+  PR.v=SHOT.scene==="start"?0:23;PR.uVel=SHOT.scene==="start"?0:-4.5;
+  PR.lean=SHOT.scene==="start"?0:.3;PR.crouch=SHOT.scene==="start"?.35:.55;
+  PR.air=SHOT.scene==="air";PR.vy=PR.air?3.5:0;
+  PR.y=powderHeight(PR.s,PR.u)+(PR.air?3.1:0);
+  PR._aim=null;
+  if(PR.v>0){const p=powderPos(PR.s,PR.u);
+    for(let i=0;i<26;i++)powderSpawnSpray(
+      p.x+(Math.random()-.5)*2.4,PR.y+.25,p.z+Math.random()*5,1,3,2.4);
+    powderStepSpray(.12);}
+  if(PR.trail){PR.trail.pts=[];
+    for(let i=0;i<46;i++)PR.trail.pts.push(
+      {s:PR.s-i*1.25,u:PR.u+Math.sin(i*.32)*1.7});
+    PR.trail.lastS=PR.s;}
+  powderPlaceRider(1.2);
+  powderSnapCamera();
+  elapsed=PR.s/17;PR.hudCache="";PR._hudPct=-1;PR._piDist=-1;PR._mapS=-99;
+  updatePowderHud();
+  drawPowder(performance.now()/1000);
+}
+/* small hook so physics / gates / passes can be exercised in tests */
+if(typeof window!=="undefined"){
+  window.__gamePortalPowder={
+    state:()=>({game:active,level:level,mode:mode,s:PR.s,u:PR.u,v:PR.v,
+      score:PR.score,gates:PR.gatesHit,gatesTotal:PR.gatesTotal,
+      stars:PR.starsGot,tricks:PR.tricks,crashes:PR.crashes,won:PR.won,
+      rider:PR.riderKind,len:PR.cfg.len}),
+    setRider:setPowderRider,PR:PR};
+}
+/* POWDER-END */
+
+
+/* ---------------- loop ---------------- */
+const RESET={platform:resetPlatform,turbo:resetTurbo,cube:resetCube,powder:resetPowder,math:resetMath,letters:resetEdu,logic:resetEdu,coder:resetCoder,water:resetWater,snake:resetSnake,breakout:resetBreakout,memory:resetMemory,maze:resetMaze};
+function drawActive(t){
+  if(active==="platform")drawPlatform(t);
+  else if(active==="turbo")drawTurbo(t);
+  else if(active==="cube")drawCube(t);
+  else if(active==="powder")drawPowder(t);
+  else if(active==="math")drawMath(t);
+  else if(active==="letters"||active==="logic")drawEdu(t);
+  else if(active==="coder")drawCoder(t);
+  else if(active==="water")drawWater(t);
+  else if(active==="snake")drawSnake(t);
+  else if(active==="breakout")drawBreakout(t);
+  else if(active==="maze")drawMaze(t);
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.033,(ts-lastTs)/1000||0);lastTs=ts;
+  if(SHOT){ /* frozen scene, ambient animation only */
+    if(view==="game"){
+      if(SHOT.game==="turbo"){
+        T.cam=clamp(T.cam,0,Math.max(0,T.levelW-viewW));
+      }else if(SHOT.game==="cube"){
+        CB.cam=clamp(CB.cam,0,Math.max(0,CB.cols*CTS-viewW));
+      }else if(isEdu(SHOT.game)||SHOT.game==="maze"){
+        /* question/maze stay put; ambient animation only */
+      }else{
+        P.cam=clamp(P.cam,0,Math.max(0,P.levelW-viewW));
+        P.camY=SHOT.under?U_FLOOR-viewH*.72
+          :level===29&&P.swimming&&P.swim
+          ?Math.max(surfaceCamY(),P.swim.floor-viewH+24)
+          :surfaceCamY();
+      }
+      drawActive(ts/1000);
+    }
+    return;
+  }
+  if(view!=="game")return;
+  if(active==="maze"&&typeof mazeNetTick==="function")mazeNetTick(dt);
+  if(mode==="playing"){
+    elapsed+=dt;
+    trackPlayTime(dt); /* usage stats: active minutes per game */
+    if(active==="platform")updatePlatform(dt);
+    else if(active==="turbo")updateTurbo(dt);
+    else if(active==="cube")updateCube(dt);
+    else if(active==="powder")updatePowder(dt);
+    else if(active==="math")updateMath(dt);
+    else if(active==="letters"||active==="logic")updateEdu(dt);
+    else if(active==="coder")updateCoder(dt);
+    else if(active==="water")updateWater(dt);
+    else if(active==="snake")updateSnake(dt);
+    else if(active==="breakout")updateBreakout(dt);
+    else if(active==="maze")updateMaze(dt);
+  }else if(mode==="over"&&active==="platform"&&P.won){
+    updatePlatform(dt); /* Pip keeps celebrating behind the overlay */
+  }else if(mode==="over"&&active==="turbo"&&T.won){
+    updateTurbo(dt); /* Bolt keeps celebrating behind the overlay */
+  }else if(mode==="over"&&active==="cube"&&CB.won){
+    updateCube(dt); /* sparkles keep falling behind the overlay */
+  }else if(mode==="over"&&active==="powder"&&PR.won){
+    updatePowder(dt); /* rider coasts to the lodge behind the overlay */
+  }else if(mode==="over"&&active==="water"){
+    updateWater(dt); /* confetti keeps falling behind the overlay */
+  }else if(mode==="over"&&active==="maze"){
+    updateMaze(dt); /* confetti keeps falling behind the overlay */
+  }
+  if(active==="platform"||active==="turbo"||active==="cube"||active==="powder"||active==="maze")updatePlatformHud();
+  if(active!=="memory")drawActive(ts/1000);
+}
+
+/* ---------------- input ---------------- */
+const KEYMAP={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",
+              ArrowUp:"jump",KeyW:"jump",Space:"jump",
+              ArrowDown:"down",KeyS:"down",KeyE:"board",
+              ShiftLeft:"spin",ShiftRight:"spin",KeyX:"spin"};
+window.addEventListener("keydown",e=>{
+  /* typing a name / PIN: keys belong to the input, not the games */
+  if(e.target&&(e.target.tagName==="INPUT"||
+     e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT"))return;
+  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space"].includes(e.code))e.preventDefault();
+  if(SHOT||e.repeat)return; /* screenshot mode ignores gameplay input */
+  if($("profileSheet").classList.contains("show")||
+     $("statsSheet").classList.contains("show")){
+    if(e.code==="Escape"&&activeProfile()){
+      hideProfileSheet();hideStatsSheet();}
+    return;
+  }
+  if(view==="home"){
+    const order=["platform","turbo","cube","powder","math","letters","logic","coder","water","snake","breakout","memory","maze"];
+    if(/^Digit[0-9]$/.test(e.code))
+      goLevels(order[e.code==="Digit0"?9:Number(e.code.slice(-1))-1]);
+    return;
+  }
+  if($("keySheet").classList.contains("show")){
+    if(e.code==="Escape"){hideKeySheet();if(view==="game")goLevels(active);}
+    return;
+  }
+  if($("mazeLobbySheet").classList.contains("show")){
+    if(e.code==="Escape"&&typeof hideMazeLobby==="function")hideMazeLobby();
+    return;
+  }
+  if(view==="levels"){
+    if(e.code==="Escape")goHome();
+    if(/^Digit[0-9]$/.test(e.code)){
+      const l=e.code==="Digit0"?10:Number(e.code.slice(-1));
+      if(l>=1&&l<=gameLevels(active))startLevel(active,l);
+    }
+    return;
+  }
+  /* game view */
+  if(e.code==="Escape"&&!document.fullscreenElement){
+    if(active==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
+    goLevels(active);return;}
+  if(e.code==="KeyP"){togglePause();return;}
+  if(e.code==="KeyF"){toggleFullscreen();return;}
+  if(mode==="intro"&&(e.code==="Space"||e.code==="Enter")){
+    if(active==="maze"&&typeof MZ!=="undefined"&&MZ.mode==="guest")return;
+    hideOverlay();mode="playing";
+    if(active==="maze"&&typeof mazeHostGo==="function")mazeHostGo();
+    if(active==="math")speakMath(mathSpokenPrompt());
+    else if(active==="letters")speakMath(eduSpokenPrompt());
+    return;
+  }
+  if(active==="math"&&mode==="playing"&&["Digit1","Digit2","Digit3"].includes(e.code)){
+    const btn=$("mathAnswers").children[Number(e.code.slice(-1))-1];
+    if(btn)btn.click();
+    return;
+  }
+  if((active==="letters"||active==="logic")&&
+     mode==="playing"&&["Digit1","Digit2","Digit3","Digit4"].includes(e.code)){
+    const btn=$("eduChoices").children[Number(e.code.slice(-1))-1];
+    if(btn&&btn.classList.contains("edu-choice"))btn.click();
+    return;
+  }
+  if(active==="coder"&&mode==="playing"){
+    const d={ArrowUp:"up",KeyW:"up",ArrowDown:"down",KeyS:"down",
+             ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right"}[e.code];
+    if(d){coderAddStep(d);return;}
+    if(e.code==="Enter"||e.code==="Space"){coderRun();return;}
+    if(e.code==="Backspace"){coderUndo();return;}
+    if(e.code==="KeyR"&&level>=5){coderAddStep("loop");return;}
+    return;
+  }
+  if(active==="water"&&mode==="playing"){
+    if(e.code==="KeyH"){waterHint();return;}
+    if(e.code==="KeyR"){waterRestartPuzzle();return;}
+    return;
+  }
+  if(active==="snake"&&mode==="playing"){
+    const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],
+             ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];
+    if(d){setSnakeDir(d[0],d[1]);return;}
+  }
+  if(active==="maze"&&mode==="playing"){
+    /* arrows and WASD both steer your own Chomp (the second
+       player is online, on their own screen) */
+    const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],
+             ArrowLeft:[-1,0],KeyA:[-1,0],
+             ArrowRight:[1,0],KeyD:[1,0]}[e.code];
+    if(d){setMazeDir(d[0],d[1]);return;}
+  }
+  /* direction/action holds only register during play, so a key
+     held through the intro or pause can't start Pip unattended */
+  if(mode!=="playing")return;
+  if(active==="powder"){
+    /* Up / W = tuck and go faster (forward); Down / S = brake to a
+       stop. (keys.down is the internal "tuck" flag the physics reads.) */
+    const action=
+      e.code==="ArrowLeft"||e.code==="KeyA"?"left":
+      e.code==="ArrowRight"||e.code==="KeyD"?"right":
+      e.code==="ArrowUp"||e.code==="KeyW"||
+      e.code==="ShiftLeft"||e.code==="ShiftRight"?"down":
+      e.code==="ArrowDown"||e.code==="KeyS"?"brake":
+      e.code==="Space"?"jump":null;
+    if(action)pressInput("key:"+e.code,action);
+    return;
+  }
+  const k=KEYMAP[e.code];
+  if(k){
+    if((k==="jump"||k==="down"||k==="spin")&&active!=="platform"&&active!=="turbo"&&active!=="cube")return;
+    if(k==="board"&&active!=="platform"&&active!=="cube")return;
+    pressInput("key:"+e.code,k);
+  }
+});
+window.addEventListener("keyup",e=>{
+  if(e.code==="Space")e.preventDefault();
+  /* release by physical key, whatever game is active now — the
+     source recorded at keydown knows which action it held, so
+     e.g. Powder's brake can't stick after switching games */
+  releaseInput("key:"+e.code);
+});
+/* multi-touch holds: every finger is its own tracked source, so
+   holding a direction with one thumb while tapping jump with the
+   other just works, releasing one never cancels the other — and
+   neither finger can pinch or double-tap zoom the page */
+document.querySelectorAll("[data-hold]").forEach(btn=>{
+  const k=btn.dataset.hold;
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    try{btn.setPointerCapture(e.pointerId);}catch(err){}
+    pressInput("ptr:"+e.pointerId,k,
+      {pointerId:e.pointerId,pointerType:e.pointerType,btn:btn});
+  });
+  const off=e=>{
+    e.preventDefault();
+    releasePointerInput(e.pointerId);
+    if(document.activeElement===btn)btn.blur();
+  };
+  btn.addEventListener("pointerup",off);
+  btn.addEventListener("pointercancel",off);
+  /* finger/mouse slid off the button (capture failed or was
+     released): that pointer no longer holds the direction */
+  btn.addEventListener("pointerleave",e=>releasePointerInput(e.pointerId));
+  btn.addEventListener("lostpointercapture",e=>releasePointerInput(e.pointerId));
+  btn.addEventListener("contextmenu",e=>{
+    e.preventDefault();releaseButtonInputs(btn);});
+});
+/* stuck-input safety net: a release can be swallowed by the
+   fullscreen toast, an OS gesture, a long-press menu or the
+   window losing focus. Catch the same release at window level,
+   fall back to touch/mouse end events, and drop every hold when
+   the page is hidden, blurred or flips fullscreen — Pip must
+   never keep moving with nobody holding anything. */
+window.addEventListener("pointerup",e=>releasePointerInput(e.pointerId),true);
+window.addEventListener("pointercancel",e=>releasePointerInput(e.pointerId),true);
+/* reconcile against the fingers actually on the glass: if more
+   touch holds are tracked than touches exist, the oldest ones
+   ended without a release ever arriving — drop them, so the
+   next tap on a direction always ends with Pip stopped */
+window.addEventListener("touchstart",e=>{
+  const touchSources=Array.from(inputSources.entries())
+    .filter(entry=>entry[1].pointerType==="touch");
+  let excess=touchSources.length-e.touches.length;
+  if(excess<=0)return;
+  for(const entry of touchSources){
+    if(excess--<=0)break;
+    inputSources.delete(entry[0]);
+  }
+  syncKeys();
+},true);
+window.addEventListener("touchend",e=>{
+  if(e.touches.length===0)releasePointerType("touch");},true);
+window.addEventListener("touchcancel",e=>{
+  if(e.touches.length===0)releasePointerType("touch");},true);
+window.addEventListener("mouseup",()=>releasePointerType("mouse"),true);
+document.addEventListener("mouseout",e=>{
+  if(!e.relatedTarget)releasePointerType("mouse");});
+window.addEventListener("blur",clearAllInputs);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)clearAllInputs();});
+document.addEventListener("fullscreenchange",clearAllInputs);
+document.addEventListener("webkitfullscreenchange",clearAllInputs);
+/* small hook so held-input behaviour can be exercised in tests */
+window.__gamePortalInput={keys:()=>Object.assign({},keys),
+  sources:()=>Array.from(inputSources.keys()),clear:clearAllInputs};
+/* contextual pipe button (touch): tap to sink down / pop back up */
+$("enterBtn").addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  if(active!=="platform"||mode!=="playing")return;
+  if(P.nearPortal)startPortal(P.nearPortal);
+  else if(P.nearPlane)startBoarding(P.plane);
+  else if(P.nearTrain)startBoarding(P.train);
+});
+$("enterBtn").addEventListener("contextmenu",e=>e.preventDefault());
+document.querySelectorAll("[data-dir]").forEach(btn=>{
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[btn.dataset.dir];
+    setSnakeDir(d[0],d[1]);
+  });
+});
+document.querySelectorAll("[data-mdir]").forEach(btn=>{
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[btn.dataset.mdir];
+    setMazeDir(d[0],d[1]);
+    btn.setPointerCapture&&e.pointerId!=null&&
+      btn.setPointerCapture(e.pointerId);
+  });
+  btn.addEventListener("contextmenu",e=>e.preventDefault());
+});
+let swipeStart=null;
+function canvasPos(e){
+  const r=cv.getBoundingClientRect();
+  const scale=Math.min(r.width/W,r.height/H);
+  const ox=(r.width-W*scale)/2,oy=(r.height-H*scale)/2;
+  return {x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale};
+}
+let mazeSwipe=null;
+cv.addEventListener("pointermove",e=>{
+  if(active==="breakout"&&mode==="playing")
+    B.paddle.x=clamp(canvasPos(e).x-B.paddle.w/2,8,W-B.paddle.w-8);
+  /* Maze Muncher: steer by swiping anywhere on the maze — the
+     direction updates live as the finger moves, so one long
+     swipe can turn corners */
+  if(active==="maze"&&mode==="playing"&&mazeSwipe){
+    const dx=e.clientX-mazeSwipe.x,dy=e.clientY-mazeSwipe.y;
+    if(Math.max(Math.abs(dx),Math.abs(dy))>=26){
+      if(Math.abs(dx)>Math.abs(dy))setMazeDir(Math.sign(dx),0);
+      else setMazeDir(0,Math.sign(dy));
+      mazeSwipe={x:e.clientX,y:e.clientY};
+    }
+  }
+});
+cv.addEventListener("pointerdown",e=>{
+  swipeStart=canvasPos(e);
+  if(active==="maze")mazeSwipe={x:e.clientX,y:e.clientY};
+  if(active==="breakout"&&mode==="playing")
+    B.paddle.x=clamp(swipeStart.x-B.paddle.w/2,8,W-B.paddle.w-8);
+});
+cv.addEventListener("pointerup",e=>{
+  if(active==="maze"){mazeSwipe=null;return;}
+  if(active!=="snake"||!swipeStart||mode!=="playing")return;
+  const p=canvasPos(e),dx=p.x-swipeStart.x,dy=p.y-swipeStart.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+  if(Math.abs(dx)>Math.abs(dy))setSnakeDir(Math.sign(dx),0);
+  else setSnakeDir(0,Math.sign(dy));
+  swipeStart=null;
+});
+cv.addEventListener("pointercancel",()=>{mazeSwipe=null;});
+
+/* ---------------- full screen by default ----------------
+   The portal always fills the viewport; opening a level also
+   requests true browser fullscreen from inside the user's tap.
+   Where the API is unavailable (iPhone Safari, embedded views)
+   the full-viewport layout is already edge-to-edge. */
+const gameEl=$("gameView");
+function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+async function enterFullscreen(){
+  if(isFullscreen())return;
+  try{
+    if(gameEl.requestFullscreen)await gameEl.requestFullscreen({navigationUI:"hide"});
+    else if(gameEl.webkitRequestFullscreen)gameEl.webkitRequestFullscreen();
+  }catch(e){/* full-viewport layout still fills the screen */}
+  /* Super Pip / Turbo Dash / learning games fill portrait and
+     landscape alike, so they never lock rotation; framed games
+     prefer landscape. */
+  try{
+    if(screen.orientation&&screen.orientation.lock&&active!=="platform"&&active!=="turbo"&&active!=="cube"&&active!=="powder"&&active!=="maze"&&!isEdu(active))
+      await screen.orientation.lock("landscape");
+    else if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();
+  }catch(e){}
+}
+async function exitFullscreen(){
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+  if(isFullscreen()){
+    try{await (document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen());}catch(e){}
+  }
+}
+function toggleFullscreen(){if(SHOT)return;isFullscreen()?exitFullscreen():enterFullscreen();}
+cv.addEventListener("dblclick",()=>{if(active!=="cube")toggleFullscreen();}); /* cube: double-tap mines/builds */
+/* rotation / fullscreen / window size changes re-fit the scene */
+window.addEventListener("resize",resizeCanvas);
+window.addEventListener("orientationchange",()=>setTimeout(resizeCanvas,60));
+document.addEventListener("fullscreenchange",()=>setTimeout(resizeCanvas,60));
+if(window.visualViewport)window.visualViewport.addEventListener("resize",resizeCanvas);
+
+/* ---------------- no pinch / double-tap zoom ----------------
+   The viewport meta forbids user scaling and touch-action stops
+   double-tap zoom; these catch iOS Safari's gesture events and
+   multi-touch pinches that slip past both. Single taps, the game
+   touch controls and normal page panning are untouched. */
+["gesturestart","gesturechange","gestureend"].forEach(ev=>
+  document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{
+  if(e.touches.length>1)e.preventDefault();
+},{passive:false});
+
+/* ---------------- install as an app ---------------- */
+const isStandalone=window.matchMedia("(display-mode: fullscreen)").matches
+  ||window.matchMedia("(display-mode: standalone)").matches
+  ||window.navigator.standalone===true;
+if(isStandalone)document.body.classList.add("standalone");
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;});
+window.addEventListener("appinstalled",()=>{
+  deferredInstall=null;document.body.classList.add("standalone");hideInstallSheet();
+});
+function installSteps(){
+  const ua=navigator.userAgent;
+  const iOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(iOS)return [
+    "Tap the <b>Share</b> button in Safari (the square with an arrow pointing up).",
+    "Scroll down and tap <b>Add to Home Screen</b>.",
+    "Tap <b>Add</b> — Game Portal now sits on your home screen and opens full screen, like an app."];
+  if(/Android/.test(ua))return [
+    "Tap the <b>⋮ menu</b> in Chrome.",
+    "Tap <b>Install app</b> (or <b>Add to Home screen</b>).",
+    "Confirm with <b>Install</b> — it opens full screen from your home screen."];
+  return [
+    "Open your browser menu (or the install icon in the address bar).",
+    "Choose <b>Install Game Portal</b> / <b>Add to Home Screen</b>.",
+    "It opens in its own full-screen window, like a desktop app."];
+}
+function showInstallSheet(){
+  $("installSteps").innerHTML=installSteps().map(s=>"<li>"+s+"</li>").join("");
+  $("installGo").style.display=deferredInstall?"":"none";
+  $("installSheet").classList.add("show");
+  $("installClose").focus();
+}
+function hideInstallSheet(){$("installSheet").classList.remove("show");}
+async function onInstallClick(){
+  if(deferredInstall){
+    deferredInstall["prompt"]();
+    try{await deferredInstall.userChoice;}catch(e){}
+    deferredInstall=null;
+  }else showInstallSheet();
+}
+$("installBtn").addEventListener("click",onInstallClick);
+$("installGo").addEventListener("click",()=>{hideInstallSheet();onInstallClick();});
+$("installClose").addEventListener("click",hideInstallSheet);
+$("installSheet").addEventListener("click",e=>{if(e.target.id==="installSheet")hideInstallSheet();});
+
+/* ---------------- new-version checker ----------------
+   The deployment stamps the app-version meta with a build hash
+   and publishes a matching /version.json. We poll it (and nudge
+   any service worker) about once a minute, when the tab becomes
+   visible again, and on focus. A mismatch shows a friendly popup
+   — never an auto-reload, especially not mid-game. Where
+   version.json doesn't exist (e.g. inside Muse) or we're
+   offline, this fails silently. Stars live in localStorage and
+   survive the refresh untouched. */
+const APP_VERSION=(document.querySelector('meta[name="app-version"]')||{}).content||"dev";
+let updateAvailable=false,updateSnoozeUntil=0,swRegistration=null;
+function showUpdatePop(){
+  if(SHOT)return; /* never cover a screenshot */
+  const pop=$("updatePop");
+  pop.classList.toggle("compact",view==="game");
+  pop.classList.add("show");
+  pop.setAttribute("aria-hidden","false");
+}
+function hideUpdatePop(){
+  const pop=$("updatePop");
+  pop.classList.remove("show");
+  pop.setAttribute("aria-hidden","true");
+}
+function maybeShowUpdate(fromHome){
+  if(!updateAvailable)return;
+  if(!fromHome&&Date.now()<updateSnoozeUntil)return;
+  showUpdatePop();
+}
+function markUpdateAvailable(){
+  updateAvailable=true;
+  maybeShowUpdate(false);
+}
+async function checkForUpdate(){
+  if(SHOT)return;
+  if(swRegistration){
+    try{await swRegistration.update();}catch(e){/* offline: ignore */}
+  }
+  try{
+    const res=await fetch("/version.json?t="+Date.now(),{cache:"no-store"});
+    if(!res.ok)return;
+    const data=await res.json();
+    if(data&&data.version!=null&&String(data.version)!==String(APP_VERSION))
+      markUpdateAvailable();
+    else if(updateAvailable)maybeShowUpdate(false); /* snooze expired */
+  }catch(e){/* no version.json / offline / not JSON: stay quiet */}
+}
+$("updateRefresh").addEventListener("click",()=>{location.reload();});
+$("updateLater").addEventListener("click",()=>{
+  updateSnoozeUntil=Date.now()+10*60*1000; /* snooze ~10 minutes */
+  hideUpdatePop();
+});
+if("serviceWorker" in navigator){
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.getRegistration().then(reg=>{
+    if(!reg)return;
+    swRegistration=reg;
+    reg.addEventListener("updatefound",()=>{
+      const installing=reg.installing;
+      if(!installing)return;
+      installing.addEventListener("statechange",()=>{
+        if(installing.state==="installed"&&navigator.serviceWorker.controller)
+          markUpdateAvailable();
+      });
+    });
+  }).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(hadController)markUpdateAvailable();
+  });
+}
+setInterval(checkForUpdate,60000);
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible")checkForUpdate();
+  else{flushStats(); /* play time stops while hidden; push now */
+    const p=activeProfile();
+    if(p&&cloudConfigured())pushProfileCloud(p);}
+});
+window.addEventListener("focus",checkForUpdate);
+setTimeout(checkForUpdate,3500);
+/* small hook so the popup can be exercised in tests */
+window.__gamePortalUpdate={check:checkForUpdate,version:APP_VERSION,
+  simulate:()=>{updateAvailable=true;updateSnoozeUntil=0;showUpdatePop();}};
+
+refreshHome();
+initProfiles(); /* profile picker on first open; cloud flush/pull */
+if(SHOT)startShot();
+/* ?join=NNN link: auto-open Maze Muncher and join the room
+   (waits for the profile pick if nobody is chosen yet) */
+else if(typeof mazeAutoJoinFromLink==="function")mazeAutoJoinFromLink();
+requestAnimationFrame(frame);
