@@ -1,0 +1,1153 @@
+
+"use strict";
+/* ======== CLOUD SYNC CONFIG (Supabase) ========
+   Fill these two in to turn on cloud sync; leave empty and the
+   portal works fully local (profiles + stats on this device).
+   Expected table (SQL editor in Supabase):
+     create table game_profiles (
+       name text primary key,
+       data jsonb not null,
+       updated_at timestamptz not null default now());
+     alter table game_profiles enable row level security;
+     create policy "anon read"   on game_profiles for select using (true);
+     create policy "anon insert" on game_profiles for insert with check (true);
+     create policy "anon update" on game_profiles for update using (true);
+   SUPABASE_URL is like "https://xxxx.supabase.co" and the anon
+   key is the project's public anon/publishable key (safe in a
+   browser; RLS policies above scope what it can do). Name + PIN
+   is kid-proof basic authorization, not real account security:
+   anyone with the link could read/overwrite profile rows, so
+   PIN hashes are never synced (PINs stay on each device) and
+   cloud data is sanitized before it is rendered. If the table
+   does not exist yet, sync queues locally and retries. */
+const SUPABASE_URL="https://qhplcaftsgzuiabimmde.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_Omoh-DuOVw4zcEtt412p6w_PVdpMN7w";
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d");
+const W=960,H=540;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
+function fmtTime(s){s=Math.floor(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+
+/* ---------------- sound (tiny synth, no files) ---------------- */
+let audio=null,soundOn=true;
+function beep(freq,dur,type,vol,slideTo){
+  if(!soundOn)return;
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state==="suspended")audio.resume();
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+    o.type=type||"square";o.frequency.setValueAtTime(freq,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+    g.gain.setValueAtTime(vol||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const sfx={
+  jump:()=>beep(320,.18,"square",.05,760),
+  down:()=>beep(660,.42,"sine",.07,140),
+  up:()=>beep(220,.4,"sine",.07,880),
+  coin:()=>{beep(990,.08,"square",.05);setTimeout(()=>beep(1320,.22,"square",.05),70);},
+  stomp:()=>beep(420,.16,"square",.06,90),
+  hurt:()=>beep(300,.3,"sawtooth",.06,70),
+  bump:()=>beep(140,.09,"square",.05),
+  pop:()=>beep(660,.1,"triangle",.07,990),
+  win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.22,"square",.06),i*130)),
+  lose:()=>[392,330,262,196].forEach((f,i)=>setTimeout(()=>beep(f,.24,"triangle",.07),i*150)),
+  plane:()=>{beep(160,.9,"sawtooth",.035,540);setTimeout(()=>beep(540,.7,"sine",.04,880),420);},
+  rocket:()=>{beep(90,1.1,"sawtooth",.05,420);beep(60,1.2,"triangle",.06,240);
+    setTimeout(()=>beep(660,.5,"sine",.045,1320),650);},
+  train:()=>{beep(392,.34,"triangle",.06);setTimeout(()=>beep(523,.5,"triangle",.06),190);
+    setTimeout(()=>beep(196,.8,"sawtooth",.025,147),420);},
+  land:()=>{beep(880,.55,"sine",.045,320);setTimeout(()=>beep(196,.18,"triangle",.06),520);},
+  ring:()=>{beep(1568,.09,"sine",.055);setTimeout(()=>beep(2093,.2,"sine",.05),55);},
+  spring:()=>beep(240,.28,"square",.05,1180),
+  dash:()=>beep(180,.4,"sawtooth",.045,1240),
+  rev:()=>beep(140,.12,"sawtooth",.035,340),
+  boost:()=>beep(520,.3,"square",.04,1560),
+  boom:()=>{beep(220,.3,"sawtooth",.06,45);beep(90,.36,"triangle",.07,40);},
+  check:()=>{beep(784,.12,"triangle",.06);setTimeout(()=>beep(1175,.22,"triangle",.06),95);},
+  web:()=>beep(1180,.22,"sine",.05,2400),
+  yay:()=>[659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.2,"triangle",.07),i*110)),
+  key:()=>[880,1175,1568,2093].forEach((f,i)=>setTimeout(()=>beep(f,.2,"sine",.07),i*105)),
+  unlock:()=>{beep(523,.14,"triangle",.07);setTimeout(()=>beep(784,.16,"triangle",.07),110);
+    setTimeout(()=>beep(1047,.3,"sine",.08),230);},
+  mine:()=>beep(190,.07,"square",.045,120),
+  mineBreak:()=>{beep(320,.12,"square",.055,90);setTimeout(()=>beep(540,.1,"triangle",.05,240),45);},
+  place:()=>beep(240,.1,"triangle",.07,150),
+  crystal:()=>{beep(1319,.12,"sine",.06);setTimeout(()=>beep(1760,.22,"sine",.06),80);},
+  gate:()=>{beep(1047,.1,"triangle",.06);setTimeout(()=>beep(1568,.18,"triangle",.06),70);},
+  whoosh:()=>beep(300,.32,"sine",.05,1100),
+  trick:()=>{beep(784,.12,"square",.045,1175);setTimeout(()=>beep(1568,.2,"square",.045),100);},
+  thud:()=>{beep(160,.22,"sine",.08,55);beep(90,.28,"triangle",.06,40);},
+  splash:()=>{beep(520,.28,"sine",.07,180);setTimeout(()=>beep(340,.22,"sine",.05,140),70);},
+  swim:()=>beep(300,.2,"sine",.045,620),
+  bubble:()=>beep(700,.16,"sine",.04,1250),
+  sprout:()=>{beep(392,.12,"triangle",.06,587);setTimeout(()=>beep(784,.16,"triangle",.06,1047),90);},
+  powerup:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>beep(f,.16,"square",.055),i*75)),
+  oneup:()=>[659,784,1319,1047,1175,1319].forEach((f,i)=>setTimeout(()=>beep(f,.18,"square",.055),i*105)),
+  shrink:()=>[1047,880,740,587,466].forEach((f,i)=>setTimeout(()=>beep(f,.14,"triangle",.06),i*70)),
+  star:()=>[1047,1319,1568,2093,1568,2093].forEach((f,i)=>setTimeout(()=>beep(f,.15,"sine",.06),i*80))
+};
+
+/* ---------------- games, levels, progression ---------------- */
+const LEVELS=5; /* most games; Super Pip has 34 (102 stars), Water Works 10 */
+const gameLevels=g=>g==="platform"?34:g==="water"?10:LEVELS;
+/* ---------------- screenshot mode ----------------
+   ?shot=1&level=N opens Super Pip level N directly for clean
+   captures: locks bypassed in memory only, gameplay frozen,
+   ?shot=1&game=turbo&level=N does the same for Turbo Dash,
+   ?shot=1&game=cube&level=N for Cube Builder,
+   ?shot=1&game=powder&level=N for Powder Ride 3D (optional
+   rider=board for the snowboarder, x=<metres> down the course,
+   scene=start at the start arch), and
+   ?shot=1&game=math&level=N shows that math level's question,
+   ?shot=1&game=letters|logic&level=N a representative
+   learning-game question, ?shot=1&game=coder&level=N a robot
+   mission with a part-built arrow program,
+   ?shot=1&game=water&level=N a pipe puzzle with the stream
+   already flowing partway,
+   ?shot=1&game=maze&level=N Chomp mid-maze with blue ghosts
+   (add &players=2 for the teal online second Chomp beside him),
+   HUD/controls/popups hidden. Optional scene=start captures
+   the departure (airport/station/surface start), scene=under
+   the underground area where a level has one (metro, cistern,
+   cave), scene=shvat the Shvat Street segment of level 16;
+   the default is the destination/main scene. Optional
+   x=<pixels> sets the camera offset. Shot mode NEVER writes
+   saved progress — saveProgress() below refuses while SHOT is
+   set, and nothing else in the page writes storage. An invalid
+   level simply falls back to the normal landing page. */
+const SHOT=(()=>{
+  try{
+    const q=new URLSearchParams(location.search);
+    if(!["1","true",""].includes(q.get("shot")))return null;
+    const game=q.get("game")==="turbo"||q.get("game")==="cube"||q.get("game")==="powder"||q.get("game")==="maze"?q.get("game"):
+      ["math","letters","logic","coder","water"].includes(q.get("game"))?q.get("game"):
+      (q.get("game")==null||q.get("game")==="platform")?"platform":null;
+    if(!game)return null;
+    const lvl=Number(q.get("level"));
+    if(!Number.isInteger(lvl)||lvl<1||lvl>gameLevels(game))return null;
+    const scene=q.get("scene");
+    const x=Number(q.get("x"));
+    return {game,level:lvl,players:q.get("players")==="2"?2:1,
+      scene:scene==="start"||scene==="under"||
+        (scene==="mushroom"&&game==="platform")||
+        (scene==="shvat"&&game==="platform"&&lvl===16)||
+        (game==="powder"&&["gate","ramp","air","finish"].includes(scene))?scene:"main",
+      x:q.has("x")&&Number.isFinite(x)&&x>=0?x:null,
+      rider:q.get("rider")==="board"?"board":"ski",
+      under:false};
+  }catch(e){return null;}
+})();
+if(SHOT){document.body.classList.add("shot");soundOn=false;}
+const GAMES={
+  platform:{title:"Super Pip Adventure",color:"#35c759",labels:["Coins","Lives"],
+    names:["Green Hills","Sunset Valley","Snowy Peaks","Starry Night","Lava Castle",
+           "Under the Soil","Crystal Mine","Subway","Sewer Pipes","Lava Core Castle",
+           "Airport to Moscow","Moscow","Flight to New York",
+           "Tel Aviv","Jerusalem","Ashkelon",
+           "Paris","Norway Fjords","Rocket to the Moon","Mars Adventure","Ski Mountain",
+           "London","Egypt","Tokyo","Australia",
+           "Sarasota","Orlando Theme Parks","Miami","Underwater Reef",
+           "Jungle","Candy Land","Rainbow Clouds","Dinosaur Valley","Volcano Core"],
+    goal:l=>{
+      const keys="<br>🍄 Bonk <b>?</b> blocks for <b>mushrooms</b>: <b>red</b> = grow big (a hit just shrinks you), "+
+        "<b>green</b> = +1 heart, <b>blue</b> = zoom fast + jump high, <b>gold</b> = star power! "+
+        "Some mushrooms hide in <b>secret spots</b> — jump and bonk the air where it twinkles!"+
+        "<br>← → run · ↑ / Space jump (hold = higher)";
+      if(l===1)return "Reach the flag! Stomp beetles, bonk <b>?</b> blocks, grab coins."+
+        "<br>Psst — stand on the <b>golden pipe</b> and press <b>↓</b> (or tap the green ▼ button) for a bonus cave!"+keys;
+      if(l<=5)return "Reach the flag! Stomp beetles, bonk <b>?</b> blocks, grab coins."+keys;
+      if(l===11)return "Run through the airport to the plane and press <b>↑ / E</b> (or tap the blue <b>✈</b> button) to <b>board</b>! Ride on top of the plane, grab coins and stars in the clouds, and land in snowy <b>Moscow · МОСКВА</b>."+keys+" · ↑/E board ✈";
+      if(l===12)return "Snowy <b>Moscow · МОСКВА</b>! Onion domes, pigeons and slippery snow — grab snowflakes and matryoshka dolls. Stand on the pipe by the <b>МЕТРО</b> sign and press <b>↓</b> for a grand metro station below."+keys+" · ↓ metro";
+      if(l===13)return "Board the plane in Moscow (<b>↑ / E</b> or the blue <b>✈</b> button), fly over the ocean at sunset, and land in <b>New York</b> — taxis, Central Park and the flag are waiting!"+keys+" · ↑/E board ✈";
+      if(l===14)return "One more flight — board the plane (<b>↑ / E</b> or the blue <b>✈</b> button) to sunny <b>Tel Aviv · תל אביב</b>! Then run the beach promenade: palms, market stalls, seashells and oranges."+keys+" · ↑/E board ✈";
+      if(l===15)return "All aboard the train to <b>Jerusalem · ירושלים</b> (<b>↑ / E</b> or the orange <b>🚆</b> button)! Ride through the hills, explore the golden stone alleys, and stand on the pipe to peek into an ancient <b>cistern</b> below."+keys+" · ↑/E board 🚆 · ↓ cistern";
+      if(l===16)return "Sunset finale in <b>Ashkelon · אשקלון</b>! Run down quiet <b>Shvat Street · רחוב שבט</b> past the wooden gate and the silver car, then sailboats in the marina, ancient columns and crabs on the sand — reach the flag by the lighthouse."+keys;
+      if(l===17)return "Bonjour, <b>Paris</b>! Board the plane (<b>↑ / E</b> or the blue <b>✈</b> button), then run the rooftops and café awnings, ride the <b>hot-air balloon</b> over the Seine, grab croissants and reach the flag by the <b>Eiffel Tower</b>."+keys+" · ↑/E board ✈";
+      if(l===18)return "The <b>Norway fjords</b>! Red cabins, pine forests and waterfalls — ride the <b>boat</b> across the fjord, cross wooden bridges, gather berries and fish, and reach the flag under the <b>northern lights</b>."+keys;
+      if(l===19)return "3… 2… 1… <b>blast off!</b> Board the rocket (<b>↑ / E</b> or the purple <b>🚀</b> button), fly past the planets and land on the <b>Moon</b> — floaty low-gravity jumps, craters, a friendly alien and a flag among the stars."+keys+" · ↑/E board 🚀";
+      if(l===20)return "<b>Mars</b>! Bounce over red canyons, ride the <b>rover</b>, dodge the dust devils, collect crystals and reach the big flag by the space-station dome. You can do it, astronaut Pip!"+keys;
+      if(l===21)return "Winter at <b>Ski Mountain</b>! Pip wears his <b>snowsuit, helmet and gloves</b>. Ride the <b>chairlift</b> up, <b>ski</b> down through the slalom gates (hold <b>→</b> to zoom, <b>←</b> to brake, jump for tricks!), hop the frozen pond, then grab a <b>snowboard</b> in the snowboard park and ride the big slope to the igloo. Watch the penguins!"+keys;
+      if(l===22)return "Mind the gap — <b>London</b>! Hop on top of the big red <b>double-decker bus</b> and ride it across, gather cups of <b>tea</b>, dodge the pigeons, cross the <b>Thames bridge</b> and reach the flag under <b>Big Ben</b>'s clock tower. Ding dong!"+keys;
+      if(l===23)return "<b>Egypt</b>! Ride a friendly <b>camel</b> across the sand, climb the great <b>pyramid</b> past the Sphinx, sail the <b>Nile boat</b> and collect golden <b>scarabs</b> — no mummies here, just friendly critters!"+keys;
+      if(l===24)return "All aboard the <b>bullet train</b> to <b>Tokyo · 東京</b> (<b>↑ / E</b> or the orange <b>🚆</b> button)! Zoom past cherry blossoms, then run under the <b>neon signs</b>, climb the <b>pagoda</b> and grab <b>sushi</b> on the way to the flag."+keys+" · ↑/E board 🚆";
+      if(l===25)return "G'day, <b>Australia</b>! <b>Bounce</b> on the kangaroo pads across the harbour, past the <b>opera sails</b> and the big bridge, say hi to the <b>koalas</b>, collect <b>boomerangs</b> and finish on the sunny beach. Confetti time!"+keys;
+      if(l===26)return "Welcome to <b>Sarasota</b>, Florida! Run the <b>white sand</b>, ride a gentle <b>manatee</b> across the bay, watch <b>dolphins</b> jump and <b>pelicans</b> strut, hop over the pink <b>circus museum</b>, collect <b>seashells</b> and reach the flag at <b>sunset</b>."+keys;
+      if(l===27)return "Theme park day in <b>Orlando</b>! Climb the <b>fairytale castle</b>, ride the <b>roller coaster</b>, wave at the <b>ferris wheel</b> and the <b>rocket ride</b>, gather <b>popcorn</b> under the parade balloons and finish with <b>fireworks</b> at the flag!"+keys;
+      if(l===28)return "Hola, <b>Miami</b>! Pastel <b>art deco</b> buildings and palm beach, a <b>speedboat</b> ride across the bay, pink <b>flamingos</b>, juicy <b>oranges</b> and a sunset skyline flag with confetti!"+keys;
+      if(l===29)return "Mask on, flippers on — dive into the <b>Underwater Reef</b>! <b>Hold ↑</b> to swim up, <b>tap ↑</b> for a stroke (tap at the surface to <b>leap</b> out!), <b>↓</b> to dive. Ride the <b>turtle</b>, bounce on the friendly <b>octopus</b> and <b>jellyfish</b>, float up the <b>bubble streams</b>, find the <b>treasure chest</b> and collect <b>pearls</b> to the island flag. No hurry — Pip breathes through his snorkel!"+keys;
+      if(l===30)return "Into the <b>Jungle</b>! Swing on the <b>vine platforms</b> over the river (lily pads bounce you back up!), splash past the <b>waterfall</b>, wave at the <b>monkeys</b> and collect <b>bananas</b> to the temple flag."+keys;
+      if(l===31)return "Sweet <b>Candy Land</b>! Boing on the <b>jelly pads</b>, sail the <b>chocolate river</b> on the candy boat, climb the <b>lollipop trees</b> and collect wrapped <b>candies</b> to the cake-castle flag."+keys;
+      if(l===32)return "Up in the <b>Rainbow Clouds</b>! Hop the fluffy <b>cloud platforms</b>, ride a <b>hot-air balloon</b>, zoom down the <b>rainbow slide</b> and collect <b>stars</b> to the flag. Mind the gaps — it's a long way down!"+keys;
+      if(l===33)return "Welcome to <b>Dinosaur Valley</b>! Ride the friendly <b>long-neck dino</b> across the river, duck under the <b>pterodactyl</b>, gather speckled <b>dino eggs</b> and reach the flag under the volcano."+keys;
+      if(l===34)return "The <b>Volcano Core</b> finale! Ride the <b>lava geysers</b> up (they lift, they don't burn!), hop the <b>obsidian platforms</b> through the <b>crystal caves</b>, collect <b>gems</b> and finish with confetti at the flag!"+keys;
+      const down="<br>Stand on the pipe and press <b>↓</b> (or tap the green ▼ button) to go <b>under the soil</b>!";
+      const what={
+        6:"Roots, glowing mushrooms and moles are waiting below.",
+        7:"Ride the mine cart, grab <b>gems</b>, and watch for falling rocks — the shadow warns you first!",
+        8:"Hop the benches and gates, grab <b>tokens</b>, and mind the gap. Trains pass behind the platform.",
+        9:"Ride the moving platforms over the water and watch the dripping pipes.",
+        10:"The final castle under the earth: lava, chains and lots of beetles. You can do it!"
+      }[l];
+      return what+down+keys+" · ↓ pipe";
+    }},
+  turbo:{title:"Turbo Dash",color:"#f5760a",labels:["Rings","Lives"],
+    names:["Emerald Coast","Sunset Canyon","Crystal Ice","Neon City","Volcano Fortress"],
+    goal:l=>{
+      const keys="<br>← → run (build up speed!) · ↑ / Space jump";
+      const spin="<br>Hold <b>↓</b> (or the <b>SPIN</b> button) to rev a <b>spin dash</b>, release to zoom!";
+      const what={
+        1:"Race Bolt through the loop-de-loop! Grab <b>gold rings</b> — they protect you when a robot bumps you. Bounce on robots and springs, and reach the big goal ring.",
+        2:"Red-rock canyon at sunset. Ride the rails, mind the cacti spikes, and launch off the ramps.",
+        3:"Slippery crystal ice under the aurora! You slide far here — spin dash for grip and speed.",
+        4:"Neon rooftops at night. Spring between the towers and watch for bee-bots.",
+        5:"The volcano fortress! Lava below, metal platforms above — keep your rings and keep moving."
+      }[l];
+      return what+keys+spin;
+    }},
+  cube:{title:"Cube Builder",color:"#3dc9f2",labels:["Crystals","Lives"],
+    names:["Green Meadow","Desert Pyramid","Snowy Village","Lava Castle","Sky Islands"],
+    goal:l=>{
+      const keys="<br>← → move · ↑ / Space jump · tap a block to ⛏️ mine it, tap empty space to 🧱 build there"+
+        "<br>Keys: <b>X</b> mine · <b>E</b> build";
+      const what={
+        1:"Mine blocks, then <b>build up the cliff</b>! Collect <b>💎 3 crystals</b> and reach the flag. Stomp the slime!",
+        2:"Cross the sand pit and climb the <b>pyramid</b> — build a bridge and pillar up the wall. Collect <b>💎 3 crystals</b>!",
+        3:"Slippery ice and a snowy village! Build up the <b>snowy cliff</b> and collect <b>💎 3 crystals</b>.",
+        4:"Build a <b>bridge over the lava</b>, then pillar up the castle wall. Collect <b>💎 4 crystals</b> and reach the flag!",
+        5:"Floating islands in the sky! Build <b>bridges across the gaps</b>, collect <b>💎 4 crystals</b> and jump through the portal!"
+      }[l];
+      return what+keys;
+    }},
+  powder:{title:"Powder Ride 3D",color:"#2f9be8",labels:["Gates","Speed"],
+    names:["Bunny Meadows","Pinewood Run","Sunset Ridge","Aurora Peak","Glacier Storm"],
+    goal:l=>{
+      const keys="<br>◀ ▶ carve · hold <b>↑</b> / <b>W</b> to <b>tuck &amp; go faster</b> 💨 · hold <b>↓</b> / <b>S</b> to <b>brake &amp; stop</b> 🛑 · <b>Space</b> jump — tap jump again in the air for a <b>trick</b>!";
+      const what={
+        1:"A gentle sunny slope to learn on! Carve through the <b>red and blue gates</b>, grab the <b>gold stars</b>, and ride to the lodge at the bottom.",
+        2:"Through the pine forest! The gates weave between the trees — carve early, and mind the <b>rocks</b>.",
+        3:"Golden sunset on the ridge, with <b>rollers and ramps</b> — fly off them and tap jump in the air to spin for bonus points!",
+        4:"Night riding under the <b>aurora</b>! The snow is icy and fast here — brake before the tight gates.",
+        5:"The big one: a steep, stormy glacier with deep snow at the edges. Tuck on the straights, carve hard, and reach the lodge!"
+      }[l];
+      return "<b>"+GAMES.powder.names[l-1]+"</b> · Level "+l+" of 5<br>"+what+"<br>Pick your rider, then start riding:"+keys;
+    }},
+  math:{title:"Web Hero Math",color:"#ffb35c",labels:["Stars","Question"],
+    names:["Addition to 5","Addition to 10","Subtraction from 5",
+           "Subtraction from 10","Hero Rescue Challenge"],
+    goal:l=>{
+      const what={
+        1:"Help <b>Web Hero</b> swing across the rooftops! Tap each balloon, kitten and apple to count it — the answers unlock when you've counted them all. Every right answer shoots a web to the next building!",
+        2:"Sunset swing! Now the sums go up to <b>10</b> — tap every picture to count, then tap the answer to keep Web Hero flying.",
+        3:"Some balloons are floating away! Tap the ones that are <b>left</b> to count them, then tap the answer.",
+        4:"Night rooftops and twinkling stars. Take away up to <b>10</b> — tap what's left to count it. How many are there?",
+        5:"The big rescue! Addition <b>and</b> subtraction up to 10. Count every picture, answer them all and Web Hero saves the kitten!"
+      }[l];
+      return what+"<br>Tap 🔊 <b>Hear it</b> to hear the question. Wrong answer? We'll count together again!"+
+        "<br>Finish the level to earn <b>+3 🎟️ play passes</b> — playing a fun level costs 1 pass, and unlocking a new one and playing it costs 2!";
+    }},
+  letters:{title:"ABC Letters",color:"#ff8ab0",labels:["Stars","Question"],
+    names:["Letter Sounds A–M","Letter Sounds N–Z","Big and Little Letters",
+           "First Letters","Alphabet Challenge"],
+    goal:l=>{
+      const what={
+        1:"Listen to the letter sound, then tap the matching <b>big letter</b>! Tapping a letter says its sound too.",
+        2:"More letter sounds — from <b>N to Z</b>! Listen, then tap the matching big letter.",
+        3:"Every big letter has a <b>little letter</b> friend. Find the matching pair!",
+        4:"Look at the picture and listen to the word. Which letter does it <b>start</b> with?",
+        5:"The big alphabet challenge — sounds, big and little letters, and first letters, all mixed up!"
+      }[l];
+      return what+"<br>Tap 🔊 <b>Hear it</b> (or the picture) to listen again. Wrong tap? Listen once more and try again!"+
+        "<br>Finish the level to earn <b>+3 🎟️ play passes</b> — playing a fun level costs 1 pass, and unlocking a new one and playing it costs 2!";
+    }},
+  logic:{title:"Logic Lab",color:"#1d9e8f",labels:["Stars","Question"],
+    names:["Odd One Out","Sorting Lab","Patterns","Bigger, Smaller, Maze","Logic Challenge"],
+    goal:l=>{
+      const what={
+        1:"One of these is <b>different</b>! 👀 Look carefully, then tap the odd one out.",
+        2:"<b>Sorting lab!</b> 🧪 Which one belongs with the others? Match the group, the color, or the size.",
+        3:"<b>Patterns!</b> ● ▲ ● ▲ … what comes next? Look at the row and tap what fits.",
+        4:"Which is <b>bigger</b>? Where are there <b>more</b>? And which way does the robot go in the <b>maze</b>? 🤖",
+        5:"The big <b>logic challenge</b> — odd ones out, sorting, patterns, comparing and mazes, all mixed up! 🧠"
+      }[l];
+      return what+"<br>No sound needed — just look! 👀 Wrong tap? Look once more and try again."+
+        "<br>Finish the level to earn <b>+3 🎟️ play passes</b> — playing a fun level costs 1 pass, and unlocking a new one and playing it costs 2!";
+    }},
+  coder:{title:"Little Coder",color:"#4a3a9e",labels:["Stars","Mission"],
+    names:["First Arrows","Turns","Around the Rocks","Gem Collector","Repeat Power"],
+    goal:l=>{
+      const what={
+        1:"Tap the <b>arrow tiles</b> to build a path, then press <b>▶ GO!</b> — the robot 🤖 follows your arrows to the star ⭐!",
+        2:"Now the path <b>turns</b>! Mix your arrows: → → ↑ ↑ … then press <b>▶ GO!</b>",
+        3:"<b>Rocks</b> 🪨 block the way! Plan your arrows to go <b>around</b> them. Bonk? Change the arrows and try again!",
+        4:"Collect the <b>gem</b> 💎 first, then reach the star ⭐! Your arrows must visit both.",
+        5:"<b>Repeat power!</b> 🔁 The repeat tile does all your arrows <b>again</b> — build a little pattern and repeat it to the star!"
+      }[l];
+      return what+"<br>Tap a tile in your program to remove it, or use <b>⌫ Undo</b> and <b>🗑 Clear</b>. No sound needed — just look! 👀"+
+        "<br>Finish the level to earn <b>+3 🎟️ play passes</b> — playing a fun level costs 1 pass, and unlocking a new one and playing it costs 2!";
+    }},
+  water:{title:"Water Works",color:"#2f9be8",labels:["Stars","Puzzle"],
+    names:["Flower Garden","Thirsty Elephant","Duck Pond","Water Wheel","Rainbow Falls",
+           "Fire Truck","Pirate Ship","Ice Rink","Rocket Fuel","Grand Fountain"],
+    goal:l=>{
+      const what={
+        1:"The flowers are thirsty! 🌻 Tap a <b>pipe</b> to turn it and guide the water from the faucet 🚰 to the garden.",
+        2:"A thirsty elephant! 🐘 Turn the pipes so the spring water ⛲ reaches him. Watch out for extra pipes!",
+        3:"Fill the duck pond! 🦆 Now there are <b>tee pipes</b> — water can split three ways, and leaks splash! 💦",
+        4:"Spin the water wheel! 🎡 <b>Cross pipes</b> connect every way. Guide the stream all the way there!",
+        5:"Rainbow falls! 🌈 The biggest pipe puzzles — tees, crosses and decoys. You can do it, water master!",
+        6:"Fill the <b>fire truck</b> tank! 🚒 Bigger boards now — follow the blue stream and watch for decoy pipes.",
+        7:"Ahoy! Fill the <b>pirate ship</b> barrels ⛵ — long, winding pipes across the sea.",
+        8:"Mountain water for the <b>ice rink</b> ⛸️ — and in the last puzzle <b>two places</b> need water: the rink AND the snowman ⛄! A tee pipe splits the stream in two.",
+        9:"<b>Rocket fuel!</b> 🚀 Fill the rocket — and help the astronaut 👨‍🚀 and the satellite 🛰️ too. Two targets, one stream!",
+        10:"The <b>Grand Fountain</b> finale ⛲ — the biggest boards, two targets every time, and a cross pipe that splits four ways. You are the water master!"
+      }[l];
+      return what+"<br>Water flows through connected pipes — follow the blue! 💧 Stuck? Tap <b>💡 Hint</b>. No sound needed — just look! 👀"+
+        "<br>Finish the level to earn <b>+3 🎟️ play passes</b> — playing a fun level costs 1 pass, and unlocking a new one and playing it costs 2!";
+    }},
+  snake:{title:"Snake",color:"#5ee07f",labels:["Apples","Length"],
+    names:["The Garden","Stone Path","Crossroads","The Maze","Serpent King"],
+    goal:l=>"Eat <b>"+SNAKE_TARGET[l-1]+" apples</b> to clear the level. Walls wrap — don't bite yourself"+(l>1?" or hit the stones":"")+".<br>Arrow keys / WASD / swipe to steer"},
+  breakout:{title:"Brick Breaker",color:"#ffc93c",labels:["Bricks left","Lives"],
+    names:["First Wall","Checkerboard","The Pyramid","The Diamond","The Fortress"],
+    goal:l=>"Clear every brick without dropping the ball.<br>Move the paddle with mouse, finger, or ← →"},
+  memory:{title:"Memory Match",color:"#9b6bff",labels:["Pairs","Moves"],
+    names:["Warm-Up","Classic","Trickier","Brain Teaser","Mastermind"],
+    goal:l=>"Find all <b>"+MEM_PAIRS[l-1]+" pairs</b>. Fewer moves = more stars.<br>Tap two cards to flip them"},
+  maze:{title:"Maze Muncher",color:"#ffd23e",labels:["Dots","Lives"],
+    names:["Dotty Lane","Ghost Garden","Twisty Tunnels","Midnight Maze","The Grand Labyrinth"],
+    goal:l=>{
+      const ghosts={1:"<b>Ruby</b> and <b>Sunny</b> are wandering the maze",
+        2:"<b>Ruby</b>, <b>Sunny</b> and <b>Minty</b> are wandering the maze",
+        3:"<b>Ruby</b>, <b>Sunny</b> and <b>Minty</b> are quicker here",
+        4:"all four ghosts — <b>Ruby</b>, <b>Sunny</b>, <b>Minty</b> and <b>Violet</b> — are out",
+        5:"all four ghosts are at their fastest"}[l];
+      const team="Munch <b>every dot</b> together — "+ghosts+", so don't let them bump either of you! "+
+        "You share the <b>dots, score and hearts</b>. Either Chomp can grab a big <b>power pellet</b> "+
+        "to turn the ghosts <b>blue</b> and chase them for big points, and a <b>fruit bonus</b> appears halfway through.";
+      if(typeof MZ!=="undefined"&&MZ.mode==="host")
+        return team+"<br>🌐 Playing online with <b>"+
+          escapeHtml(mazeOtherName())+"</b> — you picked the level and paid the 🎟️. "+
+          "Arrow keys / WASD / swipe / d-pad steer your 🟡 Chomp.";
+      if(typeof MZ!=="undefined"&&MZ.mode==="guest")
+        return team+"<br>🌐 Playing online with <b>"+
+          escapeHtml(mazeOtherName())+"</b> — joining is <b>free</b>, the host picks the level. "+
+          "Arrow keys / WASD / swipe / d-pad steer your 🩵 Chomp.";
+      return "Munch <b>every dot</b> in the maze — "+ghosts+", so don't let them bump you! "+
+        "Grab a big <b>power pellet</b> and the ghosts turn <b>blue</b> and run away — chase them for big points! "+
+        "A <b>fruit bonus</b> appears halfway through."+
+        "<br>Arrow keys / WASD / swipe / d-pad to steer Chomp"+
+        "<br>🌐 Tip: pick <b>2 players online</b> on the level screen to team up on two screens!";
+    }}
+};
+const SNAKE_TARGET=[5,8,11,14,18];
+const MEM_PAIRS=[3,6,8,10,12];
+/* progression — saved in this browser so stars and unlocked
+   levels are still here next visit. If storage is blocked
+   (private mode, embedded view) the portal just runs
+   session-only instead of breaking.
+
+   PLAY-PASS DEPENDENCY (one currency): educational games
+   (EDU_GAMES — Web Hero Math, ABC Letters, Logic Lab,
+   Little Coder and Water Works) earn EDU_REWARD passes per
+   completed level,
+   replays included. In every fun game, level 1 is always open
+   and each further level has TWO unlock dependencies: (a) the
+   previous level passed — `unlocked[g]` is that frontier, the
+   highest level whose previous level is passed — and (b) the
+   level unblocked forever, recorded in keyUnlocked[g] (the
+   field keeps its old save name). STARTING any open fun level
+   (first play, replay of an older level, Next level) costs
+   PLAY_COST pass, so replaying old levels can't bypass
+   learning; UNBLOCKING a ready level and starting it costs
+   UNLOCK_PLAY_COST passes in one tap (1 to unblock + 1 to
+   play). In-level restart / Try again after losing is free.
+   Educational games are always free to play. Levels already
+   unlocked before this system existed are grandfathered:
+   `grandfathered[g]` remembers that frontier so nothing Simon
+   already opened ever needs unblocking. Saves from before
+   passes existed (or brand-new players) get STARTER_PASSES
+   once. Saves from the old key+pass system convert their key
+   balance into passes 1:1 on load (see loadProgress). */
+const EDU_GAMES=new Set(["math","letters","logic","coder","water"]);
+const EDU_ORDER=["math","letters","logic","coder","water"];
+const isEdu=g=>EDU_GAMES.has(g);
+const EDU_REWARD={passes:3};        /* per educational level finished */
+const PLAY_COST=1;                  /* starting an open fun level */
+const UNLOCK_PLAY_COST=2;           /* unblocking a new level + playing it */
+const STARTER_PASSES=3;             /* one-time grant on migration */
+const SAVE_KEY="goshas-games-progress-v1";
+const unlocked={platform:1,turbo:1,cube:1,powder:1,math:1,letters:1,logic:1,coder:1,water:1,snake:1,breakout:1,memory:1,maze:1};
+const stars={platform:{},turbo:{},cube:{},powder:{},math:{},letters:{},logic:{},coder:{},water:{},snake:{},breakout:{},memory:{},maze:{}};
+let passBalance=STARTER_PASSES;
+const keyUnlocked={platform:[],turbo:[],cube:[],powder:[],math:[],letters:[],logic:[],coder:[],water:[],snake:[],breakout:[],memory:[],maze:[]};
+const grandfathered={platform:1,turbo:1,cube:1,powder:1,math:1,letters:1,logic:1,coder:1,water:1,snake:1,breakout:1,memory:1,maze:1};
+let migratedSave=false;
+
+/* ================================================================
+   NAME PROFILES + USAGE STATS + CLOUD SYNC
+   Each profile (name + avatar + optional 4-digit PIN) owns its
+   own stars / unlocks / 🎟️ tickets and its own usage stats:
+   per game — opens, active minutes (paused while hidden),
+   levels completed, stars earned, tickets earned/spent and
+   last played, with a per-day bucket for "today vs total".
+   The first profile created inherits the pre-profile save
+   (SAVE_KEY) exactly, so nothing Simon earned is lost.
+   Profiles live in localStorage; when SUPABASE_URL/ANON_KEY
+   are filled in (top of this script) each profile also syncs
+   to the Supabase REST table `game_profiles` (name primary
+   key, data jsonb, updated_at) — pull on profile select,
+   MERGE-SAFE both ways (max stars/unlocks/tickets, union of
+   stats counters; neither side ever downgrades the other,
+   so an empty profile created first on a fresh device can
+   never wipe real progress migrated later on another one),
+   offline queue in localStorage. With the keys empty
+   everything works fully local.
+   ================================================================ */
+const PROFILES_KEY="goshas-games-profiles-v1";
+const CLOUD_QUEUE_KEY="goshas-games-cloud-queue-v1";
+const PROFILE_AVATARS=["🦸","🦁","🚀","🐼","🦊","🐸","🦄","🐙","⚽","🎸","🌈","🤖"];
+const GAME_ORDER=["platform","turbo","cube","powder","math","letters",
+                  "logic","coder","water","snake","breakout","memory","maze"];
+let profilesStore={version:1,activeId:null,profiles:[]};
+let syncState=(SUPABASE_URL&&SUPABASE_ANON_KEY)?"idle":"local";
+let cloudPushTimer=0,statsSaveAcc=0,selectedAvatar=PROFILE_AVATARS[0];
+let pinTarget=null,pinSuccess=null,statsResetArmed=false;
+const cloudConfigured=()=>!!(SUPABASE_URL&&SUPABASE_ANON_KEY);
+const cloneData=o=>JSON.parse(JSON.stringify(o||{}));
+const escapeHtml=s=>String(s).replace(/[&<>"']/g,
+  c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function activeProfile(){
+  return profilesStore.profiles.find(p=>p.id===profilesStore.activeId)||null;
+}
+function dayKey(d){
+  d=d||new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+
+         "-"+String(d.getDate()).padStart(2,"0");
+}
+function freshGameStats(){
+  return {opens:0,seconds:0,completions:0,starsEarned:0,
+          ticketsEarned:0,ticketsSpent:0,lastPlayed:0};
+}
+function freshStats(){
+  return {games:{},days:{},ticketsEarned:0,ticketsSpent:0,cheatTickets:0};
+}
+function ensureStats(p){
+  if(!p.stats||typeof p.stats!=="object")p.stats=freshStats();
+  const s=p.stats;
+  if(!s.games||typeof s.games!=="object")s.games={};
+  if(!s.days||typeof s.days!=="object")s.days={};
+  for(const k of ["ticketsEarned","ticketsSpent","cheatTickets"])
+    if(!Number.isFinite(s[k]))s[k]=0;
+  /* sanitize every bucket: stats may arrive from the cloud or
+     local storage, and the dashboard renders them as numbers —
+     coerce anything non-numeric to 0 so no markup can ride in */
+  const cleanBucket=b=>{
+    if(!b||typeof b!=="object")return freshGameStats();
+    /* sanitize IN PLACE: callers hold bucket references across
+       ensureStats() calls (recordOpen etc.), replacing the
+       object would orphan their increments */
+    const keys=Object.keys(freshGameStats());
+    for(const k of Object.keys(b))if(!keys.includes(k))delete b[k];
+    for(const k of keys)
+      b[k]=Number.isFinite(b[k])?Math.max(0,b[k]):0;
+    return b;
+  };
+  for(const g of Object.keys(s.games))s.games[g]=cleanBucket(s.games[g]);
+  for(const d of Object.keys(s.days)){
+    if(!s.days[d]||typeof s.days[d]!=="object"||
+       !s.days[d].games||typeof s.days[d].games!=="object"){
+      s.days[d]={games:{}};continue;}
+    for(const g of Object.keys(s.days[d].games))
+      s.days[d].games[g]=cleanBucket(s.days[d].games[g]);
+  }
+  /* keep the last 60 day-buckets; totals live in s.games */
+  const days=Object.keys(s.days).sort();
+  while(days.length>60)delete s.days[days.shift()];
+  return s;
+}
+function statBucket(map,g){
+  if(!map[g]||typeof map[g]!=="object")map[g]=freshGameStats();
+  const b=map[g];
+  for(const k of Object.keys(freshGameStats()))
+    if(!Number.isFinite(b[k]))b[k]=0;
+  return b;
+}
+function todayBucket(p,g){
+  const s=ensureStats(p),dk=dayKey();
+  if(!s.days[dk]||typeof s.days[dk]!=="object")s.days[dk]={games:{}};
+  if(!s.days[dk].games)s.days[dk].games={};
+  return statBucket(s.days[dk].games,g);
+}
+function recordOpen(g){
+  const p=activeProfile();if(SHOT||!p)return;
+  const now=Date.now();
+  const b=statBucket(ensureStats(p).games,g),t=todayBucket(p,g);
+  b.opens++;t.opens++;b.lastPlayed=now;t.lastPlayed=now;
+  saveProgress();
+}
+function recordCompletion(g,starCount){
+  const p=activeProfile();if(SHOT||!p)return;
+  const now=Date.now();
+  const b=statBucket(ensureStats(p).games,g),t=todayBucket(p,g);
+  b.completions++;t.completions++;
+  b.starsEarned+=starCount;t.starsEarned+=starCount;
+  b.lastPlayed=now;t.lastPlayed=now;
+}
+function recordTicketsEarned(g,n){
+  const p=activeProfile();if(SHOT||!p||!n)return;
+  const s=ensureStats(p);s.ticketsEarned+=n;
+  if(g){statBucket(s.games,g).ticketsEarned+=n;
+        todayBucket(p,g).ticketsEarned+=n;}
+  else s.cheatTickets+=n; /* 🎮 cheat: counted in totals, no game */
+}
+function recordTicketsSpent(g,n){
+  const p=activeProfile();if(SHOT||!p||!n)return;
+  const s=ensureStats(p);s.ticketsSpent+=n;
+  if(g){statBucket(s.games,g).ticketsSpent+=n;
+        todayBucket(p,g).ticketsSpent+=n;}
+}
+/* active play time only: frame() calls this while a level is
+   actually playing and the tab is visible (rAF stops when
+   hidden, and the visibility check covers embedded views) */
+function trackPlayTime(dt){
+  const p=activeProfile();if(SHOT||!p||document.hidden)return;
+  if(active==="maze"&&typeof MZ!=="undefined"&&MZ.mode==="guest")return;
+  statBucket(ensureStats(p).games,active).seconds+=dt;
+  todayBucket(p,active).seconds+=dt;
+  statsSaveAcc+=dt;
+  if(statsSaveAcc>=5){statsSaveAcc=0;saveProgress();}
+}
+function flushStats(){
+  if(SHOT||!activeProfile())return;
+  statsSaveAcc=0;saveProgress();
+}
+function hashPin(pin,salt){
+  /* kid-proof gate, not account security: salted FNV-1a hash */
+  let h=0x811c9dc5;const s=salt+":"+pin;
+  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}
+  return (h>>>0).toString(16);
+}
+function loadProfilesStore(){
+  if(SHOT)return; /* screenshot mode: legacy path, never writes */
+  try{
+    const raw=localStorage.getItem(PROFILES_KEY);
+    if(!raw)return;
+    const data=JSON.parse(raw);
+    if(!data||!Array.isArray(data.profiles))return;
+    profilesStore={version:1,activeId:data.activeId||null,
+      profiles:data.profiles.filter(p=>p&&p.id&&p.name)};
+    profilesStore.profiles.forEach(p=>{ensureStats(p);
+      if(!Number.isFinite(p.updatedAt))p.updatedAt=0;});
+    if(!activeProfile())profilesStore.activeId=null;
+  }catch(e){profilesStore={version:1,activeId:null,profiles:[]};}
+}
+function persistProfilesStore(){
+  if(SHOT)return;
+  try{localStorage.setItem(PROFILES_KEY,JSON.stringify(profilesStore));}
+  catch(e){/* storage blocked: profiles last for this session */}
+}
+function snapshotProgress(){
+  return {version:11,unlocked:cloneData(unlocked),stars:cloneData(stars),
+    passes:passBalance,keyUnlocked:cloneData(keyUnlocked),
+    grandfathered:cloneData(grandfathered)};
+}
+function freshProgress(){
+  const u={},s={},k={},gf={};
+  for(const g of Object.keys(GAMES)){u[g]=1;s[g]={};k[g]=[];gf[g]=1;}
+  return {version:11,unlocked:u,stars:s,passes:STARTER_PASSES,
+          keyUnlocked:k,grandfathered:gf};
+}
+/* merge two progress snapshots keeping the best of each —
+   max stars per level, max unlocked/grandfathered frontier,
+   max ticket balance, union of unblocked levels. Used for
+   EVERY cloud pull and push and for first-profile migration
+   over an existing (possibly empty) cloud profile, so no
+   sync path can ever downgrade progress. Cloud data is
+   untrusted: every number is coerced/clamped, junk dropped. */
+function mergeProgressMax(a,b){
+  const num=(v,lo,hi)=>Number.isFinite(v)
+    ?Math.min(hi,Math.max(lo,Math.floor(v))):lo;
+  /* normalize one side: fold replaced games (words→logic,
+     shapes→coder) in with max semantics and convert a legacy
+     key balance into passes exactly once (keys field dropped,
+     so re-merging can never double-count it) */
+  const norm=src=>{
+    const s=cloneData(src&&typeof src==="object"?src:{});
+    for(const [oldG,newG] of [["words","logic"],["shapes","coder"]]){
+      for(const field of ["unlocked","grandfathered"]){
+        if(s[field]&&Number.isFinite(s[field][oldG])){
+          s[field][newG]=Math.max(
+            Number.isFinite(s[field][newG])?s[field][newG]:1,
+            s[field][oldG]);
+          delete s[field][oldG];
+        }
+      }
+      if(s.stars&&s.stars[oldG]&&typeof s.stars[oldG]==="object"){
+        s.stars[newG]=s.stars[newG]||{};
+        for(const l of Object.keys(s.stars[oldG]))
+          s.stars[newG][l]=Math.max(s.stars[newG][l]||0,
+            Number.isFinite(s.stars[oldG][l])?s.stars[oldG][l]:0);
+        delete s.stars[oldG];
+      }
+      if(s.keyUnlocked&&Array.isArray(s.keyUnlocked[oldG])){
+        s.keyUnlocked[newG]=[...new Set([
+          ...(Array.isArray(s.keyUnlocked[newG])?s.keyUnlocked[newG]:[]),
+          ...s.keyUnlocked[oldG]])];
+        delete s.keyUnlocked[oldG];
+      }
+    }
+    s.passes=num(s.passes,0,1e9)+num(s.keys,0,1e9);
+    delete s.keys;
+    return s;
+  };
+  const out=norm(a),other=norm(b);
+  out.version=11;
+  /* tickets: max, never less — a spent balance on one device
+     must not erase tickets earned on another */
+  out.passes=Math.max(out.passes,other.passes);
+  const gameKeys=field=>[...new Set([...Object.keys(GAMES),
+    ...Object.keys(out[field]||{}),...Object.keys(other[field]||{})])];
+  for(const field of ["unlocked","grandfathered"]){
+    const merged={};
+    for(const g of gameKeys(field)){
+      const maxL=GAMES[g]?gameLevels(g):1e9;
+      merged[g]=Math.max(
+        num(out[field]&&out[field][g],1,maxL),
+        num(other[field]&&other[field][g],1,maxL));
+    }
+    out[field]=merged;
+  }
+  const mergedStars={};
+  for(const g of gameKeys("stars")){
+    mergedStars[g]={};
+    const os=(out.stars&&out.stars[g])||{},
+          bs=(other.stars&&other.stars[g])||{};
+    for(const l of [...new Set([...Object.keys(os),...Object.keys(bs)])]){
+      const n=Math.max(num(os[l],0,3),num(bs[l],0,3));
+      if(n>0)mergedStars[g][l]=n;
+    }
+  }
+  out.stars=mergedStars;
+  const mergedKeys={};
+  for(const g of gameKeys("keyUnlocked")){
+    const maxL=GAMES[g]?gameLevels(g):1e9;
+    const list=[...((out.keyUnlocked&&out.keyUnlocked[g])||[]),
+                ...((other.keyUnlocked&&other.keyUnlocked[g])||[])];
+    mergedKeys[g]=[...new Set(list.filter(
+      l=>Number.isInteger(l)&&l>=2&&l<=maxL))].sort((x,y)=>x-y);
+  }
+  out.keyUnlocked=mergedKeys;
+  return out;
+}
+/* merge two stats objects keeping the best of each: union of
+   games and day-buckets, max per counter (opens, seconds,
+   completions, stars/tickets earned+spent, lastPlayed) and
+   max ticket totals — stats never shrink in a sync either */
+function mergeStatsMax(a,b){
+  const clean=s=>{
+    const wrap={stats:cloneData(s&&typeof s==="object"?s:{})};
+    const st=ensureStats(wrap);
+    st.resetAt=Number.isFinite(st.resetAt)?Math.max(0,st.resetAt):0;
+    return st;
+  };
+  const out=clean(a),other=clean(b);
+  /* a deliberate parent Reset (newer resetAt) wins wholesale —
+     max-merging would otherwise resurrect the cleared stats
+     from the cloud/other device on the next sync */
+  if(out.resetAt!==other.resetAt)
+    return out.resetAt>other.resetAt?out:other;
+  const mergeBucket=(dst,src)=>{
+    for(const k of Object.keys(freshGameStats()))
+      dst[k]=Math.max(dst[k]||0,src[k]||0);
+  };
+  for(const g of Object.keys(other.games)){
+    if(!out.games[g])out.games[g]=freshGameStats();
+    mergeBucket(out.games[g],other.games[g]);
+  }
+  for(const d of Object.keys(other.days)){
+    if(!out.days[d])out.days[d]={games:{}};
+    for(const g of Object.keys(other.days[d].games||{})){
+      if(!out.days[d].games[g])out.days[d].games[g]=freshGameStats();
+      mergeBucket(out.days[d].games[g],other.days[d].games[g]);
+    }
+  }
+  for(const k of ["ticketsEarned","ticketsSpent","cheatTickets"])
+    out[k]=Math.max(out[k]||0,other[k]||0);
+  const wrap={stats:out};ensureStats(wrap); /* re-trim day buckets */
+  return out;
+}
+function stableStringify(v){
+  if(!v||typeof v!=="object")return JSON.stringify(v);
+  if(Array.isArray(v))return "["+v.map(stableStringify).join(",")+"]";
+  return "{"+Object.keys(v).sort().map(k=>
+    JSON.stringify(k)+":"+stableStringify(v[k])).join(",")+"}";
+}
+/* fold a cloud row's data into a local profile by MERGING —
+   never replacing. Returns true when local gained anything.
+   Local avatar/PIN always stay local. */
+function mergeCloudDataIntoProfile(p,data){
+  if(!data||typeof data!=="object")return false;
+  const before=stableStringify(
+    {progress:p.progress,stats:p.stats,createdAt:p.createdAt||0});
+  p.progress=mergeProgressMax(p.progress,data.progress);
+  p.stats=mergeStatsMax(p.stats,data.stats);
+  if(Number.isFinite(data.createdAt)&&data.createdAt>0)
+    p.createdAt=p.createdAt
+      ?Math.min(p.createdAt,data.createdAt):data.createdAt;
+  if(!p.avatar&&typeof data.avatar==="string"&&data.avatar)
+    p.avatar=data.avatar.slice(0,8);
+  ensureStats(p);
+  return before!==stableStringify(
+    {progress:p.progress,stats:p.stats,createdAt:p.createdAt||0});
+}
+function profileTotals(p){
+  let starTotal=0;
+  const st=(p.progress&&p.progress.stars)||{};
+  for(const g of Object.keys(st))
+    for(const l of Object.keys(st[g]||{}))
+      starTotal+=Number.isFinite(st[g][l])?st[g][l]:0;
+  return {stars:starTotal,
+    passes:p.progress&&Number.isFinite(p.progress.passes)
+      ?p.progress.passes:STARTER_PASSES};
+}
+/* ---- Supabase REST sync (only when keys are filled in) ---- */
+function cloudHeaders(extra){
+  return Object.assign({"apikey":SUPABASE_ANON_KEY,
+    "Authorization":"Bearer "+SUPABASE_ANON_KEY,
+    "Content-Type":"application/json"},extra||{});
+}
+function cloudPayload(p){
+  return {name:p.name,
+    /* PIN hash/salt deliberately NOT synced: PINs are a
+       per-device kid-proof gate, never cloud data */
+    data:{name:p.name,avatar:String(p.avatar||"👤").slice(0,8),
+      progress:p.progress,stats:p.stats,
+      createdAt:p.createdAt||0,updatedAt:p.updatedAt||0},
+    updated_at:new Date(p.updatedAt||Date.now()).toISOString()};
+}
+function readCloudQueue(){
+  try{return JSON.parse(localStorage.getItem(CLOUD_QUEUE_KEY))||{};}
+  catch(e){return {};}
+}
+function writeCloudQueue(q){
+  try{localStorage.setItem(CLOUD_QUEUE_KEY,JSON.stringify(q));}catch(e){}
+}
+function enqueueCloud(p){
+  if(!cloudConfigured()||SHOT)return;
+  const q=readCloudQueue();q[p.name]=cloudPayload(p);writeCloudQueue(q);
+  if(syncState!=="offline"&&syncState!=="setup")syncState="pending";
+  updateSyncBadge();
+}
+/* table not created yet (user still has to run the SQL):
+   PostgREST answers 404 / PGRST205 — queue locally, say so
+   plainly in the dashboard, never break play */
+async function cloudError(res){
+  let code="";
+  try{const j=await res.clone().json();code=j&&j.code||"";}catch(e){}
+  const err=new Error("cloud "+res.status+" "+code);
+  err.setupMissing=res.status===404||code==="PGRST205"||code==="42P01";
+  return err;
+}
+function noteCloudFailure(e){
+  syncState=e&&e.setupMissing?"setup"
+    :navigator.onLine===false?"offline":"pending";
+}
+/* after a merge changed the active profile, fold the merged
+   progress back into the working globals right away — otherwise
+   the next saveProgress() would snapshot the stale globals over
+   the merged profile and undo the merge locally. Merging only
+   ever raises stars/unlocks/tickets, so this is safe mid-game. */
+function refreshAfterCloudMerge(p){
+  persistProfilesStore();
+  if(activeProfile()!==p)return;
+  resetProgressGlobals();
+  applyProgressData(cloneData(p.progress||{}));
+  p.progress=snapshotProgress(); /* canonical: derived unlocks in */
+  persistProfilesStore();
+  refreshBalancePills();
+  refreshProfileButton();
+  if(view==="home")refreshHome();
+  else if(view==="levels"&&typeof goLevels==="function")goLevels(active);
+}
+/* push is merge-first too: fetch the cloud row and merge it
+   into local BEFORE uploading, so a stale/empty device can
+   never overwrite richer cloud progress. If the fetch fails
+   (offline / table missing) nothing is uploaded — the push
+   queues and retries instead of blind-overwriting. */
+async function pushProfileCloud(p){
+  if(!cloudConfigured()||SHOT||!p)return false;
+  try{
+    const row=await fetchCloudProfile(p.name);
+    if(row&&row.data){
+      const cloudAt=Number.isFinite(row.data.updatedAt)
+        ?row.data.updatedAt:Date.parse(row.updated_at)||0;
+      if(mergeCloudDataIntoProfile(p,row.data))
+        refreshAfterCloudMerge(p);
+      p.updatedAt=Math.max(p.updatedAt||0,cloudAt);
+    }
+    p.updatedAt=Math.max(Date.now(),p.updatedAt||0);
+    persistProfilesStore();
+    const res=await fetch(SUPABASE_URL.replace(/\/+$/,"")+
+      "/rest/v1/game_profiles?on_conflict=name",{
+      method:"POST",
+      headers:cloudHeaders({"Prefer":"resolution=merge-duplicates,return=minimal"}),
+      body:JSON.stringify(cloudPayload(p))});
+    if(!res.ok)throw await cloudError(res);
+    const q=readCloudQueue();
+    if(q[p.name]&&q[p.name].data.updatedAt<=(p.updatedAt||0)){
+      delete q[p.name];writeCloudQueue(q);}
+    syncState=Object.keys(readCloudQueue()).length?"pending":"synced";
+    updateSyncBadge();
+    return true;
+  }catch(e){
+    noteCloudFailure(e);
+    enqueueCloud(p);
+    return false;
+  }
+}
+async function flushCloudQueue(){
+  if(!cloudConfigured()||SHOT)return;
+  const q=readCloudQueue();
+  for(const name of Object.keys(q)){
+    const p=profilesStore.profiles.find(x=>x.name===name);
+    if(p)await pushProfileCloud(p);
+    else{ /* profile deleted locally: drop its queued payload */
+      const q2=readCloudQueue();delete q2[name];writeCloudQueue(q2);}
+  }
+}
+async function fetchCloudProfile(name){
+  const res=await fetch(SUPABASE_URL.replace(/\/+$/,"")+
+    "/rest/v1/game_profiles?name=eq."+encodeURIComponent(name)+
+    "&select=name,data,updated_at",
+    {headers:cloudHeaders(),cache:"no-store"});
+  if(!res.ok)throw await cloudError(res);
+  const rows=await res.json();
+  return Array.isArray(rows)&&rows.length?rows[0]:null;
+}
+/* pull on profile select; ALWAYS merge, never replace and
+   never last-write-wins: an empty profile created first on a
+   fresh device (newer updatedAt, no progress) must not wipe
+   the real progress migrated on the iPad, and vice versa.
+   Timestamps only decide nothing here — content does: if the
+   merged result has more than the cloud row, push it back up
+   so the cloud heals to the best of both. */
+async function pullProfileCloud(p){
+  if(!cloudConfigured()||SHOT||!p)return;
+  syncState="syncing";updateSyncBadge();
+  try{
+    const row=await fetchCloudProfile(p.name);
+    if(row&&row.data){
+      const cloudAt=Number.isFinite(row.data.updatedAt)
+        ?row.data.updatedAt:Date.parse(row.updated_at)||0;
+      const cloudProgress=mergeProgressMax(row.data.progress,null);
+      const cloudStats=mergeStatsMax(row.data.stats,null);
+      /* local PIN/avatar stay local — cloud rows carry no PIN */
+      if(mergeCloudDataIntoProfile(p,row.data))
+        refreshAfterCloudMerge(p);
+      else persistProfilesStore();
+      p.updatedAt=Math.max(p.updatedAt||0,cloudAt);
+      const localAhead=
+        stableStringify(p.progress)!==stableStringify(cloudProgress)||
+        stableStringify(p.stats)!==stableStringify(cloudStats);
+      if(localAhead)await pushProfileCloud(p);
+      else syncState="synced";
+    }else{
+      await pushProfileCloud(p); /* first sync creates the row */
+    }
+  }catch(e){
+    noteCloudFailure(e);
+    enqueueCloud(p);
+  }
+  updateSyncBadge();
+}
+function scheduleCloudPush(){
+  if(!cloudConfigured()||SHOT||cloudPushTimer)return;
+  cloudPushTimer=setTimeout(()=>{
+    cloudPushTimer=0;
+    const p=activeProfile();
+    if(p)pushProfileCloud(p);
+  },4000);
+}
+function syncStatusText(){
+  if(!cloudConfigured())
+    return "☁️ <b>Cloud not connected</b> — profiles and stats save on this device only. "+
+      "Add the Supabase URL + anon key at the top of the code to sync across devices.";
+  return {synced:"☁️ <b>Cloud synced</b> — progress and stats are backed up.",
+    syncing:"☁️ Syncing…",
+    setup:"☁️ <b>Cloud table not set up yet</b> — profiles and stats are saved on this device and queued; they will sync once the <b>game_profiles</b> table exists in Supabase.",
+    pending:"☁️ <b>Sync pending</b> — changes are queued on this device and will upload when possible.",
+    offline:"☁️ <b>Offline</b> — changes are queued on this device and will upload when you're back online.",
+    idle:"☁️ Cloud connected."}[syncState]||"☁️ Cloud connected.";
+}
+function updateSyncBadge(){
+  const el=$("cloudStatus");
+  if(el&&$("statsSheet").classList.contains("show"))
+    el.innerHTML=syncStatusText();
+  const btn=$("profileBtn");
+  if(btn)btn.title=cloudConfigured()
+    ?"Who's playing? · "+syncState:"Who's playing?";
+}
+function resetProgressGlobals(){
+  for(const g of Object.keys(GAMES)){
+    unlocked[g]=1;stars[g]={};keyUnlocked[g]=[];grandfathered[g]=1;
+  }
+  passBalance=STARTER_PASSES;
+}
+/* apply one progress snapshot (legacy save or a profile's) to
+   the working globals — call resetProgressGlobals() first when
+   switching profiles so nothing leaks between players */
+function applyProgressData(data){
+  if(!data||typeof data!=="object"){migratedSave=true;return;}
+    /* First Words / Shape Safari were replaced by Logic Lab /
+       Little Coder: their stars, unlocks and grandfathering carry
+       over to the new games (passes are untouched), so nothing
+       Simon earned is ever lost in the swap */
+    for(const [oldG,newG] of [["words","logic"],["shapes","coder"]]){
+      for(const field of ["unlocked","stars","keyUnlocked","grandfathered"]){
+        if(data[field]&&typeof data[field]==="object"&&
+           data[field][newG]==null&&data[field][oldG]!=null){
+          data[field][newG]=data[field][oldG];migratedSave=true;
+        }
+      }
+    }
+    for(const g of Object.keys(GAMES)){
+      const maxL=gameLevels(g);
+      const u=data.unlocked&&data.unlocked[g];
+      if(Number.isFinite(u))unlocked[g]=clamp(Math.floor(u),1,maxL);
+      const saved=data.stars&&data.stars[g];
+      if(saved&&typeof saved==="object"){
+        for(let l=1;l<=maxL;l++){
+          const n=saved[l];
+          if(Number.isFinite(n)&&n>0){
+            stars[g][l]=clamp(Math.floor(n),1,3);
+            /* a cleared level always satisfies the previous-level
+               dependency for the next one — this also migrates old
+               saves: finishing level 5 before the underground
+               levels existed readies level 6, finishing level 10
+               readies the Moscow trip (11), finishing level 13
+               readies Tel Aviv (14), and finishing Miami (28)
+               readies the Underwater Reef (29, 2 passes to
+               unlock + play like every new fun level); the same
+               rule readies Jungle (30) after the Reef, and so on
+               through Candy Land, Rainbow Clouds, Dinosaur
+               Valley and the Volcano Core finale (34); the same
+               rule readies Water Works level 6 (Fire Truck) for
+               anyone who already finished Rainbow Falls (5), and
+               so on through the Grand Fountain (10) — existing
+               stars, unlocks, passes and profiles are untouched */
+            if(l<maxL)unlocked[g]=Math.max(unlocked[g],l+1);
+          }
+        }
+      }
+    }
+    /* saves from before ABC Letters / Logic Lab / Little Coder /
+       Water Works existed simply lack those games: they start
+       fresh (level 1,
+       no stars) while every existing star/unlock/pass above
+       is preserved exactly; mark migrated so the new shape of
+       the save is frozen right away */
+    if(EDU_ORDER.some(g=>g!=="math"&&
+       !(data.unlocked&&Number.isFinite(data.unlocked[g]))))
+      migratedSave=true;
+    /* saves from before Cube Builder existed simply lack it: it
+       starts fresh (level 1 open, no stars, nothing grandfathered
+       beyond level 1) while every existing star/unlock/pass is
+       preserved exactly; freeze the new save shape right away */
+    if(!(data.unlocked&&Number.isFinite(data.unlocked.cube)))
+      migratedSave=true;
+    /* saves from before Powder Ride 3D existed simply lack it: it
+       starts fresh (level 1 open, no stars, nothing grandfathered
+       beyond level 1) while every existing star/unlock/pass is
+       preserved exactly; freeze the new save shape right away */
+    if(!(data.unlocked&&Number.isFinite(data.unlocked.powder)))
+      migratedSave=true;
+    /* old key+pass saves: the key balance converts into play
+       passes 1:1 (added below, once passes are known) and the
+       keys field is dropped from the save — one currency now */
+    const legacyKeys=Number.isFinite(data.keys)
+      ?Math.max(0,Math.floor(data.keys)):0;
+    if(Number.isFinite(data.keys))migratedSave=true;
+    const hasKeyData=Number.isFinite(data.keys)||
+      (data.keyUnlocked&&typeof data.keyUnlocked==="object")||
+      (data.grandfathered&&typeof data.grandfathered==="object");
+    if(hasKeyData){
+      for(const g of Object.keys(GAMES)){
+        const maxL=gameLevels(g);
+        const list=data.keyUnlocked&&data.keyUnlocked[g];
+        if(Array.isArray(list))
+          keyUnlocked[g]=[...new Set(list
+            .filter(l=>Number.isInteger(l)&&l>=2&&l<=maxL))].sort((a,b)=>a-b);
+        const gf=data.grandfathered&&data.grandfathered[g];
+        if(Number.isFinite(gf))
+          grandfathered[g]=clamp(Math.floor(gf),1,maxL);
+      }
+    }else{
+      /* pre-dependency save: every level already unlocked stays
+         unlocked for free — unblocking is only needed beyond
+         this frontier */
+      for(const g of Object.keys(GAMES))grandfathered[g]=unlocked[g];
+      migratedSave=true;
+    }
+    if(Number.isFinite(data.passes))
+      passBalance=Math.max(0,Math.floor(data.passes));
+    else{
+      /* pre-pass save: starter passes, everything else preserved */
+      passBalance=STARTER_PASSES;
+      migratedSave=true;
+    }
+    if(legacyKeys>0)passBalance+=legacyKeys; /* keys → passes, 1:1 */
+}
+function loadProgress(){
+  try{
+    resetProgressGlobals();
+    const p=SHOT?null:activeProfile();
+    if(p){ /* the active profile's own stars/unlocks/tickets */
+      applyProgressData(cloneData(p.progress||{}));
+      return;
+    }
+    /* no profile yet (or screenshot mode): the pre-profile save.
+       It stays in the globals until the first profile is
+       created, which then inherits it exactly (migration). */
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw){migratedSave=true;return;} /* fresh: keep starter passes */
+    const data=JSON.parse(raw);
+    if(!data||typeof data!=="object"){migratedSave=true;return;}
+    applyProgressData(data);
+  }catch(e){/* corrupted or blocked storage: start fresh */
+    resetProgressGlobals();}
+}
+function saveProgress(){
+  if(SHOT)return; /* screenshot mode never touches progress or passes */
+  const snap=snapshotProgress();
+  const p=activeProfile();
+  if(p){
+    p.progress=snap;
+    p.updatedAt=Date.now();
+    ensureStats(p);
+    persistProfilesStore();
+  }
+  try{
+    /* legacy mirror of the active profile (or of the
+       not-yet-migrated save): older builds still read it */
+    localStorage.setItem(SAVE_KEY,JSON.stringify(snap));
+  }catch(e){/* storage blocked: progress lasts for this session */}
+  scheduleCloudPush();
+}
+loadProfilesStore();
+loadProgress();
+if(migratedSave)saveProgress(); /* freeze grandfathering + starter passes */
+/* ---- profile picker UI ---- */
+function refreshProfileButton(){
+  const p=activeProfile();
+  $("profileAvatar").textContent=p?p.avatar:"👤";
+  $("profileName").textContent=p?p.name:"Who's playing?";
+  $("profileBtn").setAttribute("aria-label",p
+    ?"Playing as "+p.name+" — tap to switch player"
+    :"Choose who is playing");
+  updateSyncBadge();
+}
+function renderProfileGrid(){
+  const grid=$("profileGrid");grid.innerHTML="";
+  for(const p of profilesStore.profiles){
+    const t=profileTotals(p);
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="profile-card"+(p.id===profilesStore.activeId?" current":"");
+    b.setAttribute("aria-label","Play as "+p.name+
+      (p.pinHash?", PIN protected":""));
+    const av=document.createElement("span");av.className="pc-avatar";
+    av.textContent=p.avatar;
+    const nm=document.createElement("span");nm.className="pc-name";
+    nm.textContent=p.name+(p.pinHash?" 🔒":"");
+    const sub=document.createElement("span");sub.className="pc-sub";
+    sub.textContent="★ "+t.stars+" · 🎟️ ×"+t.passes;
+    b.append(av,nm,sub);
+    b.addEventListener("click",()=>{sfx.pop();chooseProfile(p);});
+    grid.appendChild(b);
+  }
+  $("profileIntro").textContent=profilesStore.profiles.length
+    ?"Tap your name — your stars, levels and 🎟️ tickets are saved just for you."
+    :"Let's make your player! Your stars, levels and 🎟️ tickets will be saved just for you.";
+  $("profileCloseBtn").style.display=activeProfile()?"":"none";
+}
+function showProfileSection(which){
+  $("profileMain").style.display=which==="main"?"":"none";
+  $("profileCreate").style.display=which==="create"?"":"none";
+  $("pinForm").style.display=which==="pin"?"":"none";
+}
+function showProfileSheet(){
+  if(SHOT)return;
+  renderProfileGrid();
+  if(profilesStore.profiles.length)showProfileSection("main");
+  else openCreateForm();
+  $("profileSheet").classList.add("show");
+}
+function hideProfileSheet(){$("profileSheet").classList.remove("show");}
+function openCreateForm(){
+  const first=!profilesStore.profiles.length;
+  $("profileCreateNote").textContent=first
+    ?"All the stars and tickets already earned on this device will belong to this player. 🎉"
+    :"A new player starts fresh — their own stars, levels and 🎟️ tickets.";
+  const nameInput=$("profileNameInput");
+  nameInput.value=first?"Simon":"";
+  $("profilePinInput").value="";
+  $("profileCreateError").textContent="";
+  selectedAvatar=PROFILE_AVATARS[0];
+  renderAvatarRow();
+  $("profileCreateBack").style.display=first?"none":"";
+  showProfileSection("create");
+  /* no autofocus on touch: the keyboard would cover the avatars */
+  if(window.matchMedia&&matchMedia("(pointer:fine)").matches)
+    setTimeout(()=>{try{nameInput.focus();nameInput.select();}catch(e){}},60);
+}
+function renderAvatarRow(){
+  const row=$("avatarRow");row.innerHTML="";
+  for(const av of PROFILE_AVATARS){
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="avatar-pick"+(av===selectedAvatar?" sel":"");
+    b.textContent=av;
+    b.setAttribute("aria-label","Avatar "+av);
+    b.setAttribute("aria-pressed",av===selectedAvatar?"true":"false");
+    b.addEventListener("click",()=>{sfx.pop();selectedAvatar=av;renderAvatarRow();});
+    row.appendChild(b);
+  }
+}
+function openPinForm(profile,title,note,onSuccess){
+  pinTarget=profile;pinSuccess=onSuccess;
+  $("pinTitle").textContent=title;
+  $("pinNote").textContent=note;
+  $("pinInput").value="";$("pinError").textContent="";
+  showProfileSection("pin");
+  $("profileSheet").classList.add("show");
+  setTimeout(()=>{try{$("pinInput").focus();}catch(e){}},60);
+}
+async function chooseProfile(p){
+  if(p.id===profilesStore.activeId){hideProfileSheet();return;}
+  if(p.pinHash){
+    openPinForm(p,"Hi "+p.name+"! 🔒","Enter your secret PIN to play as "+p.name+".",
+      ()=>activateProfile(p));
+    return;
+  }
+  await activateProfile(p);
+}
+async function activateProfile(p){
+  flushStats(); /* save the outgoing player's time first */
+  profilesStore.activeId=p.id;
+  ensureStats(p);
+  resetProgressGlobals();
+  applyProgressData(cloneData(p.progress||{}));
+  persistProfilesStore();
+  saveProgress();
+  hideProfileSheet();hideStatsSheet();
+  refreshProfileButton();refreshHome();
+  if(view!=="home")goHome();
+  /* cloud pull on select (merge-safe, never downgrades);
+     the picker is already closed, merged gains refresh home */
+  pullProfileCloud(p);
+  /* opened from a Maze Muncher join link? join the room now */
+  if(typeof mazeAutoJoinFromLink==="function")mazeAuto
