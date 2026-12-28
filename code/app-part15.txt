@@ -1,0 +1,1393 @@
+Selector(".math-count-badge");
+    if(badge)badge.textContent="";
+    if(btn.dataset.leaving!=="1")
+      btn.setAttribute("aria-label","Count this "+noun);
+  });
+  $("mathPrompt").textContent="Let's count together!";
+  renderMathAnswers(); /* locked again, in the reshuffled order */
+}
+function chooseMathAnswer(btn,val){
+  if(SHOT||mode!=="playing"||MH.lock||MH.celebrating||
+     MH.phase!=="answering")return;
+  /* no answer counts in the first beat after the buttons appear */
+  if(!MH.answersReady)return;
+  const q=MH.current;
+  if(val!==q.answer){
+    if(!MH.tried.has(val)){MH.tried.add(val);MH.mistakes++;}
+    MH.phase="wrong";MH.lock=true;
+    $("mathAnswers").querySelectorAll(".math-answer").forEach(b=>{b.disabled=true;});
+    btn.classList.remove("wrong");void btn.offsetWidth; /* restart the shake */
+    btn.classList.add("wrong");
+    $("mathPrompt").textContent="Let's count together!";
+    const fb=$("mathFeedback");
+    fb.textContent=MATH_TRY[mathRand(0,MATH_TRY.length-1)];
+    fb.className="math-feedback try";
+    MH.wiggle=1;sfx.bump();
+    speakMath("Let's count together! Tap each picture to count again.");
+    const token=MH.token;
+    setTimeout(()=>{
+      if(token!==MH.token||active!=="math"||view!=="game"||
+         MH.phase!=="wrong")return;
+      reshuffleMathChoices();
+      beginMathRecount();
+    },mathReduced()?450:800);
+    return;
+  }
+  MH.phase="correct";MH.lock=true;
+  $("mathAnswers").querySelectorAll(".math-answer").forEach(b=>{b.disabled=true;});
+  btn.classList.add("correct");
+  MH.correct++;
+  if(MH.tried.size===0)MH.firstTry++;
+  /* the ? flips into the result so Simon sees the whole equation:
+     4 + 1 = 5 (addition and subtraction alike), held below for a
+     beat before the next question */
+  const qMark=$("mathEq").querySelector(".nq");
+  if(qMark){qMark.textContent=q.answer;qMark.classList.add("solved");}
+  const eqText=q.a+(q.op==="add"?" + ":" − ")+q.b+" = "+q.answer;
+  const eqSpoken=q.a+(q.op==="add"?" plus ":" minus ")+q.b+
+    " equals "+q.answer+"!";
+  const praise=MATH_PRAISE[mathRand(0,MATH_PRAISE.length-1)];
+  const fb=$("mathFeedback");
+  fb.textContent=praise+"  "+eqText;fb.className="math-feedback";
+  sfx.web();setTimeout(()=>sfx.yay(),140);
+  speakMath(eqSpoken+" "+praise.replace(/[^a-zA-Z0-9 !?]/g,""));
+  /* shoot a web and swing to the next rooftop */
+  MH.swingFrom=MH.done;MH.done++;MH.swingT=mathReduced()?1:0;
+  renderMathDots();
+  const hp=mathHeroPos(performance.now()/1000);
+  spawnMathConfetti(hp.x,hp.y,42,false);
+  setHUD(MH.correct*100,(MH.qIndex+1)+" / "+MH.total,MH.firstTry);
+  const token=MH.token;
+  const advanceMath=()=>{
+    if(token!==MH.token||active!=="math"||view!=="game")return;
+    if(mode==="paused"){setTimeout(advanceMath,600);return;}
+    if(mode!=="playing")return;
+    if(MH.qIndex+1>=MH.total)finishMath();
+    else{
+      MH.qIndex++;MH.lock=false;MH.tried=new Set();
+      MH.current=genMathQuestion(level,MH.used);MH.used.add(MH.current.key);
+      renderMathQuestion();
+      speakMath(mathSpokenPrompt());
+    }
+  };
+  setTimeout(advanceMath,mathReduced()?900:1450);
+}
+function finishMath(){
+  MH.celebrating=true;MH.celebrateT=0;MH.lock=true;MH.phase="celebrating";
+  renderMathDots();
+  const countedAll=MH.countedQuestions>=MH.total;
+  $("mathPrompt").textContent="You saved the day! 🎉";
+  const fb=$("mathFeedback");
+  fb.textContent=(MH.countedQuestions?"Great counting! ":"")+
+    "Web Hero rescued the kitten! 🐱";
+  fb.className="math-feedback";
+  $("mathAnswers").style.visibility="hidden";
+  sfx.win();
+  speakMath("You saved the day! "+
+    (MH.countedQuestions?"Great counting! ":"")+
+    "Web Hero rescued the kitten!");
+  spawnMathConfetti(viewW/2,viewH*.3,70,true);
+  const starsEarned=MH.firstTry>=MH.total-2?3
+    :MH.firstTry>=Math.ceil(MH.total/2)?2:1;
+  const token=MH.token;
+  setTimeout(()=>{
+    if(token!==MH.token||active!=="math"||view!=="game")return;
+    levelCleared(starsEarned,
+      (countedAll?"<b>Great counting!</b> ":"")+
+      "You answered <b>"+MH.total+" questions</b> and rescued the kitten! 🐱"+
+      "<br>First-try answers: <b>"+MH.firstTry+" / "+MH.total+"</b>");
+  },mathReduced()?700:1900);
+}
+function updateMath(dt){
+  if(MH.swingT<1)MH.swingT=Math.min(1,MH.swingT+dt/1.05);
+  if(MH.wiggle>0)MH.wiggle=Math.max(0,MH.wiggle-dt*2.2);
+  if(MH.celebrating){
+    MH.celebrateT+=dt;
+    if(Math.random()<dt*7)spawnMathConfetti(viewW/2,0,10,true);
+  }
+  for(const c of MH.confetti){
+    c.t+=dt;c.vy+=430*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;
+    c.vx*=(1-dt*.7);
+  }
+  MH.confetti=MH.confetti.filter(c=>c.t<c.life&&c.y<viewH+40);
+}
+/* where the hero is on his swing across the rooftops */
+function mathHeroPos(t){
+  const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+  let prog;
+  if(MH.swingT<1)prog=(MH.swingFrom+ease(MH.swingT))/MH.total;
+  else prog=MH.done/MH.total;
+  const arc=MH.swingT<1?Math.sin(Math.PI*MH.swingT):0;
+  const sway=mathReduced()?0:Math.sin(t*1.7)*7;
+  let x=viewW*(.13+.72*prog)+sway;
+  let y=viewH*(viewH>viewW?.2:.22)-arc*viewH*.075+
+    (mathReduced()?0:Math.sin(t*2.3)*5);
+  if(MH.wiggle>0)x+=Math.sin(t*34)*7*MH.wiggle;
+  if(MH.celebrating){ /* land on the rescue rooftop by the kitten */
+    const k=mathReduced()?1:Math.min(1,MH.celebrateT*1.4);
+    const e=1-Math.pow(1-k,3);
+    y=y+(viewH*.72-58-y)*e;
+  }
+  return {x,y,prog,arc};
+}
+function drawWebHero(x,y,s,tilt,t,celebrating){
+  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(s,s);
+  ctx.lineCap="round";ctx.lineJoin="round";
+  const kick=celebrating?Math.sin(t*7)*7:Math.sin(t*3.1)*5;
+  /* trailing legs, red boots */
+  ctx.strokeStyle="#1d4cad";ctx.lineWidth=13;
+  ctx.beginPath();ctx.moveTo(-4,26);ctx.quadraticCurveTo(-26,40,-34,58+kick);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(8,28);ctx.quadraticCurveTo(2,48,14,62-kick);ctx.stroke();
+  ell(-36,60+kick,11,7,"#e83a30",-.5);ell(16,64-kick,11,7,"#e83a30",.4);
+  /* free arm out behind for balance (both arms up when celebrating) */
+  ctx.strokeStyle="#e83a30";ctx.lineWidth=11;
+  ctx.beginPath();ctx.moveTo(-12,-8);
+  if(celebrating)ctx.quadraticCurveTo(-34,-26,-38,-48);
+  else ctx.quadraticCurveTo(-36,0,-46,16+kick);
+  ctx.stroke();
+  ell(celebrating?-39:-47,celebrating?-51:18+kick,8,8,"#e83a30");
+  /* body: blue suit, red chest, gold star (original hero) */
+  const bg=ctx.createLinearGradient(0,-24,0,38);
+  bg.addColorStop(0,"#3d9bff");bg.addColorStop(.6,"#2f68d8");bg.addColorStop(1,"#1d4cad");
+  ctx.fillStyle=bg;ctx.beginPath();
+  ctx.moveTo(-17,-20);ctx.quadraticCurveTo(0,-28,17,-20);
+  ctx.quadraticCurveTo(20,12,13,34);ctx.quadraticCurveTo(0,41,-13,34);
+  ctx.quadraticCurveTo(-20,12,-17,-20);ctx.fill();
+  ctx.fillStyle="#e83a30";ctx.beginPath();
+  ctx.moveTo(-17,-20);ctx.quadraticCurveTo(0,-28,17,-20);
+  ctx.quadraticCurveTo(18,-2,14,8);ctx.quadraticCurveTo(0,15,-14,8);
+  ctx.quadraticCurveTo(-18,-2,-17,-20);ctx.fill();
+  ctx.fillStyle="#ffc93c";ctx.beginPath();
+  for(let i=0;i<10;i++){const an=-Math.PI/2+i*Math.PI/5,r=i%2?4.4:9.5;
+    const px=Math.cos(an)*r,py=-6+Math.sin(an)*r;
+    i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle="#ffc93c";ctx.fillRect(-14,27,28,7);
+  /* web arm reaching up */
+  ctx.strokeStyle="#e83a30";ctx.lineWidth=11;
+  ctx.beginPath();ctx.moveTo(13,-14);ctx.quadraticCurveTo(28,-34,33,-56);ctx.stroke();
+  ell(34,-59,8.5,8.5,"#e83a30");
+  /* teal scarf fluttering */
+  ctx.strokeStyle="#14b8a6";ctx.lineWidth=8;
+  ctx.beginPath();ctx.moveTo(-10,-26);
+  ctx.quadraticCurveTo(-30,-22+Math.sin(t*6)*4,-44,-12+Math.sin(t*6+1)*6);ctx.stroke();
+  /* friendly red mask, big white eyes, smile */
+  const hg=ctx.createRadialGradient(-8,-48,6,0,-38,30);
+  hg.addColorStop(0,"#ff8a76");hg.addColorStop(.55,"#e83a30");hg.addColorStop(1,"#b0251c");
+  ell(0,-38,25,27,hg);
+  ell(-10,-42,7.5,10.5,"#ffffff",-.28);ell(11,-42,7.5,10.5,"#ffffff",.28);
+  ell(-9,-40,3,4.6,"#232946");ell(10,-40,3,4.6,"#232946");
+  ell(-10,-44,1.5,2,"#ffffff");ell(9,-44,1.5,2,"#ffffff");
+  ctx.strokeStyle="#7d140e";ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(1,-27,8,.25,Math.PI-.55);ctx.stroke();
+  ell(-17,-29,5.5,3.6,"rgba(255,150,150,.75)");ell(19,-29,5.5,3.6,"rgba(255,150,150,.75)");
+  ctx.restore();
+}
+function drawMathKitten(x,y,s,t){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  const bob=Math.sin(t*4)*2;
+  ctx.fillStyle="#e87a1e";
+  ctx.beginPath();ctx.ellipse(0,-8+bob,17,13,0,0,6.3);ctx.fill(); /* body */
+  ctx.strokeStyle="#e87a1e";ctx.lineWidth=6;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(14,-12+bob);
+  ctx.quadraticCurveTo(30,-20+bob,27,-36+Math.sin(t*5)*4);ctx.stroke(); /* tail */
+  ctx.fillStyle="#ffb35c";
+  ctx.beginPath();ctx.moveTo(-13,-30+bob);ctx.lineTo(-16,-46+bob);ctx.lineTo(-3,-37+bob);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(13,-30+bob);ctx.lineTo(16,-46+bob);ctx.lineTo(3,-37+bob);ctx.closePath();ctx.fill();
+  ell(0,-28+bob,16,15,"#ffb35c");
+  ell(-6,-29+bob,2.4,3.2,"#232946");ell(6,-29+bob,2.4,3.2,"#232946");
+  ctx.fillStyle="#e83a6b";ctx.beginPath();
+  ctx.moveTo(-2.6,-23+bob);ctx.lineTo(2.6,-23+bob);ctx.lineTo(0,-19.6+bob);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+function drawMath(t){
+  const th=MATH_THEMES[MATH_LEVELS[level-1].theme];
+  ctx.setTransform(viewScale,0,0,viewScale,0,0);
+  ctx.fillStyle=vgrad(0,0,viewH,[[0,th.sky[0]],[.55,th.sky[1]],[1,th.sky[2]]]);
+  ctx.fillRect(0,0,viewW,viewH);
+  if(th.night||level===5)for(let i=0;i<90;i++){
+    ctx.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.6+i*2.7));
+    ell(h1(i*37)*viewW,h1(i*91)*viewH*.55,1.8,1.8,"#ffffff");
+  }
+  ctx.globalAlpha=1;
+  /* sun / moon */
+  const sx=viewW*th.sunX,sy=viewH*th.sunY;
+  const glow=ctx.createRadialGradient(sx,sy,8,sx,sy,viewH*.42);
+  glow.addColorStop(0,th.night?"rgba(244,241,216,.4)":"rgba(255,230,160,.55)");
+  glow.addColorStop(1,"rgba(255,230,160,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,viewW,viewH);
+  ell(sx,sy,34,34,th.sun);ell(sx-9,sy-9,22,22,th.sunCore);
+  if(th.night){ell(sx+16,sy-8,28,28,th.sky[0]);}
+  /* drifting clouds */
+  ctx.fillStyle=th.cloud;
+  for(let i=0;i<6;i++){
+    const cx=((h1(i*53)*1.3+(mathReduced()?0:t*.006*(1+i*.2)))%1.3)*viewW-viewW*.15;
+    const cy=viewH*(.06+h1(i*29)*.3),cs=.7+h1(i*71)*.9;
+    ell(cx,cy,52*cs,17*cs,th.cloud);ell(cx-26*cs,cy+5*cs,34*cs,13*cs,th.cloud);
+    ell(cx+28*cs,cy+5*cs,36*cs,14*cs,th.cloud);ell(cx+2*cs,cy-11*cs,32*cs,16*cs,th.cloud);
+  }
+  /* far skyline */
+  ctx.fillStyle=th.far;
+  for(let i=0;i<14;i++){
+    const bw=viewW/11,bx=i*bw-bw*.4,bh=viewH*(.2+.2*h1(i*17+level*3));
+    ctx.globalAlpha=.55;ctx.fillRect(bx,viewH-bh,bw*.82,bh);
+    if(h1(i*23)>.6)ctx.fillRect(bx+bw*.3,viewH-bh-16,bw*.2,16);
+  }
+  ctx.globalAlpha=1;
+  /* near rooftops with lit windows */
+  const step=viewW/7;
+  for(let i=0;i<8;i++){
+    const bw=step*(.86+.2*h1(i*13+level)),bx=i*step-step*.25;
+    const bh=viewH*(.17+.13*h1(i*41+level*7)),by=viewH-bh;
+    ctx.fillStyle=i%2?th.nearD:th.near;ctx.fillRect(bx,by,bw,bh);
+    ctx.fillStyle=th.roof;ctx.fillRect(bx-4,by-8,bw+8,10);
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+      if(h1(i*101+r*17+c*7+level)>.42){
+        ctx.globalAlpha=.55+.45*h1(i*57+r*3+c);
+        ctx.fillStyle=th.win;
+        ctx.fillRect(bx+12+c*(bw-24)/3.4,by+16+r*(bh-30)/3.6,11,15);
+      }
+    }
+    ctx.globalAlpha=1;
+    if(i===1){ /* water tower */
+      ctx.fillStyle=th.nearD;
+      ctx.fillRect(bx+bw*.32,by-52,bw*.36,38);
+      ctx.beginPath();ctx.moveTo(bx+bw*.28,by-52);ctx.lineTo(bx+bw*.5,by-72);
+      ctx.lineTo(bx+bw*.72,by-52);ctx.closePath();ctx.fill();
+      ctx.fillRect(bx+bw*.38,by-14,5,14);ctx.fillRect(bx+bw*.58,by-14,5,14);
+    }
+    if(i===4){ /* antenna with blinking light */
+      ctx.strokeStyle=th.nearD;ctx.lineWidth=4;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(bx+bw*.5,by-8);ctx.lineTo(bx+bw*.5,by-64);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(bx+bw*.5-15,by-46);ctx.lineTo(bx+bw*.5+15,by-46);ctx.stroke();
+      if(Math.sin(t*2.6)>0)ell(bx+bw*.5,by-68,5,5,"#ff5d73");
+    }
+  }
+  /* rescue rooftop on the right: bunting + waiting kitten */
+  const rx=viewW*.8,rw=viewW*.2,ry=viewH*.72;
+  ctx.fillStyle=th.near;ctx.fillRect(rx,ry,rw,viewH-ry);
+  ctx.fillStyle=th.roof;ctx.fillRect(rx-5,ry-9,rw+10,11);
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+    ctx.globalAlpha=.8;ctx.fillStyle=th.win;
+    ctx.fillRect(rx+14+c*(rw-30)/2.6,ry+20+r*(viewH-ry-36)/2.8,12,16);
+  }
+  ctx.globalAlpha=1;
+  ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(rx-6,ry-58);
+  ctx.quadraticCurveTo(rx+rw/2,ry-34,rx+rw+6,ry-58);ctx.stroke();
+  const bunt=["#ff5d73","#ffc93c","#3d9bff","#5ee07f","#9b6bff"];
+  for(let i=0;i<7;i++){
+    const fx=rx+4+i*(rw-8)/6,fy=ry-55+Math.sin(i/6*Math.PI)*13;
+    ctx.fillStyle=bunt[i%bunt.length];ctx.beginPath();
+    ctx.moveTo(fx-8,fy);ctx.lineTo(fx+8,fy);ctx.lineTo(fx,fy+15);ctx.closePath();ctx.fill();
+  }
+  drawMathKitten(rx+rw*.65,ry-8,clamp(viewH/540,.8,1.25),t);
+  /* hero + web line to a rooftop anchor ahead */
+  const hp=mathHeroPos(t);
+  const hs=clamp(viewH/540,.85,1.3);
+  const tilt=MH.celebrating?Math.sin(t*7)*.06:-.22-hp.arc*.18;
+  if(!MH.celebrating||MH.celebrateT<.5){
+    ctx.strokeStyle="rgba(255,255,255,.92)";ctx.lineWidth=3;ctx.lineCap="round";
+    ctx.beginPath();
+    ctx.moveTo(hp.x+34*hs*Math.cos(tilt)+59*hs*Math.sin(tilt),
+               hp.y+34*hs*Math.sin(tilt)-59*hs*Math.cos(tilt));
+    ctx.lineTo(hp.x+viewW*.16,-24);ctx.stroke();
+  }
+  drawWebHero(hp.x,hp.y,hs,tilt,t,MH.celebrating);
+  /* confetti */
+  for(const c of MH.confetti){
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
+    ctx.globalAlpha=clamp(1-c.t/c.life,0,1);
+    ctx.fillStyle=c.color;ctx.fillRect(-c.size/2,-c.size/3,c.size,c.size*.66);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  const vg=ctx.createRadialGradient(viewW/2,viewH*.46,viewH*.44,viewW/2,viewH*.52,viewH*1.02);
+  vg.addColorStop(0,"rgba(10,16,40,0)");
+  vg.addColorStop(1,th.night?"rgba(4,6,24,.4)":"rgba(16,36,80,.2)");
+  ctx.fillStyle=vg;ctx.fillRect(0,0,viewW,viewH);
+  ctx.setTransform(1,0,0,1,0,0);
+}
+/* Screenshot mode for Web Hero Math: a representative question
+   mid-count — some pictures already badged, answers still locked
+   behind the count gate — hero part-way across, progress dots
+   part-filled. No overlay, no speech, progress never written. */
+function startShotMath(){
+  active="math";level=SHOT.level;elapsed=0;mode="intro";
+  $("gameTitle").textContent=GAMES.math.title;
+  $("gameSub").textContent="Level "+level;
+  cv.style.display="block";
+  $("memory").classList.remove("show");
+  $("math").classList.add("show");
+  $("padPlatform").classList.remove("show");
+  $("padTurbo").classList.remove("show");
+  $("padSnake").classList.remove("show");
+  $("enterBtn").classList.remove("show");
+  $("gameView").classList.add("immersive","math");
+  hideOverlay();hideUpdatePop();
+  document.title="Web Hero Math — Level "+level+" · "+
+    GAMES.math.names[level-1]+" (screenshot)";
+  showView("game");
+  resizeCanvas();
+  resetMath();
+  const demo=[{op:"add",a:3,b:2},{op:"add",a:6,b:3},{op:"sub",a:5,b:2},
+              {op:"sub",a:9,b:4},{op:"add",a:7,b:3}][level-1];
+  const answer=demo.op==="add"?demo.a+demo.b:demo.a-demo.b;
+  MH.qIndex=2;MH.done=2;MH.correct=2;MH.firstTry=2;
+  MH.objOffset=MATH_LEVELS[level-1].objects.length-2; /* first object kind */
+  MH.current={op:demo.op,a:demo.a,b:demo.b,answer,
+    choices:[answer,answer+1,answer-1],key:"shot"};
+  renderMathQuestion();
+  /* freeze mid-count: badge about half the countable pictures so
+     the shot shows the count-first gate doing its job */
+  const countable=mathObjectButtons().filter(b=>b.dataset.leaving!=="1");
+  const demoCounted=Math.max(1,Math.ceil(answer/2));
+  countable.slice(0,demoCounted).forEach((btn,i)=>{
+    MH.counted.add(btn.dataset.countId);
+    btn.classList.add("counted");
+    const badge=btn.querySelector(".math-count-badge");
+    if(badge)badge.textContent=i+1;
+  });
+  updateMathCountUI(false);
+  drawActive(performance.now()/1000);
+}
+/* small hook so question generation and the count gate can be
+   exercised in tests */
+window.__gamePortalMath={gen:genMathQuestion,levels:MATH_LEVELS,
+  state:()=>({phase:MH.phase,counted:MH.counted.size,
+    countTotal:MH.countTotal,answer:MH.current&&MH.current.answer,
+    choices:MH.current&&MH.current.choices.slice(),
+    firstTry:MH.firstTry,countedQuestions:MH.countedQuestions})};
+
+
+/* ================================================================
+   GAMES 7–8 — ABC LETTERS · LOGIC LAB
+   Educational games for age 5, earning the same +3 🎟️ per
+   finished level as Web Hero Math (replays included) and always
+   free to play. One shared question engine: huge tap targets,
+   gentle try-again, no timer, no lives. ABC Letters reads aloud
+   (speechSynthesis, guarded, sound toggle wins); Logic Lab is
+   visual-only — no sound needed to understand or answer, speech
+   only if 🔊 Hear it is tapped. Anti-brute-force: a wrong tap
+   shakes, then the choices lock and reshuffle — Simon must tap
+   the stage picture to re-engage with the prompt before
+   answering, so tapping through the choices gets nowhere. Taps
+   are debounced and answers need a beat after unlocking.
+   ================================================================ */
+const EDU_TOTAL=8;                 /* questions per level */
+const EDU_ANSWER_GUARD_MS=550;     /* beat after (re)unlocking */
+const EDU_TAP_DEBOUNCE_MS=300;
+const EDU_PRAISE=["Great job! 🎉","You did it! ⭐","Hooray! 🎉",
+  "That's right! ⭐","Super! 🎉","Well done! ⭐"];
+const EDU_TRY=["Almost! Look again! 💪","Good try — look once more!",
+  "You can do it — look again! 💪"];
+const eduShuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const eduPick=a=>a[Math.floor(Math.random()*a.length)];
+const eduSample=(a,n,exclude)=>eduShuffle(a.filter(x=>!exclude||!exclude.includes(x))).slice(0,n);
+const ED={token:0,phase:"answering",confetti:[],done:0,total:EDU_TOTAL,qIndex:0};
+
+/* ---------- ABC Letters data ---------- */
+const LETTER_INFO={
+  A:{sound:"ah",word:"apple",pic:"🍎"},B:{sound:"buh",word:"balloon",pic:"🎈"},
+  C:{sound:"kuh",word:"cat",pic:"🐱"},D:{sound:"duh",word:"dog",pic:"🐶"},
+  E:{sound:"eh",word:"elephant",pic:"🐘"},F:{sound:"ffff",word:"fish",pic:"🐟"},
+  G:{sound:"guh",word:"grapes",pic:"🍇"},H:{sound:"huh",word:"house",pic:"🏠"},
+  I:{sound:"ih",word:"igloo",pic:"🧊"},J:{sound:"juh",word:"juice",pic:"🧃"},
+  K:{sound:"kuh",word:"kite",pic:"🪁"},L:{sound:"lll",word:"lion",pic:"🦁"},
+  M:{sound:"mmm",word:"moon",pic:"🌙"},N:{sound:"nnn",word:"nose",pic:"👃"},
+  O:{sound:"oh",word:"orange",pic:"🍊"},P:{sound:"puh",word:"pig",pic:"🐷"},
+  Q:{sound:"kwuh",word:"queen",pic:"👸"},R:{sound:"rrr",word:"rabbit",pic:"🐰"},
+  S:{sound:"ssss",word:"sun",pic:"☀️"},T:{sound:"tuh",word:"turtle",pic:"🐢"},
+  U:{sound:"uh",word:"umbrella",pic:"☂️"},V:{sound:"vvv",word:"violin",pic:"🎻"},
+  W:{sound:"wuh",word:"whale",pic:"🐳"},X:{sound:"ks",word:"fox",pic:"🦊"},
+  Y:{sound:"yuh",word:"yo-yo",pic:"🪀"},Z:{sound:"zzz",word:"zebra",pic:"🦓"}};
+const ALL_LETTERS=Object.keys(LETTER_INFO);
+const LETTER_COLORS=["#e83a30","#2f7fe0","#1d9e4e","#f5760a","#8a4ae0","#e83a6b","#0d9488"];
+const letterColor=L=>LETTER_COLORS[ALL_LETTERS.indexOf(L)%LETTER_COLORS.length];
+const letterChoice=(text,correct)=>({html:'<span style="color:#fff">'+text+"</span>",
+  label:"Letter "+text,correct:!!correct,
+  speak:LETTER_INFO[text.toUpperCase()].sound+"! Letter "+text.toUpperCase()+"."});
+function makeLetterQ(type,forced){
+  if(type==="sound"){
+    const pool=forced&&forced.pool?forced.pool:ALL_LETTERS;
+    const L=forced&&forced.letter?forced.letter:eduPick(pool);
+    const snd=LETTER_INFO[L].sound;
+    /* never offer a letter with the same sound (C/K) as a distractor */
+    const others=pool.filter(x=>x!==L&&LETTER_INFO[x].sound!==snd);
+    const choices=eduShuffle([letterChoice(L,true),
+      ...eduSample(others,2).map(x=>letterChoice(x,false))]);
+    return {kind:"sound",key:"sound"+L,
+      prompt:"👂 Listen! Which letter says “"+snd+"”?",
+      spoken:"Listen! Which letter says "+snd+"? "+snd+", "+snd+".",
+      stageHTML:'<span class="edu-pic" aria-hidden="true">👂</span>'+
+        '<span class="edu-big" style="color:#8a4ae0">♪</span>',
+      stageLabel:"Tap to hear the letter sound again",choices};
+  }
+  if(type==="case"){
+    const L=forced&&forced.letter?forced.letter:eduPick(ALL_LETTERS);
+    const bigFirst=forced&&forced.bigFirst!=null?forced.bigFirst:Math.random()<.6;
+    const shown=bigFirst?L:L.toLowerCase();
+    const want=bigFirst?L.toLowerCase():L;
+    const others=eduSample(ALL_LETTERS,2,[L]);
+    const choices=eduShuffle([letterChoice(want,true),
+      ...others.map(x=>letterChoice(bigFirst?x.toLowerCase():x,false))]);
+    return {kind:"case",key:"case"+L+(bigFirst?"B":"S"),
+      prompt:bigFirst?"Find the little letter that matches!"
+                     :"Find the BIG letter that matches!",
+      spoken:(bigFirst?"Find the little letter that matches big "
+                      :"Find the big letter that matches little ")+L+".",
+      stageHTML:'<span class="edu-big" style="color:'+letterColor(L)+'">'+shown+"</span>",
+      stageLabel:"Tap to hear the question again",choices};
+  }
+  /* first letter of a pictured word (X excluded: its word ends in x) */
+  const pool=ALL_LETTERS.filter(x=>x!=="X");
+  const L=forced&&forced.letter?forced.letter:eduPick(pool);
+  const info=LETTER_INFO[L];
+  const others=eduSample(pool,2,[L]);
+  const choices=eduShuffle([letterChoice(L,true),
+    ...others.map(x=>letterChoice(x,false))]);
+  return {kind:"first",key:"first"+L,
+    prompt:"Which letter does this word start with?",
+    spoken:info.word+"! Which letter does "+info.word+" start with?",
+    stageHTML:'<span class="edu-pic" aria-hidden="true">'+info.pic+"</span>",
+    stageLabel:"Tap to hear the word "+info.word+" again",choices};
+}
+function genLetterQuestion(lvl,avoid){
+  const types={1:["sound"],2:["sound"],3:["case"],4:["first"],
+    5:["sound","case","first"]}[lvl];
+  const pool=lvl===1?ALL_LETTERS.slice(0,13)
+            :lvl===2?ALL_LETTERS.slice(13):ALL_LETTERS;
+  for(let tries=0;tries<60;tries++){
+    const type=types[ED.qIndex%types.length]&&lvl===5
+      ?types[ED.qIndex%types.length]:eduPick(types);
+    const q=makeLetterQ(type,{pool});
+    if(avoid&&avoid.has(q.key)&&tries<40)continue;
+    return q;
+  }
+}
+
+/* ---------- Logic Lab data (visual only — no sound needed) ----------
+   Odd one out, sorting (category / color / size), patterns and
+   sequences, bigger/smaller/more/fewer, and mini mazes. Every
+   question is answerable by looking: big pictures, a short visual
+   prompt, and the stage picture re-engages after a wrong tap. */
+const LOGIC_CATS=[
+  {name:"animals",items:[["🐶","dog"],["🐱","cat"],["🐰","rabbit"],
+    ["🦁","lion"],["🐸","frog"],["🐷","pig"],["🐵","monkey"]]},
+  {name:"fruit",items:[["🍎","apple"],["🍌","banana"],["🍇","grapes"],
+    ["🍓","strawberry"],["🍐","pear"],["🍊","orange"],["🍉","watermelon"]]},
+  {name:"vehicles",items:[["🚗","car"],["🚌","bus"],["🚲","bicycle"],
+    ["✈️","plane"],["🚂","train"],["🚁","helicopter"],["⛵","boat"]]},
+  {name:"clothes",items:[["👕","shirt"],["👖","pants"],["🧢","cap"],
+    ["👟","shoe"],["🧦","sock"],["👗","dress"],["🧤","glove"]]},
+  {name:"toys",items:[["🧸","teddy bear"],["🪀","yo-yo"],["🎈","balloon"],
+    ["⚽","ball"],["🪁","kite"],["🎲","dice"],["🧩","puzzle"]]},
+  {name:"food",items:[["🍞","bread"],["🧀","cheese"],["🍕","pizza"],
+    ["🍰","cake"],["🥚","egg"],["🍪","cookie"],["🥕","carrot"]]}];
+const LOGIC_SHAPES=["circle","square","triangle","rectangle","star","heart",
+  "diamond","oval","pentagon","hexagon","crescent"];
+const LOGIC_COLORS=[{name:"red",hex:"#e83a30"},{name:"blue",hex:"#2f7fe0"},
+  {name:"green",hex:"#35b558"},{name:"yellow",hex:"#ffc93c"},
+  {name:"purple",hex:"#8a4ae0"},{name:"orange",hex:"#f5760a"},
+  {name:"pink",hex:"#ff5d9e"},{name:"brown",hex:"#8a5527"}];
+/* pick colors that are far apart in RGB space, so a question
+   never hinges on red-vs-pink or yellow-vs-orange */
+function logicFarColors(count,minDist){
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const dist=(a,b)=>{const x=rgb(a.hex),y=rgb(b.hex);
+    return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
+  for(let tries=0;tries<200;tries++){
+    const picked=[];
+    for(const c of eduShuffle(LOGIC_COLORS))
+      if(picked.every(p=>dist(p,c)>=minDist)){picked.push(c);
+        if(picked.length===count)return picked}
+  }
+  return eduShuffle(LOGIC_COLORS).slice(0,count);
+}
+function shapeSVG(shape,hex,size){
+  const s=size||92,open='<svg viewBox="0 0 100 100" width="'+s+'" height="'+s+
+    '" aria-hidden="true">',
+    /* dark outline: a white stroke vanishes on the pale tray/tile,
+       and pale fills (yellow) need an edge to read as a shape */
+    fill='fill="'+hex+'" stroke="rgba(35,40,80,.62)" stroke-width="4.5" stroke-linejoin="round"';
+  const body={
+    circle:'<circle cx="50" cy="50" r="42" '+fill+'/>',
+    oval:'<ellipse cx="50" cy="50" rx="46" ry="32" '+fill+'/>',
+    square:'<rect x="12" y="12" width="76" height="76" rx="10" '+fill+'/>',
+    rectangle:'<rect x="6" y="24" width="88" height="52" rx="10" '+fill+'/>',
+    triangle:'<path d="M50 8 L94 90 L6 90 Z" '+fill+'/>',
+    diamond:'<path d="M50 4 L92 50 L50 96 L8 50 Z" '+fill+'/>',
+    star:'<path d="M50 4 L62 38 L98 38 L69 59 L80 94 L50 72 L20 94 L31 59 L2 38 L38 38 Z" '+fill+'/>',
+    heart:'<path d="M50 90 C14 62 6 40 14 24 C22 9 44 10 50 28 C56 10 78 9 86 24 C94 40 86 62 50 90 Z" '+fill+'/>',
+    pentagon:'<path d="M50 6 L94 38 L77 90 L23 90 L6 38 Z" '+fill+'/>',
+    hexagon:'<path d="M28 8 L72 8 L96 50 L72 92 L28 92 L4 50 Z" '+fill+'/>',
+    /* both arc radii must exceed half the 76-unit chord, or SVG
+       rescales the inner arc and the crescent collapses to a sliver */
+    crescent:'<path d="M66 12 A44 44 0 1 0 66 88 A40 40 0 1 1 66 12 Z" '+fill+'/>'
+  }[shape];
+  return open+body+"</svg>";
+}
+const logicEmojiChoice=(item,correct)=>({
+  html:'<span class="logic-emoji" aria-hidden="true">'+item[0]+"</span>",
+  label:item[1],correct:!!correct});
+const logicShapeChoice=(shape,color,correct,size)=>({
+  html:'<span class="edu-shape">'+shapeSVG(shape,color.hex,size)+"</span>",
+  label:color.name+" "+shape,correct:!!correct});
+const logicStage=(icon,extra)=>'<span class="edu-pic" aria-hidden="true">'+icon+"</span>"+(extra||"");
+function makeLogicQ(type,forced){
+  forced=forced||{};
+  if(type==="odd"){
+    const sub=forced.sub||eduPick(["cat","cat","cat","color","size"]);
+    if(sub==="color"){
+      const cols=logicFarColors(2,180),shape=eduPick(LOGIC_SHAPES);
+      /* same shape four times, three of one color + one clearly
+         different color: color is the only difference, so there
+         is exactly one odd one by any reading */
+      const items=[logicShapeChoice(shape,cols[0],false),
+        logicShapeChoice(shape,cols[0],false),
+        logicShapeChoice(shape,cols[0],false),
+        logicShapeChoice(shape,cols[1],true)];
+      return {kind:"odd",key:"oddcolor"+cols[0].name+cols[1].name+shape,
+        prompt:"👀 Which one is different?",
+        spoken:"Which one is different? Tap the odd one out.",
+        stageHTML:logicStage("🧩"),stageLabel:"Tap to look at the question again",
+        choices:eduShuffle(items)};
+    }
+    if(sub==="size"){
+      const cat=eduPick(LOGIC_CATS),item=eduPick(cat.items);
+      const big=Math.random()<.5;
+      const mk=(isOdd)=>({html:'<span class="logic-emoji" aria-hidden="true" style="font-size:'+
+          ((isOdd!==big)?"clamp(4.2rem,14vmin,7rem)":"clamp(1.9rem,6.5vmin,3.2rem)")+'">'+item[0]+"</span>",
+        label:(isOdd!==big?"big ":"small ")+item[1],correct:isOdd});
+      return {kind:"odd",key:"oddsize"+item[1]+(big?"big":"small"),
+        prompt:"👀 Which one is different?",
+        spoken:"Which one is different? Tap the odd one out.",
+        stageHTML:logicStage("🧩"),stageLabel:"Tap to look at the question again",
+        choices:eduShuffle([mk(false),mk(false),mk(false),mk(true)])};
+    }
+    const cats=eduShuffle(LOGIC_CATS);
+    const main=forced.cat!=null?LOGIC_CATS[forced.cat]:cats[0];
+    const other=forced.oddCat!=null?LOGIC_CATS[forced.oddCat]
+      :cats.find(c=>c!==main);
+    const mains=eduSample(main.items,3),odd=eduPick(other.items);
+    return {kind:"odd",key:"odd"+main.name+odd[1]+mains.map(m=>m[1]).join(""),
+      prompt:"👀 Which one is different?",
+      spoken:"Three are "+main.name+". Which one is different? Tap the odd one out.",
+      stageHTML:logicStage("🧩"),stageLabel:"Tap to look at the question again",
+      choices:eduShuffle([...mains.map(m=>logicEmojiChoice(m,false)),
+        logicEmojiChoice(odd,true)])};
+  }
+  if(type==="sort"){
+    const sub=forced.sub||["belongs","color","size"][ED.qIndex%3];
+    if(sub==="color"){
+      /* target + two wrongs, all far apart: exactly one choice
+         matches the tray color and neither wrong is a near-miss */
+      const cols=logicFarColors(3,150),shapes=eduShuffle(LOGIC_SHAPES);
+      const tray='<span class="logic-tray">'+shapes.slice(0,3).map(sh=>
+        '<span class="edu-shape">'+shapeSVG(sh,cols[0].hex,72)+"</span>").join("")+"</span>"+
+        '<span class="logic-arrow" aria-hidden="true">➜ ?</span>';
+      return {kind:"sort",key:"sortcolor"+cols[0].name+shapes[3],
+        prompt:"🧪 Which one is the same color?",
+        spoken:"Which one is the same color as the group?",
+        stageHTML:tray,stageLabel:"Tap to look at the group again",
+        choices:eduShuffle([logicShapeChoice(shapes[3],cols[0],true),
+          logicShapeChoice(shapes[4],cols[1],false),
+          logicShapeChoice(shapes[5],cols[2],false)])};
+    }
+    if(sub==="size"){
+      const big=forced.big!=null?forced.big:Math.random()<.5;
+      const shapes=eduShuffle(LOGIC_SHAPES),cols=eduShuffle(LOGIC_COLORS);
+      const traySize=big?80:42,goodSize=big?88:44,badSize=big?44:88;
+      const tray='<span class="logic-tray">'+shapes.slice(0,3).map((sh,i)=>
+        '<span class="edu-shape">'+shapeSVG(sh,cols[i].hex,traySize)+"</span>").join("")+"</span>"+
+        '<span class="logic-arrow" aria-hidden="true">➜ ?</span>';
+      return {kind:"sort",key:"sortsize"+(big?"big":"small")+shapes[3],
+        prompt:big?"🧪 Which one is BIG like these?":"🧪 Which one is small like these?",
+        spoken:"Which one is "+(big?"big":"small")+" like the group?",
+        stageHTML:tray,stageLabel:"Tap to look at the group again",
+        choices:eduShuffle([logicShapeChoice(shapes[3],cols[3],true,goodSize),
+          logicShapeChoice(shapes[4],cols[4],false,badSize),
+          logicShapeChoice(shapes[5],cols[5],false,badSize)])};
+    }
+    const cats=eduShuffle(LOGIC_CATS);
+    const main=forced.cat!=null?LOGIC_CATS[forced.cat]:cats[0];
+    const others=cats.filter(c=>c!==main);
+    const trayItems=eduSample(main.items,3);
+    const good=eduPick(main.items.filter(m=>!trayItems.includes(m)));
+    const tray='<span class="logic-tray">'+trayItems.map(m=>
+      '<span class="edu-pic" aria-hidden="true">'+m[0]+"</span>").join("")+"</span>"+
+      '<span class="logic-arrow" aria-hidden="true">➜ ?</span>';
+    return {kind:"sort",key:"sort"+main.name+good[1],
+      prompt:"🧪 Which one belongs with these?",
+      spoken:"Which one belongs with these "+main.name+"?",
+      stageHTML:tray,stageLabel:"Tap to look at the group again",
+      choices:eduShuffle([logicEmojiChoice(good,true),
+        logicEmojiChoice(eduPick(others[0].items),false),
+        logicEmojiChoice(eduPick(others[1].items),false)])};
+  }
+  if(type==="pattern"){
+    const sub=forced.sub||eduPick(["emoji","emoji","shape","grow","size"]);
+    if(sub==="shape"){
+      const kinds=eduSample(LOGIC_SHAPES,3),cols=logicFarColors(3,130);
+      const unit=kinds.map((sh,i)=>({shape:sh,color:cols[i]}));
+      const patLen=forced.patLen||eduPick([2,2,3]);
+      const seq=[];for(let i=0;i<5;i++)seq.push(unit[i%patLen]);
+      const next=unit[5%patLen];
+      /* 2-item pattern: wrongs are the other item and a hybrid
+         (right shape, wrong color) — never a shape/color that
+         appears nowhere in the sequence */
+      const wrongs=patLen===2
+        ?[unit.find(u=>u!==next),
+          {shape:next.shape,color:unit.find(u=>u!==next).color}]
+        :unit.filter(u=>u!==next);
+      return {kind:"pattern",
+        key:"patshape"+unit.slice(0,patLen).map(u=>u.shape+u.color.name).join("-"),
+        prompt:"👀 What comes next in the pattern?",
+        spoken:"Look at the pattern. What comes next?",
+        stageHTML:'<span class="edu-seq">'+seq.map(u=>
+          '<span class="edu-shape">'+shapeSVG(u.shape,u.color.hex,66)+"</span>").join("")+
+          '<span class="qmark">?</span></span>',
+        stageLabel:"Tap to look at the pattern again",
+        choices:eduShuffle([logicShapeChoice(next.shape,next.color,true,80),
+          ...wrongs.slice(0,2).map(u=>logicShapeChoice(u.shape,u.color,false,80))])};
+    }
+    if(sub==="grow"){
+      const pic=eduPick([["⭐","stars"],["🍎","apples"],["🎈","balloons"],["🌸","flowers"]]);
+      const group=n=>'<span class="edu-group">'+
+        ('<span class="edu-pic" aria-hidden="true">'+pic[0]+"</span>").repeat(n)+"</span>";
+      return {kind:"pattern",key:"patgrow"+pic[1],
+        prompt:"1, 2, 3 … What comes next?",
+        spoken:"One, two, three. What comes next?",
+        stageHTML:'<span class="edu-seq">'+group(1)+group(2)+group(3)+
+          '<span class="qmark">?</span></span>',
+        stageLabel:"Tap to look at the pattern again",
+        choices:eduShuffle([2,4,5].map(n=>({html:group(n),
+          label:n+" "+pic[1],correct:n===4})))};
+    }
+    if(sub==="size"){
+      const shape=eduPick(LOGIC_SHAPES),color=eduPick(LOGIC_COLORS);
+      const seq=[92,48,92,48,92]; /* next is small */
+      return {kind:"pattern",key:"patsize"+shape+color.name,
+        prompt:"Big, small, big, small … What comes next?",
+        spoken:"Big, small, big, small, big. What comes next?",
+        stageHTML:'<span class="edu-seq">'+seq.map(sz=>
+          '<span class="edu-shape">'+shapeSVG(shape,color.hex,sz)+"</span>").join("")+
+          '<span class="qmark">?</span></span>',
+        stageLabel:"Tap to look at the pattern again",
+        choices:eduShuffle([92,48,70].map(sz=>
+          logicShapeChoice(shape,color,sz===48,sz)))};
+    }
+    /* emoji pattern: ABAB / AABB / ABC */
+    const cat=eduPick(LOGIC_CATS),items=eduSample(cat.items,3);
+    const style=forced.style||eduPick(["ab","aabb","abc"]);
+    const unit=style==="abc"?items:items.slice(0,2);
+    const seqIdx=style==="aabb"?[0,0,1,1,0]:[0,1,0,1,0];
+    const seq=style==="abc"?[items[0],items[1],items[2],items[0],items[1]]
+      :seqIdx.map(i=>unit[i]);
+    /* aabb shows A A B B A, so the pair completes with A again */
+    const next=style==="abc"?items[2]:style==="aabb"?unit[0]:unit[1];
+    const wrongs=items.filter(m=>m!==next);
+    return {kind:"pattern",key:"pat"+style+seq.map(m=>m[1]).join("-"),
+      prompt:"👀 What comes next in the pattern?",
+      spoken:"Look at the pattern. What comes next?",
+      stageHTML:'<span class="edu-seq">'+seq.map(m=>
+        '<span class="edu-pic" aria-hidden="true">'+m[0]+"</span>").join("")+
+        '<span class="qmark">?</span></span>',
+      stageLabel:"Tap to look at the pattern again",
+      choices:eduShuffle([logicEmojiChoice(next,true),
+        ...wrongs.slice(0,2).map(m=>logicEmojiChoice(m,false))])};
+  }
+  if(type==="maze"){
+    /* mini mazes: exactly one first step can reach the star
+       (verified by the test hook's solver) */
+    const tpl=LOGIC_MAZES[forced.tpl!=null?forced.tpl
+      :Math.floor(Math.random()*LOGIC_MAZES.length)];
+    const cols=tpl.rows[0].length;
+    let cells="";
+    for(const row of tpl.rows)for(const ch of row)
+      cells+='<i class="'+(ch==="#"?"wall":"")+'" aria-hidden="true">'+
+        (ch==="R"?"🤖":ch==="*"?"⭐":ch==="#"?"🪨":"")+"</i>";
+    const arrows={up:"↑",down:"↓",left:"←",right:"→"};
+    return {kind:"maze",key:"maze"+tpl.rows.join("/"),
+      prompt:"🤖 Which way first to reach the ⭐?",
+      spoken:"Which way should the robot go first to reach the star?",
+      stageHTML:'<span class="edu-maze" style="grid-template-columns:repeat('+cols+',auto)">'+
+        cells+"</span>",
+      stageLabel:"Tap to look at the maze again",
+      choices:eduShuffle(Object.keys(arrows).map(d=>({
+        html:'<span class="logic-emoji" aria-hidden="true">'+arrows[d]+"</span>",
+        label:"Go "+d,correct:d===tpl.first})))};
+  }
+  /* compare: bigger / smaller / more / fewer / longer / shorter */
+  const mode=forced.mode||eduPick(["bigger","smaller","more","fewer","longer","shorter"]);
+  if(mode==="bigger"||mode==="smaller"){
+    const shape=eduPick(LOGIC_SHAPES),color=eduPick(LOGIC_COLORS);
+    const sizes=[44,72,104],target=mode==="bigger"?104:44;
+    return {kind:"compare",key:"cmp"+mode+shape+color.name,
+      prompt:"Tap the "+mode+" one! "+(mode==="bigger"?"🐘":"🐭"),
+      spoken:"Tap the "+mode+" "+shape+".",
+      stageHTML:logicStage(mode==="bigger"?"🐘":"🐭"),
+      stageLabel:"Tap to look at the question again",
+      choices:eduShuffle(sizes.map(sz=>logicShapeChoice(shape,color,sz===target,sz)))};
+  }
+  if(mode==="longer"||mode==="shorter"){
+    /* all three bars the same color: length is the only cue */
+    const barColor=eduPick(LOGIC_COLORS);
+    const widths=[52,96,140],target=mode==="longer"?140:52;
+    return {kind:"compare",key:"cmp"+mode+barColor.name,
+      prompt:"Tap the "+mode+" bar! 📏",
+      spoken:"Tap the "+mode+" bar.",
+      stageHTML:logicStage("📏"),
+      stageLabel:"Tap to look at the question again",
+      choices:eduShuffle(widths.map(w=>({
+        html:'<span aria-hidden="true" style="display:block;width:'+w+
+          'px;max-width:24vw;height:36px;border-radius:12px;background:'+barColor.hex+
+          ';box-shadow:inset 0 4px 0 rgba(255,255,255,.5),0 5px 10px rgba(15,20,55,.3)"></span>',
+        label:(w===140?"longest":w===52?"shortest":"middle")+" bar",
+        correct:w===target})))};
+  }
+  const pics=[["⭐","stars"],["🍎","apples"],["🎈","balloons"],["🐱","cats"],["🌸","flowers"]];
+  const pic=eduPick(pics),counts=eduShuffle([2,4,6]);
+  const target=mode==="more"?6:2;
+  const group=n=>'<span class="edu-group">'+
+    ('<span class="edu-pic" aria-hidden="true">'+pic[0]+"</span>").repeat(n)+"</span>";
+  return {kind:"compare",key:"cmp"+mode+pic[1],
+    prompt:"Where are there "+mode+"? 👀",
+    spoken:"Where are there "+mode+"? Tap the group with "+mode+".",
+    stageHTML:logicStage("👀"),
+    stageLabel:"Tap to look at the question again",
+    choices:eduShuffle(counts.map(n=>({html:group(n),
+      label:n+" "+pic[1],correct:n===target})))};
+}
+const LOGIC_MAZES=[
+  {rows:["####","R##*","...."],first:"down"},
+  {rows:["...*","##R#","####"],first:"up"},
+  {rows:["..*..",".###.","..R#.","#####"],first:"left"},
+  {rows:["....","*##R","####"],first:"up"},
+  {rows:["R#.*",".#..","...#"],first:"down"},
+  {rows:["##.R","##.#","*..."],first:"left"}];
+function genLogicQuestion(lvl,avoid){
+  const plan={1:["odd"],2:["sort"],3:["pattern"],
+    4:["compare","maze"],
+    5:["odd","sort","pattern","compare","maze"]}[lvl];
+  for(let tries=0;tries<60;tries++){
+    const type=plan[(ED.qIndex||0)%plan.length];
+    const q=makeLogicQ(type);
+    if(avoid&&avoid.has(q.key)&&tries<40)continue;
+    return q;
+  }
+}
+
+function genEduQuestion(game,lvl,avoid){
+  return game==="letters"?genLetterQuestion(lvl,avoid)
+    :genLogicQuestion(lvl,avoid);
+}
+function eduSpokenPrompt(){
+  if(ED.celebrating)return "Hooray! You finished the level!";
+  return ED.current?ED.current.spoken:"";
+}
+
+/* ---------- shared engine ---------- */
+function renderEduDots(){
+  const dots=$("eduDots");dots.innerHTML="";
+  for(let i=0;i<ED.total;i++){
+    const d=document.createElement("i");
+    if(i<ED.done)d.className="done";
+    else if(i===ED.qIndex&&!ED.celebrating)d.className="now";
+    dots.appendChild(d);
+  }
+}
+/* Logic Lab odd-one-out / compare and ABC Letters letter-sound
+   questions: the choices ARE the question, so there is no stage
+   picture — the prompt itself is the tap-to-look/listen-again
+   target after a wrong answer. Sorting, patterns and mazes keep
+   their tray/sequence/board on stage; letter matching and
+   first-letter questions keep the letter / pictured word. */
+const eduNoStage=()=>!!ED.current&&
+  ((active==="logic"&&(ED.current.kind==="odd"||ED.current.kind==="compare"))||
+   (active==="letters"&&ED.current.kind==="sound"));
+function renderEduChoices(){
+  const box=$("eduChoices");
+  box.innerHTML="";
+  box.className="edu-choices"+(ED.current.choices.length>3?" four":" three");
+  ED.current.choices.forEach((c,i)=>{
+    const btn=document.createElement("button");
+    btn.type="button";btn.className="edu-choice"+(c.used?" used":"");
+    btn.innerHTML=c.html;btn.dataset.idx=i;
+    btn.disabled=true;btn.tabIndex=-1;
+    btn.setAttribute("aria-label",c.label);
+    box.appendChild(btn);
+  });
+  const gate=document.createElement("div");
+  gate.className="edu-gate";gate.setAttribute("aria-hidden","true");
+  gate.textContent=active==="letters"
+    ?(eduNoStage()?"👂 Listen first — tap the question!"
+                  :"👂 Listen first — tap the picture!")
+    :eduNoStage()?"👀 Look again — tap the question!"
+    :"👀 Look again — tap the picture!";
+  box.appendChild(gate);
+}
+function setEduChoicesEnabled(on){
+  $("eduChoices").querySelectorAll(".edu-choice").forEach((btn,i)=>{
+    const used=ED.current.choices[i]&&ED.current.choices[i].used;
+    btn.disabled=!on||!!used;btn.tabIndex=on&&!used?0:-1;
+  });
+}
+/* choices become tappable only after the anti-mashing beat */
+function unlockEduChoices(){
+  ED.phase="answering";ED.answersReady=false;
+  const box=$("eduChoices");
+  box.classList.remove("locked");box.classList.add("unlocking");
+  $("eduStage").classList.remove("reengage");
+  $("eduPrompt").classList.remove("reengage");
+  const token=ED.token,seq=(ED.unlockSeq=(ED.unlockSeq||0)+1);
+  setTimeout(()=>{
+    if(token!==ED.token||ED.phase!=="answering"||ED.unlockSeq!==seq||
+       view!=="game"||!isEdu(active)||active==="math")return;
+    ED.answersReady=true;box.classList.remove("unlocking");
+    setEduChoicesEnabled(true);
+  },EDU_ANSWER_GUARD_MS);
+}
+function lockEduChoices(){
+  ED.phase="locked";ED.answersReady=false;
+  const box=$("eduChoices");
+  box.classList.remove("unlocking");box.classList.add("locked");
+  setEduChoicesEnabled(false);
+  (eduNoStage()?$("eduPrompt"):$("eduStage")).classList.add("reengage");
+  const fb=$("eduFeedback");
+  fb.textContent=active==="letters"
+    ?(eduNoStage()?"👂 Tap the question to listen again!"
+                  :"👂 Tap the picture to listen again!")
+    :eduNoStage()?"👀 Tap the question to look again!"
+    :"👀 Tap the picture to look again!";
+  fb.className="edu-feedback listen";
+}
+/* reshuffle so remembering "it was the middle one" can't help;
+   build tiles keep their used state, only the order moves */
+function reshuffleEduChoices(){
+  const old=ED.current.choices.slice();
+  for(let tries=0;tries<24;tries++){
+    const sh=eduShuffle(old);
+    if(sh.some((c,i)=>c!==old[i])){ED.current.choices=sh;return;}
+  }
+  ED.current.choices=old.slice(1).concat(old[0]);
+}
+function renderEduQuestion(){
+  ED.phase="answering";ED.lock=false;ED.mistake=false;
+  ED.buildProgress=0;ED.answersReady=false;ED.tapLocked=false;
+  renderEduDots();
+  $("edu").classList.toggle("logic",active==="logic");
+  $("edu").classList.toggle("letters",active==="letters");
+  $("edu").classList.toggle("no-stage",eduNoStage());
+  const prompt=$("eduPrompt");
+  prompt.textContent=ED.current.prompt;
+  prompt.classList.remove("reengage");
+  if(eduNoStage()){prompt.setAttribute("role","button");prompt.tabIndex=0;
+    prompt.setAttribute("aria-label",ED.current.prompt+
+      (active==="letters"?" Tap to listen again.":" Tap to look again."));}
+  else{prompt.removeAttribute("role");prompt.removeAttribute("aria-label");
+    prompt.tabIndex=-1;}
+  const stage=$("eduStage");
+  stage.innerHTML=eduNoStage()?"":ED.current.stageHTML;
+  stage.classList.remove("reengage");
+  stage.setAttribute("aria-label",ED.current.stageLabel);
+  const fb=$("eduFeedback");
+  fb.textContent="👆 Tap your answer!";
+  fb.className="edu-feedback listen";
+  renderEduChoices();
+  setHUD(ED.correct*100,(ED.qIndex+1)+" / "+ED.total,ED.firstTry);
+  unlockEduChoices();
+}
+function resetEdu(){
+  ED.total=EDU_TOTAL;ED.qIndex=0;ED.done=0;ED.correct=0;ED.firstTry=0;
+  ED.mistakes=0;ED.lock=false;ED.celebrating=false;ED.celebrateT=0;
+  ED.confetti=[];ED.used=new Set();ED.token++;
+  ED.current=genEduQuestion(active,level,ED.used);
+  ED.used.add(ED.current.key);
+  renderEduQuestion();
+}
+/* tapping the stage (or Hear it) re-engages with the prompt:
+   it speaks the question and, after a wrong tap, unlocks the
+   reshuffled choices */
+function eduReengage(fromSpeakBtn){
+  if(SHOT||mode!=="playing"||ED.celebrating)return;
+  if(ED.tapLocked)return;
+  ED.tapLocked=true;
+  setTimeout(()=>{ED.tapLocked=false;},EDU_TAP_DEBOUNCE_MS);
+  sfx.pop();
+  /* Logic Lab is visual-only: the stage tap just re-engages the
+     eyes; speech happens only from the 🔊 Hear it button */
+  if(active==="letters"||fromSpeakBtn)
+    speakMath(ED.current.hear||ED.current.spoken);
+  if(ED.phase==="locked"){
+    const fb=$("eduFeedback");
+    fb.textContent="👆 Now tap your answer!";
+    fb.className="edu-feedback listen";
+    unlockEduChoices();
+  }
+}
+$("eduStage").addEventListener("click",()=>eduReengage(false));
+/* no stage picture to tap: the prompt is the look-again target */
+$("eduPrompt").addEventListener("click",()=>{if(eduNoStage())eduReengage(false);});
+$("eduPrompt").addEventListener("keydown",e=>{
+  if(eduNoStage()&&(e.key==="Enter"||e.key===" ")){
+    e.preventDefault();eduReengage(false);}});
+$("eduSpeak").addEventListener("click",()=>{
+  if(active==="math"||!isEdu(active)||SHOT)return;
+  eduReengage(true);
+});
+function spawnEduConfetti(x,y,n,rain){
+  const cols=["#ff5d73","#ffc93c","#3d9bff","#5ee07f","#9b6bff","#ff8a3c"];
+  const count=mathReduced()?Math.ceil(n/3):n;
+  for(let i=0;i<count;i++)
+    ED.confetti.push({x:rain?Math.random()*viewW:x+(Math.random()-.5)*90,
+      y:rain?-20-Math.random()*viewH*.3:y+(Math.random()-.5)*40,
+      vx:(Math.random()-.5)*(rain?60:260),vy:rain?60+Math.random()*90:-160-Math.random()*190,
+      rot:Math.random()*6.3,vr:(Math.random()-.5)*9,
+      size:6+Math.random()*7,color:cols[i%cols.length],t:0,life:1.6+Math.random()});
+}
+function eduConfettiPos(t){
+  const prog=ED.total?ED.done/ED.total:0;
+  return {x:viewW*(.12+.74*prog)+(mathReduced()?0:Math.sin(t*1.6)*6),
+          y:viewH*.8};
+}
+function eduWrong(btn,choice){
+  if(!ED.mistake){ED.mistake=true;ED.mistakes++;}
+  ED.phase="wrong";ED.lock=true;
+  setEduChoicesEnabled(false);
+  btn.classList.remove("wrong");void btn.offsetWidth;
+  btn.classList.add("wrong");
+  const fb=$("eduFeedback");
+  fb.textContent=EDU_TRY[mathRand(0,EDU_TRY.length-1)];
+  fb.className="edu-feedback try";
+  sfx.bump();
+  const token=ED.token;
+  if(active==="letters"){
+    const say=()=>{if(token===ED.token)
+      speakMath(eduNoStage()?"Almost! Tap the question to listen again."
+                           :"Almost! Tap the picture to listen again.");};
+    if(choice.speak){speakMath(choice.speak);setTimeout(say,750);}
+    else say();
+  }
+  setTimeout(()=>{
+    if(token!==ED.token||view!=="game"||ED.phase!=="wrong")return;
+    ED.lock=false;
+    reshuffleEduChoices();
+    renderEduChoices();
+    lockEduChoices(); /* must listen again before answering */
+  },mathReduced()?450:850);
+}
+function eduCorrect(btn,choice){
+  ED.phase="correct";ED.lock=true;
+  setEduChoicesEnabled(false);
+  if(btn)btn.classList.add("correct");
+  ED.correct++;
+  if(!ED.mistake)ED.firstTry++;
+  const praise=EDU_PRAISE[mathRand(0,EDU_PRAISE.length-1)];
+  const fb=$("eduFeedback");fb.textContent=praise;fb.className="edu-feedback";
+  sfx.yay();
+  const token=ED.token;
+  if(active==="letters"){
+    const say=()=>{if(token===ED.token)
+      speakMath(praise.replace(/[^a-zA-Z0-9 !?]/g,""));};
+    if(choice&&choice.speak){speakMath(choice.speak);setTimeout(say,750);}
+    else say();
+  }
+  ED.done++;renderEduDots();
+  const mp=eduConfettiPos(performance.now()/1000);
+  spawnEduConfetti(mp.x,mp.y-60,42,false);
+  setHUD(ED.correct*100,(ED.qIndex+1)+" / "+ED.total,ED.firstTry);
+  const advance=()=>{
+    if(token!==ED.token||view!=="game")return;
+    if(mode==="paused"){setTimeout(advance,600);return;}
+    if(mode!=="playing")return;
+    if(ED.qIndex+1>=ED.total)finishEdu();
+    else{
+      ED.qIndex++;
+      ED.current=genEduQuestion(active,level,ED.used);
+      ED.used.add(ED.current.key);
+      renderEduQuestion();
+      if(active==="letters")speakMath(eduSpokenPrompt());
+    }
+  };
+  setTimeout(advance,mathReduced()?500:1300);
+}
+function chooseEdu(btn){
+  if(SHOT||mode!=="playing"||ED.lock||ED.celebrating||
+     ED.phase!=="answering"||!ED.answersReady)return;
+  if(ED.tapLocked)return;
+  ED.tapLocked=true;
+  setTimeout(()=>{ED.tapLocked=false;},EDU_TAP_DEBOUNCE_MS);
+  const choice=ED.current.choices[Number(btn.dataset.idx)];
+  if(!choice||choice.used)return;
+  if(choice.correct)eduCorrect(btn,choice);
+  else eduWrong(btn,choice);
+}
+let lastEduPointerKey="";
+function eduTapTarget(e){
+  const btn=e.target&&e.target.closest?e.target.closest(".edu-choice"):null;
+  if(!btn||btn.parentElement.id!=="eduChoices")return null;
+  const key="edu:"+btn.dataset.idx+":"+ED.qIndex+":"+ED.done;
+  if(e.type==="click"&&lastEduPointerKey===key)return null;
+  if(e.type==="pointerdown"){
+    lastEduPointerKey=key;
+    setTimeout(()=>{if(lastEduPointerKey===key)lastEduPointerKey="";},800);
+  }
+  return btn;
+}
+$("eduChoices").addEventListener("pointerdown",e=>{
+  const btn=eduTapTarget(e);if(btn)chooseEdu(btn);
+});
+$("eduChoices").addEventListener("click",e=>{
+  const btn=eduTapTarget(e);if(btn)chooseEdu(btn);
+});
+function finishEdu(){
+  ED.celebrating=true;ED.celebrateT=0;ED.lock=true;ED.phase="celebrating";
+  renderEduDots();
+  const titles={letters:"Alphabet star! 🎉",logic:"Logic star! 🎉"};
+  $("edu").classList.toggle("logic",active==="logic");
+  $("edu").classList.toggle("letters",active==="letters");
+  $("edu").classList.add("no-stage");
+  $("eduPrompt").classList.remove("reengage");
+  $("eduPrompt").removeAttribute("role");
+  $("eduPrompt").removeAttribute("aria-label");
+  $("eduPrompt").tabIndex=-1;
+  $("eduPrompt").textContent=titles[active];
+  const fb=$("eduFeedback");
+  fb.textContent="You answered them all! ⭐";fb.className="edu-feedback";
+  $("eduChoices").style.visibility="hidden";
+  sfx.win();
+  if(active==="letters")
+    speakMath("Hooray! You finished the level! Great job!");
+  spawnEduConfetti(viewW/2,viewH*.3,70,true);
+  const starsEarned=ED.firstTry>=ED.total-2?3
+    :ED.firstTry>=Math.ceil(ED.total/2)?2:1;
+  const detail={letters:"You answered <b>"+ED.total+" letter questions</b>! 🔤",
+    logic:"You solved <b>"+ED.total+" logic puzzles</b>! 🧪"}[active]+
+    "<br>First-try answers: <b>"+ED.firstTry+" / "+ED.total+"</b>";
+  const token=ED.token;
+  setTimeout(()=>{
+    if(token!==ED.token||view!=="game")return;
+    $("eduChoices").style.visibility="";
+    levelCleared(starsEarned,detail);
+  },mathReduced()?700:1900);
+}
+function updateEdu(dt){
+  if(ED.celebrating){
+    ED.celebrateT+=dt;
+    if(Math.random()<dt*7)spawnEduConfetti(viewW/2,0,10,true);
+  }
+  for(const c of ED.confetti){
+    c.t+=dt;c.vy+=430*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;
+    c.vx*=(1-dt*.7);
+  }
+  ED.confetti=ED.confetti.filter(c=>c.t<c.life&&c.y<viewH+40);
+}
+
+/* ---------- painted scenes (canvas, original art) ---------- */
+const EDU_THEMES={
+  letters:[["#2f9be8","#79c9f7","#d8f3ff"],["#5b2a86","#e86a7d","#ffb35c"],
+    ["#1d9e8f","#5ec9b8","#d8f7e8"],["#070d2b","#1b2350","#35427d"],
+    ["#3a3a8f","#c95a7d","#ffc96e"]],
+  logic:[["#123a6e","#1d7a8f","#7ae0c9"],["#2f9be8","#79c9f7","#d8f3ff"],
+    ["#5b2a86","#e86a7d","#ffb35c"],["#070d2b","#1b2350","#35427d"],
+    ["#3a1d66","#8a4ae0","#ffc96e"]]};
+function drawEdu(t){
+  const sky=EDU_THEMES[active][level-1];
+  const night=level===4;
+  ctx.setTransform(viewScale,0,0,viewScale,0,0);
+  ctx.fillStyle=vgrad(0,0,viewH,[[0,sky[0]],[.55,sky[1]],[1,sky[2]]]);
+  ctx.fillRect(0,0,viewW,viewH);
+  if(night||level===5)for(let i=0;i<80;i++){
+    ctx.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.6+i*2.7));
+    ell(h1(i*37)*viewW,h1(i*91)*viewH*.5,1.8,1.8,"#ffffff");
+  }
+  ctx.globalAlpha=1;
+  const sx=viewW*.86,sy=viewH*.15;
+  const glow=ctx.createRadialGradient(sx,sy,8,sx,sy,viewH*.42);
+  glow.addColorStop(0,night?"rgba(244,241,216,.4)":"rgba(255,230,160,.55)");
+  glow.addColorStop(1,"rgba(255,230,160,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,viewW,viewH);
+  ell(sx,sy,32,32,night?"#f4f1d8":"#ffe27a");
+  ell(sx-8,sy-8,20,20,night?"#ffffff":"#fffbe0");
+  if(night)ell(sx+15,sy-7,26,26,sky[0]);
+  /* drifting clouds */
+  const cloudCol=night?"rgba(138,151,201,.5)":"rgba(255,255,255,.92)";
+  for(let i=0;i<6;i++){
+    const cx=((h1(i*53)*1.3+(mathReduced()?0:t*.006*(1+i*.2)))%1.3)*viewW-viewW*.15;
+    const cy=viewH*(.05+h1(i*29)*.28),cs=.7+h1(i*71)*.9;
+    ell(cx,cy,52*cs,17*cs,cloudCol);ell(cx-26*cs,cy+5*cs,34*cs,13*cs,cloudCol);
+    ell(cx+28*cs,cy+5*cs,36*cs,14*cs,cloudCol);ell(cx+2*cs,cy-11*cs,32*cs,16*cs,cloudCol);
+  }
+  /* distant hills / dunes */
+  ctx.fillStyle=active==="logic"?"rgba(29,122,143,.5)":"rgba(63,140,90,.5)";
+  ctx.beginPath();ctx.moveTo(0,viewH*.78);
+  for(let x=0;x<=viewW;x+=40)
+    ctx.lineTo(x,viewH*.78-Math.sin(x*.006+level)*viewH*.05-viewH*.03);
+  ctx.lineTo(viewW,viewH);ctx.lineTo(0,viewH);ctx.closePath();ctx.fill();
+  /* ground */
+  const groundY=viewH*.84;
+  ctx.fillStyle=vgrad(groundY,0,viewH-groundY,active==="logic"
+    ?[[0,"#35c9a7"],[1,"#1d7a5c"]]:[[0,"#58c95c"],[1,"#2f7a35"]]);
+  ctx.fillRect(0,groundY,viewW,viewH-groundY);
+  /* No scene dressing in either game: floating letter balloons,
+     shape tiles, a mascot or a stepping-stone path all read as
+     extra items to choose — the balloons even look like extra
+     letter answers. Sky, hills and ground only; the prompt,
+     progress dots and the big centered choices are the screen. */
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  /* confetti */
+  for(const c of ED.confetti){
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
+    ctx.globalAlpha=clamp(1-c.t/c.life,0,1);
+    ctx.fillStyle=c.color;ctx.fillRect(-c.size/2,-c.size/3,c.size,c.size*.66);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  const vg=ctx.createRadialGradient(viewW/2,viewH*.46,viewH*.44,viewW/2,viewH*.52,viewH*1.02);
+  vg.addColorStop(0,"rgba(10,16,40,0)");
+  vg.addColorStop(1,night?"rgba(4,6,24,.4)":"rgba(16,36,80,.2)");
+  ctx.fillStyle=vg;ctx.fillRect(0,0,viewW,viewH);
+  ctx.setTransform(1,0,0,1,0,0);
+}
+/* Screenshot mode for the learning games: a representative
+   question for the level, progress dots part-filled. No overlay,
+   no speech, and progress is never written. */
+function startShotEdu(){
+  active=SHOT.game;level=SHOT.level;elapsed=0;mode="intro";
+  $("gameTitle").textContent=GAMES[active].title;
+  $("gameSub").textContent="Level "+level;
+  cv.style.display="block";
+  $("memory").classList.remove("show");
+  $("math").classList.remove("show");
+  $("edu").classList.add("show");
+  $("padPlatform").classList.remove("show");
+  $("padTurbo").classList.remove("show");
+  $("padSnake").classList.remove("show");
+  $("enterBtn").classList.remove("show");
+  $("gameView").classList.add("immersive","edu");
+  hideOverlay();hideUpdatePop();
+  document.title=GAMES[active].title+" — Level "+level+" · "+
+    GAMES[active].names[level-1]+" (screenshot)";
+  showView("game");
+  resizeCanvas();
+  resetEdu();
+  const demo={
+    letters:[()=>makeLetterQ("sound",{letter:"B"}),
+             ()=>makeLetterQ("sound",{letter:"S"}),
+             ()=>makeLetterQ("case",{letter:"A",bigFirst:true}),
+             ()=>makeLetterQ("first",{letter:"A"}),
+             ()=>makeLetterQ("first",{letter:"C"})],
+    logic:[()=>makeLogicQ("odd",{sub:"cat",cat:0,oddCat:2}),
+           ()=>makeLogicQ("sort",{sub:"belongs",cat:1}),
+           ()=>makeLogicQ("pattern",{sub:"shape",patLen:2}),
+           ()=>makeLogicQ("maze",{tpl:0}),
+           ()=>makeLogicQ("pattern",{sub:"emoji",style:"abc"})]
+  }[active][level-1]();
+  ED.qIndex=2;ED.done=2;ED.correct=2;ED.firstTry=2;
+  ED.current=demo;
+  renderEduQuestion();
+  drawActive(performance.now()/1000);
+}
+/* small hook so question generation and the listen-again gate
+   can be exercised in tests */
+window.__gamePortalEdu={gen:genEduQuestion,mazes:LOGIC_MAZES,
+  makeLogic:makeLogicQ,shapeSVG:shapeSVG,
+  state:()=>({game:active,phase:ED.phase,answersReady:ED.answersReady,
+    qIndex:ED.qIndex,done:ED.done,firstTry:ED.firstTry,
+    kind:ED.current&&ED.current.kind,
+    choices:ED.current&&ED.current.choices.map(c=>({label:c.label,
+      correct:!!c.correct,used:!!c.used}))})};
+
+
+
+/* ================================================================
+   GAME 9 — LITTLE CODER (visual coding, no sound needed)
+   Tap arrow tiles to build a program, press ▶ GO!, and watch the
+   robot follow it step by step to the star. Levels grow: straight
+   lines, turns, rocks to go around, gems to collect first, and a
+   🔁 repeat tile that does your arrows again. Gentle failure:
+   bonking a rock or stopping short just invites editing the
+   program and trying again — no lives, no timer. Three missions
+   per level; finishing earns the same +3 🎟️ as the other
+   learning games, replays included, always free to play.
+   R = robot start, * = star, G = gem, # = rock.
+   ================================================================ */
+const CODER_LEVELS=[
+  [ /* 1 First Arrows */
+    ["....","R..*","...."],
+    ["R...","...*","...."],
+    ["...*","....","R..."]],
+  [ /* 2 Turns */
+    ["R....",".###.","....*"],
+    ["....*",".##..","R...."],
+    ["..*..","..#..","R....",".###."]],
+  [ /* 3 Around the Rocks */
+    ["R.#.*","..#..","....."],
+    ["....*",".##.#","..#..","R...."],
+    ["R..#.","##.#.","....*"]],
+  [ /* 4 Gem Collector */
+    ["R.G..",".###.","....*"],
+    ["G...*",".##..","R...."],
+    ["R....",".#G#.","....*"]],
+  [ /* 5 Repeat Power */
+    ["....*","#....","#....","....#","R..#."],
+    [".......","R.G...*","......."],
+    ["R....","...#.","#.G..",".#...","....*"]]];
+const CODER_DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const CODER_GLYPH={up:"↑",down:"↓",left:"←",right:"→",loop:"🔁"};
+const CODER_TILE_BG={up:"linear-gradient(160deg,#c9a6ff,#8a4ae0)",
+  down:"linear-gradient(160deg,#ff8a76,#e83a30)",
+  left:"linear-gradient(160deg,#7cc6f7,#2f7fe0)",
+  right:"linear-gradient(160deg,#8ee06f,#35b558)"};
+const CD={token:0,qIndex:0,done:0,firstTry:0,mistakes:0,program:[],
+  running:false,celebrating:false,confetti:[],missionMistake:false};
+function coderParse(rows){
+  const m={rows,cols:rows[0].length,nRows:rows.length,walls:new Set(),
+    gems:new Set(),start:null,goal:null};
+  rows.forEach((row,y)=>{[...row].forEach((ch,x)=>{
+    if(ch==="#")m.walls.add(x+","+y);
+    else if(ch==="G")m.gems.add(x+","+y);
+    else if(ch==="R")m.start={x,y};
+    else if(ch==="*")m.goal={x,y};
+  });});
+  return m;
+}
+/* a 🔁 tile repeats every step built before it, once more */
+function coderExpand(program){
+  const out=[];
+  program.forEach((tile,i)=>{
+    if(tile==="loop"){
+      const snap=out.slice();
+      for(const st of snap)out.push({dir:st.dir,src:i});
+    }else out.push({dir:tile,src:i});
+  });
+  return out;
+}
+function renderCoderDots(){
+  const dots=$("coderDots");dots.innerHTML="";
+  for(let i=0;i<3;i++){
+    const d=document.createElement("i");
+    if(i<CD.done)d.className="done";
+    else if(i===CD.qIndex&&!CD.celebrating)d.className="now";
+    dots.appendChild(d);
+  }
+}
+function coderPlaceRobot(){
+  const board=$("coderBoard"),robot=board.querySelector(".coder-robot");
+  if(!robot||!CD.mission)return;
+  const cell=board.children[CD.robot.y*CD.mission.cols+CD.robot.x];
+  if(!cell)return;
+  robot.style.left=cell.offsetLeft+"px";
+  robot.style.top=cell.offsetTop+"px";
+  robot.style.width=cell.offsetWidth+"px";
+  robot.style.height=cell.offsetHeight+"px";
+}
+function renderCoderBoard(){
+  const m=CD.mission,board=$("coderBoard");
+  board.style.gridTemplateColumns="repeat("+m.cols+",auto)";
+  board.innerHTML="";
+  for(let y=0;y<m.nRows;y++)for(let x=0;x<m.cols;x++){
+    const key=x+","+y,cell=document.createElement("div");
+    cell.className="coder-cell"+
+      (m.walls.has(key)?" wall":key===m.goal.x+","+m.goal.y?" goal":
+       CD.path.has(key)?" path":"");
+    cell.setAttribute("aria-hidden","true");
+    cell.textContent=m.walls.has(key)?"🪨":
+      key===m.goal.x+","+m.goal.y?"⭐":
+      m.gems.has(key)&&!CD.gotGems.has(key)?"💎":"";
+    board.appendChild(cell);
+  }
+  const robot=document.createElement("div");
+  robot.className="coder-robot";robot.textContent="🤖";
+  robot.setAttribute("aria-hidden","true");
+  board.appendChild(robot);
+  coderPlaceRobot();
+  /* cell sizes settle after layout (fonts/fullscreen) */
+  requestAnimationFrame(coderPlaceRobot);
+}
+function renderCoderProgram(runningSrc){
+  const box=$("coderProgram");box.innerHTML="";
+  if(!CD.program.length){
+    box.innerHTML='<span class="empty">👆 Tap arrows to build your program!</span>';
+    return;
+  }
+  CD.program.forEach((tile,i)=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="coder-step"+(tile==="loop"?" loop":"")+
+      (i===runningSrc?" running":"");
+    if(tile!=="loop")b.style.background=CODER_TILE_BG[tile];
+    b.innerHTML="<small>"+(i+1)+"</small>"+CODER_GLYPH[tile];
+    b.setAttribute("aria-label","Remove step "+(i+1)+
+      (tile==="loop"?" (repeat)":" ("+tile+")"));
+    b.addEventListener("click",()=>coderRemoveStep(i));
+    box.appendChild(b);
+  });
+}
+function coderFeedback(text,tryAgain){
+  const fb=$("coderFeedback");
+  fb.textContent=text;
+  fb.className="coder-feedback"+(tryAgain?" try":"");
+}
+function loadCoderMission(idx){
+  CD.qIndex=idx;CD.program=[];CD.running=false;CD.missionMistake=false;
+  CD.mission=coderParse(CODER_LEVELS[level-1][idx]);
+  CD.robot={...CD.mission.start};
+  CD.gotGems=new Set();CD.path=new Set([CD.robot.x+","+CD.robot.y]);
+  $("coder").classList.remove("running");
+  $("coderLoop").style.display=level>=5?"":"none";
+  const hasGem=CD.mission.gems.size>0;
+  $("coderPrompt").textContent=
+    (hasGem?"🤖 ➜ 💎 ➜ ⭐  Guide the robot!":"🤖 ➜ ⭐  Guide the robot to the star!")+
+    (level>=5?"  🔁 = repeat!":"");
+  coderFeedback("👆 Tap arrows, then ▶ GO!");
+  renderCoderDots();renderCoderBoard();renderCoderProgram(-1);
+  setHUD(CD.done*100,(idx+1)+" / 3",CD.firstTry);
+}
+function resetCoder(){
+  CD.done=0;CD.firstTry=0;CD.mistakes=0;CD.celebrating=false;
+  CD.confetti=[];CD.token++;
+  loadCoderMission(0);
+}
+function coderEditable(){
+  return !SHOT&&active==="coder"&&mode==="playing"&&
+    !CD.running&&!CD.celebrating;
+}
+function coderAddStep(dir){
+  if(!coderEditable())return;
+  if(dir==="loop"&&level<5)return;
+  if(dir==="loop"&&!CD.program.some(t=>t!=="loop")){
+    coderFeedback("👆 Add some arrows first, then 🔁 repeats them!",true);
+    sfx.bump();return;
+  }
+  if(CD.program.length>=16||
+     coderExpand([...CD.program,dir]).length>28){
+    coderFeedback("🧺 Program full! Press ▶ GO! or ⌫ Undo.",true);
+    sfx.bump();return;
+  }
+  CD.program.push(dir);
+  sfx.pop();
+  renderCoderProgram(-1);
+  coderFeedback(dir==="loop"
+    ?"🔁 Repeat! GO will do your arrows again!"
+    :"👆 "+CD.program.length+" tile"+(CD.program.length>1?"s":"")+
+     " — add more or press ▶ GO!");
+}
+function coderRemoveStep(i){
+  if(!coderEditable())return;
+  CD.program.splice(i,1);sfx.pop();renderCoderProgram(-1);
+}
+function coderUndo(){
+  if(!coderEditable()||!CD.program.length)return;
+  CD.program.pop();sfx.pop();renderCoderProgram(-1);
+}
+function coderClear(){
+  if(!coderEditable()||!CD.program.length)return;
+  CD.program=[];sfx.pop();renderCoderProgram(-1);
+  coderFeedback("👆 Tap arrows, then ▶ GO!");
+}
+function spawnCoderConfetti(x,y,n,rain){
+  const cols=["#ff5d73","#ffc93c","#3d9bff","#5ee07f","#9b6bff","#ff8a3c"];
+  const count=mathReduced()?
