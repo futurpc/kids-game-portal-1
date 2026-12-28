@@ -4,7 +4,7 @@
 
 Live: https://goshas-games.vercel.app/
 
-![Maze Muncher](screenshots/maze-classic-L1-full.png)
-![Super Pip mushrooms](screenshots/mushrooms-level1-start.png)
+![Maze Muncher](screenshots/maze-classic-L1-full.svg)
+![Super Pip mushrooms](screenshots/mushrooms-level1-start.svg)
 
 Serve this folder statically and open index.html. Code is split into *-part*.txt chunks loaded by index.html.
