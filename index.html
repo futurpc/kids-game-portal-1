@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#10131f">
+<meta name="description" content="Thirteen games with levels: Super Pip Adventure (34 levels, from Green Hills to Paris, the Norway fjords, the Moon, Mars, a winter Ski Mountain, London, Egypt, Tokyo, Australia, a Florida tour — Sarasota manatees, Orlando theme parks and Miami — a swim through the Underwater Reef, then the Jungle, Candy Land, Rainbow Clouds, Dinosaur Valley and the Volcano Core; bonk ? blocks and secret spots for mushroom bonuses — red grows Pip big with a shield heart, green gives +1 heart, blue zooms, gold is invincible star power, bubble mushrooms float in the reef), Turbo Dash, Cube Builder (mine blocks, build bridges, collect crystals), Powder Ride 3D (downhill skiing and snowboarding in 3D), Web Hero Math, ABC Letters, Logic Lab (odd one out, sorting, patterns and mazes — no sound needed), Little Coder (tap arrows to guide a robot to the star), Water Works (10 levels — turn the pipes to guide the water stream to the flowers, the thirsty elephant, the duck pond, a fire truck, a pirate ship, an ice rink, a rocket and the grand fountain, with two targets at once in the later levels), Snake, Brick Breaker, Memory Match and Maze Muncher (guide Chomp through five classic arcade mazes solo, or team up online with a teal second Chomp — scan the QR code, open the join link, or tap the animal code; munch every dot, grab power pellets to chase the ghosts and find the fruit bonus).">
+<meta name="app-version" content="v49-6be3f65cfa">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Portal">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<title>Game Portal</title>
+
+</head>
+<body>
+
+<!-- ======== HOME: game list only + install bar at the bottom ======== -->
+<main class="view on" id="homeView" aria-label="Game list">
+  <div class="inner">
+    <div class="home-head">
+      <h1>Pick a <span class="pop">game</span> <button type="button" class="pad-cheat" id="padCheat" aria-label="Game controller">🎮</button></h1>
+      <button type="button" class="profile-btn" id="profileBtn" aria-label="Choose who is playing">
+        <span class="p-avatar" id="profileAvatar">👤</span><span class="p-name" id="profileName">Who's playing?</span>
+      </button>
+      <button type="button" class="icon-btn" id="statsBtn" aria-label="Parent stats dashboard">📊</button>
+      <span class="keys-pill passes-pill" id="homePasses" aria-label="Play passes — earn passes in the learning games; playing a fun level costs 1 pass, unlocking a new level and playing it costs 2">🎟️ ×3</span>
+      <span class="stars-total" id="homeStars" aria-label="Total stars"></span>
+      <button class="icon-btn sound-btn" aria-label="Toggle sound">🔊</button>
+    </div>
+    <nav class="shelf" aria-label="Games">
+      <button class="card" data-game="platform" aria-label="Super Pip Adventure — choose a level">
+        <span class="art art-platform" aria-hidden="true">
+          <span class="cloud" style="left:9%;top:14%"></span>
+          <span class="cloud" style="left:56%;top:8%;transform:scale(.72)"></span><span class="sun"></span>
+          <span class="mountain"></span><span class="hill"></span><span class="hill h2"></span><span class="tree"></span>
+          <span class="coin"></span><span class="qblock">?</span><span class="pipe"></span><span class="hero-dot"></span>
+        </span>
+        <span class="name">Super Pip Adventure <span class="got" data-got="platform"></span><span class="lv">34 levels</span></span>
+      </button>
+      <button class="card" data-game="turbo" aria-label="Turbo Dash — choose a level">
+        <span class="art art-turbo" aria-hidden="true">
+          <span class="tsun"></span>
+          <span class="tcloud" style="left:34%;top:10%"></span>
+          <span class="tcloud" style="left:62%;top:20%;transform:scale(.7)"></span>
+          <span class="cliff"></span><span class="fall"></span><span class="palm"></span>
+          <span class="loop"></span>
+          <span class="tring" style="left:38%;top:30%"></span>
+          <span class="tring" style="left:47%;top:22%"></span>
+          <span class="tring" style="left:56%;top:30%"></span>
+          <span class="streak" style="left:8%;bottom:34%;width:90px"></span>
+          <span class="streak" style="left:12%;bottom:27%;width:64px"></span>
+          <span class="bolt"></span>
+        </span>
+        <span class="name">Turbo Dash <span class="got" data-got="turbo"></span><span class="lv">5 levels</span></span>
+      </button>
+      <button class="card" data-game="cube" aria-label="Cube Builder — choose a level">
+        <span class="art art-cube" aria-hidden="true">
+          <span class="cb-sun"></span>
+          <span class="cb-cloud" style="left:36%;top:12%"></span>
+          <span class="cb-crystal"></span>
+          <span class="cb-tree"></span>
+          <span class="cb-block" style="left:6%;bottom:38%;background:linear-gradient(#a8b0ba,#646c76)"></span>
+          <span class="cb-block" style="left:6%;bottom:calc(38% + 46px);background:linear-gradient(#e0aa5e,#96601f)"></span>
+          <span class="cb-hero"></span>
+          <span class="cb-ground"></span>
+        </span>
+        <span class="name">Cube Builder <span class="got" data-got="cube"></span><span class="lv">5 levels</span></span>
+      </button>
+      <button class="card" data-game="powder" aria-label="Powder Ride 3D — choose a level">
+        <span class="art art-powder" aria-hidden="true">
+          <span class="pw-sun"></span>
+          <span class="pw-peak p1"></span><span class="pw-peak p2"></span>
+          <span class="pw-piste"></span>
+          <span class="pw-pine" style="left:9%"></span>
+          <span class="pw-pine" style="right:11%;transform:scale(1.25)"></span>
+          <span class="pw-pine" style="right:26%;bottom:10%;transform:scale(.8)"></span>
+          <span class="pw-gate" style="left:38%"></span>
+          <span class="pw-gate g2" style="left:63%"></span>
+          <span class="pw-rider"></span>
+        </span>
+        <span class="name">Powder Ride 3D <span class="got" data-got="powder"></span><span class="lv">5 levels</span></span>
+      </button>
+      <button class="card" data-game="math" aria-label="Web Hero Math — choose a level">
+        <span class="art art-math" aria-hidden="true">
+          <span class="edu-badge">🎟️ Earn passes</span>
+          <span class="bld" style="left:-2%;width:27%;height:52%"></span>
+          <span class="bld" style="left:24%;width:22%;height:38%"></span>
+          <span class="bld" style="right:20%;width:24%;height:46%"></span>
+          <span class="bld" style="right:-2%;width:23%;height:60%"></span>
+          <span class="mstar" style="left:40%;top:9%">★</span>
+          <span class="mstar" style="left:56%;top:7%;font-size:1rem">★</span>
+          <span class="mbal" style="left:7%;top:30%;background:radial-gradient(circle at 34% 28%,#ffc2d4,#ff5d9e 58%,#d13a78)"></span>
+          <span class="mbal" style="right:9%;top:38%;background:radial-gradient(circle at 34% 28%,#a8ecf5,#1db9c9 58%,#0d7a8a)"></span>
+          <span class="webline"></span><span class="mhero"></span>
+          <span class="bubble"><b>3</b> + <i>2</i> = ?</span>
+        </span>
+        <span class="name">Web Hero Math <span class="got" data-got="math"></span><span class="lv">5 levels</span></span>
+      </button>
+      <button class="card" data-game="letters" aria-label="ABC Letters — choose a level">
+        <span class="art art-letters" aria-hidden="true">
+          <span class="edu-badge">🎟️ Earn passes</span>
+          <span class="lbal" style="left:8%;top:27%;background:radial-gradient(circle at 34% 28%,#ff8ab0,#e83a6b 62%,#b02550)">A</span>
+          <span class="lbal" style="left:38%;top:17%;background:radial-gradient(circle at 34% 28%,#7cc6f7,#2f7fe0 62%,#1760b8)">B</span>
+          <span class="lbal" style="left:66%;top:30%;background:radial-gradient(circle at 34% 28%,#ffe98a,#f5a623 62%,#c97a05)">C</span>
+          <span class="lblock" style="left:14%;background:linear-gradient(160deg,#8ee06f,#35b558)">a</span>
+          <span class="lblock" style="left:34%;background:linear-gradient(160deg,#c9a6ff,#8a4ae0)">b</span>
+          <span class="lblock" style="left:54%;background:linear-gradient(160deg,#ff8a76,#e83a30)">c</span>
+          <span class="lowl"></span>
+        </span>
+        <span class="name">ABC Letters <span class="got" data-got="letters"></span><span class="lv">5 levels</span></span>
+      </button>
+      <button class="card" data-game="logic" aria-label="Logic Lab — choose a level">
+        <span class="art art-logic" aria-hidden="true">
+          <span class="edu-badge">🎟️ Earn passes</span>
+          <span class="lg-q">?</span>
+          <span class="lg-tile" style="left:30%;top:20%;background:linear-gradient(160deg,#ff8a76,#e83a30)">●</span>
+          <span class="lg-tile" style="left:47%;top:20%;background:linear-gradient(160deg,#7cc6f7,#2f7fe0)">▲</span>
+          <span class="lg-tile" style="left:64%;top:20%;background:linear-gradient(160deg,#ff8a76,#e83a30)">●</span>
+          <span class="lg-flask">🧪</span>
+          <span class="lg-odd"><span>🍎</span><span>🍎</span><span>🚗</span></span>
+        </span>
+        <span class="name">Logic Lab <span class="got" data-got="logic"></span><span class="lv">5 levels</span></span>
+      </button>
+      <button class="card" data-game="coder" aria-label="Little Coder — choose a level">
+        <span class="art art-coder" aria-hidden="true">
+          <span class="edu-badge">🎟️ Earn passes</span>
+          <span class="cd-gem">💎</span>
+          <span class="cd-star">⭐</span>
+          <span class="cd-arrow" style="left:34%;bottom:18%;background:linear-gradient(160deg,#8ee06f,#35b558)">→</span>
+          <span class="cd-arrow" style="left:52%;bottom:18%;background:linear-gradient(160deg,#7cc6f7,#2f7fe0)">→</span>
+          <span class="cd-arrow" style="left:52%;bottom:44%;background:linear-gradient(160deg,#c9a6ff,#8a4ae0)">↑</span>
+          <span class="cd-robot">🤖</span>
+        </span>
+        <span class="name">Little Coder <span class="got" data-got="coder"></span><span class="lv">5 levels</span></span>
+      </button>
+      <button class="card" data-game="water" aria-label="Water Works — choose a level">
+        <span class="art art-water" aria-hidden="true">
+          <span class="edu-badge">🎟️ Earn passes</span>
+          <span class="wt-faucet">🚰</span>
+          <span class="wt-pipe" style="left:30%;top:30%"><svg viewBox="0 0 100 100"><path d="M0 50 H50 V100" fill="none" stroke="#7d93b5" stroke-width="38"/><path d="M0 50 H50 V100" fill="none" stroke="#dbe7f5" stroke-width="30"/><path d="M0 50 H50 V100" fill="none" stroke="#2f9be8" stroke-width="17" stroke-linecap="round"/></svg></span>
+          <span class="wt-pipe" style="left:30%;top:62%"><svg viewBox="0 0 100 100"><path d="M50 0 V50 H100" fill="none" stroke="#7d93b5" stroke-width="38"/><path d="M50 0 V50 H100" fill="none" stroke="#dbe7f5" stroke-width="30"/><path d="M50 0 V50 H100" fill="none" stroke="#2f9be8" stroke-width="17" stroke-linecap="round"/></svg></span>
+          <span class="wt-pipe" style="left:52%;top:62%"><svg viewBox="0 0 100 100"><path d="M0 50 H100" fill="none" stroke="#7d93b5" stroke-width="38"/><path d="M0 50 H100" fill="none" stroke="#dbe7f5" stroke-width="30"/><path d="M0 50 H100" fill="none" stroke="#2f9be8" stroke-width="17" stroke-linecap="round"/></svg></span>
+          <span class="wt-drop" style="left:47%;top:14%">💧</span>
+          <span class="wt-drop" style="right:24%;top:34%">💧</span>
+          <span class="wt-flower">🌻</span>
+        </span>
+        <span class="name">Water Works <span class="got" data-got="water"></span><span class="lv">10 levels</span></span>
+      </button>
+      <button class="card" data-game="snake" aria-label="Snake — choose a level">
+        <span class="art art-snake" aria-hidden="true">
+          <span class="seg" style="left:10%;top:58%"></span>
+          <span class="seg" style="left:20.5%;top:58%"></span>
+          <span class="seg" style="left:31%;top:58%"></span>
+          <span class="seg" style="left:31%;top:34%"></span>
+          <span class="seg head" style="left:41.5%;top:34%"></span>
+          <span class="apple" style="right:13%;top:30%"></span>
+        </span>
+        <span class="name">Snake <span class="got" data-got="snake"></span><span class="lv">5 levels</span></span>
+      </button>
+      <button class="card" data-game="breakout" aria-label="Brick Breaker — choose a level">
+        <span class="art art-break" aria-hidden="true">
+          <span class="brow" style="top:12%"><i style="background:linear-gradient(160deg,#ff8a76,#e83a30 55%,#9c1f18)"></i><i style="background:linear-gradient(160deg,#ff8a76,#e83a30 55%,#9c1f18)"></i><i style="background:linear-gradient(160deg,#ff8a76,#e83a30 55%,#9c1f18)"></i><i style="background:linear-gradient(160deg,#ff8a76,#e83a30 55%,#9c1f18)"></i></span>
+          <span class="brow" style="top:30%"><i style="background:linear-gradient(160deg,#ffe98a,#ffc93c 55%,#c97a05)"></i><i style="background:linear-gradient(160deg,#ffe98a,#ffc93c 55%,#c97a05)"></i><i style="background:transparent"></i><i style="background:linear-gradient(160deg,#ffe98a,#ffc93c 55%,#c97a05)"></i></span>
+          <span class="brow" style="top:48%"><i style="background:linear-gradient(160deg,#9bd4ff,#3d9bff 55%,#1760b8)"></i><i style="background:linear-gradient(160deg,#9bd4ff,#3d9bff 55%,#1760b8)"></i><i style="background:linear-gradient(160deg,#9bd4ff,#3d9bff 55%,#1760b8)"></i><i style="background:linear-gradient(160deg,#9bd4ff,#3d9bff 55%,#1760b8)"></i></span>
+          <span class="trail"></span><span class="ball" style="left:58%;top:66%"></span><span class="paddle"></span>
+        </span>
+        <span class="name">Brick Breaker <span class="got" data-got="breakout"></span><span class="lv">5 levels</span></span>
+      </button>
+      <button class="card" data-game="memory" aria-label="Memory Match — choose a level">
+        <span class="art art-memory" aria-hidden="true">
+          <span class="tile" style="left:10%;top:22%;transform:rotate(-7deg)">★</span>
+          <span class="tile face" style="left:34%;top:30%;transform:rotate(4deg)">♥</span>
+          <span class="tile" style="right:12%;top:20%;transform:rotate(8deg)">?</span>
+        </span>
+        <span class="name">Memory Match <span class="got" data-got="memory"></span><span class="lv">5 levels</span></span>
+      </button>
+      <button class="card" data-game="maze" aria-label="Maze Muncher — choose a level">
+        <span class="art art-maze" aria-hidden="true">
+          <span class="mz-wall" style="left:5%;top:10%;width:34%;height:17%"></span>
+          <span class="mz-wall" style="right:5%;top:10%;width:34%;height:17%"></span>
+          <span class="mz-wall" style="left:5%;bottom:10%;width:34%;height:17%"></span>
+          <span class="mz-wall" style="right:5%;bottom:10%;width:34%;height:17%"></span>
+          <span class="mz-wall" style="left:43%;top:38%;width:14%;height:24%"></span>
+          <span class="mz-power" style="left:46.5%;top:13%"></span>
+          <span class="mz-dot" style="left:30%;top:46%"></span>
+          <span class="mz-dot" style="left:37%;top:46%"></span>
+          <span class="mz-dot" style="left:63%;top:46%"></span>
+          <span class="mz-dot" style="left:70%;top:46%"></span>
+          <span class="mz-dot" style="left:46.5%;bottom:15%"></span>
+          <span class="mz-dot" style="left:53.5%;bottom:15%"></span>
+          <span class="mz-2p-badge">🌐 2P online</span>
+          <span class="mz-chomp" style="left:8%;top:38%"></span>
+          <span class="mz-chomp2" style="left:29%;bottom:8%"></span>
+          <span class="mz-ghost ruby" style="right:9%;top:36%"></span>
+          <span class="mz-ghost minty" style="right:27%;bottom:33%"></span>
+          <span class="mz-fruit" style="left:11%;bottom:30%">🍒</span>
+        </span>
+        <span class="name">Maze Muncher <span class="got" data-got="maze"></span><span class="lv">5 levels · 2P online</span></span>
+      </button>
+    </nav>
+  </div>
+  <div class="install-bar">
+    <div class="row">
+      <button class="install-btn" id="installBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg>
+        Install app</button>
+    </div>
+  </div>
+</main>
+
+<!-- ======== LEVEL SELECT ======== -->
+<section class="view" id="levelView" aria-label="Choose a level">
+  <div class="inner">
+    <div class="topbar">
+      <button class="icon-btn" id="levelsHomeBtn" aria-label="Back to game list">⌂</button>
+      <div class="titles"><h2 id="levelGameTitle"></h2><div class="sub" id="levelSub">Choose a level</div></div>
+      <span class="keys-pill passes-pill" id="levelPasses" aria-label="Play passes — playing a fun level costs 1 pass, unlocking a new level and playing it costs 2">🎟️ ×3</span>
+      <span class="stars-total" id="levelStars"></span>
+      <button class="icon-btn sound-btn" aria-label="Toggle sound">🔊</button>
+    </div>
+    <div id="mazeModeBar" aria-label="Maze Muncher players">
+      <button type="button" class="mz-mode-btn" id="mazeSoloBtn" aria-pressed="true">🟡 1 player</button>
+      <button type="button" class="mz-mode-btn online" id="mazeOnlineBtn" aria-pressed="false">🌐 2 players online</button>
+      <div id="mazeModeNote" aria-live="polite"></div>
+    </div>
+    <div class="levels" id="levelGrid"></div>
+  </div>
+</section>
+
+<!-- ======== GAME (full screen) ======== -->
+<section class="view" id="gameView" aria-label="Game">
+  <div class="game-inner">
+    <div class="topbar" style="padding-bottom:0">
+      <button class="icon-btn" id="gameBackBtn" aria-label="Back to levels">‹</button>
+      <div class="titles" id="gameTitles"><h2 id="gameTitle"></h2><div class="sub" id="gameSub"></div></div>
+      <button class="icon-btn" id="pauseBtn" aria-label="Pause">⏸</button>
+      <button class="icon-btn" id="restartBtn" aria-label="Restart level">↻</button>
+      <button class="icon-btn sound-btn" aria-label="Toggle sound">🔊</button>
+    </div>
+    <div class="hud" aria-live="polite">
+      <div class="chip" id="hudScoreChip"><small>Score</small><b id="hudScore">0</b></div>
+      <div class="chip" id="hudLevelChip"><small>Level</small><b id="hudLevel">1</b></div>
+      <div class="chip" id="hudChipA"><small id="hudLabelA">Coins</small><b id="hudA">0</b></div>
+      <div class="chip" id="hudChipB"><small id="hudLabelB">Lives</small><b id="hudB">♥♥♥</b></div>
+      <div class="chip" id="hudFxChip" aria-label="Mushroom power-ups"></div>
+      <div class="chip" id="hudTimeChip"><small>Time</small><b id="hudTime">0:00</b></div>
+      <div class="hud-progress" id="hudProgress" role="progressbar" aria-label="Level progress"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="hudProgressFill"></i></div>
+    </div>
+    <div class="screen">
+      <canvas id="cv" width="960" height="540" aria-label="Game screen"></canvas>
+      <canvas id="powderCv" aria-label="Powder Ride 3D game screen"></canvas>
+      <div id="powderToast" aria-live="polite"></div>
+      <div id="mazeNetBanner" role="status" aria-live="polite"></div>
+      <div id="powderInfo" aria-hidden="true"><span class="pi-run" id="piRun"></span><span class="pi-sep"></span><span class="pi-alt" id="piAlt"></span><span class="pi-sep pi-alt"></span><span id="piDist"></span></div>
+      <div id="powderHud" aria-hidden="true">
+        <div class="ph-left">
+          <div class="ph-panel ph-run"><small id="phMountain">Powder Ride</small><b id="phRun"></b></div>
+          <canvas id="powderMap" width="224" height="224"></canvas>
+          <div class="ph-panel ph-lift"><span id="phLift">Summit Lift</span><small id="phLiftSub"></small></div>
+        </div>
+        <div class="ph-panel ph-top"><b id="phTime">0:00.0</b><span class="ph-sep">|</span><b id="phDist"></b>
+          <div class="ph-bar"><i id="phBarFill"></i></div></div>
+        <div class="ph-panel ph-terrain" id="phTerrain">Open Bowl</div>
+        <div class="ph-panel ph-speed"><b id="phSpeed">0</b><span class="ph-unit">KM/H</span><small id="phAlt"></small></div>
+        <div class="ph-panel ph-points"><b id="phPoints">★ 0 PTS</b><small id="phGates"></small></div>
+      </div>
+      <div id="memory" aria-label="Memory match board"><div class="mem-grid" id="memGrid"></div></div>
+      <div id="math" aria-label="Web Hero Math">
+        <div class="math-top">
+          <div class="math-dots" id="mathDots" aria-label="Questions done"></div>
+          <button class="math-speak" id="mathSpeak" aria-label="Hear the question read aloud">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+            Hear it</button>
+        </div>
+        <div class="math-lane" aria-hidden="true"></div>
+        <div class="math-prompt" id="mathPrompt" aria-live="polite"></div>
+        <div class="math-card">
+          <div class="math-eq" id="mathEq" aria-hidden="true"></div>
+          <div class="math-groups" id="mathGroups" aria-label="Tap each picture to count it"></div>
+          <div class="math-feedback" id="mathFeedback" aria-live="polite"></div>
+        </div>
+        <div class="math-answers" id="mathAnswers"></div>
+      </div>
+      <div id="edu" aria-label="Learning game">
+        <div class="edu-top">
+          <div class="edu-dots" id="eduDots" aria-label="Questions done"></div>
+          <button class="edu-speak" id="eduSpeak" aria-label="Hear the question read aloud">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+            Hear it</button>
+        </div>
+        <div class="edu-lane" aria-hidden="true"></div>
+        <div class="edu-prompt" id="eduPrompt" aria-live="polite"></div>
+        <div class="edu-card">
+          <button type="button" class="edu-stage" id="eduStage" aria-label="Tap to hear the question again"></button>
+          <div class="edu-feedback" id="eduFeedback" aria-live="polite"></div>
+        </div>
+        <div class="edu-choices" id="eduChoices"></div>
+      </div>
+      <div id="coder" aria-label="Little Coder">
+        <div class="coder-top">
+          <div class="coder-dots" id="coderDots" aria-label="Missions done"></div>
+        </div>
+        <div class="coder-prompt" id="coderPrompt" aria-live="polite"></div>
+        <div class="coder-board" id="coderBoard" aria-label="Robot board"></div>
+        <div class="coder-feedback" id="coderFeedback" aria-live="polite"></div>
+        <div class="coder-program" id="coderProgram" aria-label="Your arrow program — tap a tile to remove it"></div>
+        <div class="coder-controls">
+          <button type="button" class="coder-arrow" data-dir="left" aria-label="Add a left arrow">←</button>
+          <button type="button" class="coder-arrow" data-dir="up" aria-label="Add an up arrow">↑</button>
+          <button type="button" class="coder-arrow" data-dir="down" aria-label="Add a down arrow">↓</button>
+          <button type="button" class="coder-arrow" data-dir="right" aria-label="Add a right arrow">→</button>
+          <button type="button" class="coder-arrow loop-btn" id="coderLoop" aria-label="Add a repeat tile — it does your arrows again" style="display:none">🔁</button>
+          <button type="button" class="coder-go" id="coderGo" aria-label="Run your program">▶ GO!</button>
+          <button type="button" class="coder-tool" id="coderUndo" aria-label="Remove the last arrow">⌫ Undo</button>
+          <button type="button" class="coder-tool" id="coderClear" aria-label="Clear all arrows">🗑 Clear</button>
+        </div>
+      </div>
+      <div id="water" aria-label="Water Works">
+        <div class="water-top">
+          <button type="button" class="water-tool water-reset" id="waterReset" aria-label="Start this puzzle again">↺</button>
+          <div class="water-dots" id="waterDots" aria-label="Puzzles done"></div>
+          <button type="button" class="water-tool water-hint-btn" id="waterHint" aria-label="Hint — show the next pipe to turn">💡 Hint</button>
+        </div>
+        <div class="water-prompt" id="waterPrompt" aria-live="polite"></div>
+        <div class="water-board" id="waterBoard" aria-label="Pipe board — tap a pipe to turn it"></div>
+        <div class="water-feedback" id="waterFeedback" aria-live="polite"></div>
+      </div>
+      <div class="overlay" id="overlay">
+        <div>
+          <h3 id="ovTitle">Ready?</h3>
+          <div class="big-stars" id="ovStars"></div>
+          <div class="ov-key" id="ovKey" aria-live="polite"></div>
+          <p id="ovText"></p>
+          <div id="powderChoice" aria-label="Choose your rider">
+            <button type="button" id="riderSki" class="sel" aria-pressed="true">⛷️ Skier</button>
+            <button type="button" id="riderBoard" aria-pressed="false">🏂 Snowboarder</button>
+          </div>
+          <div class="btns">
+            <button class="btn primary" id="ovBtn">▶ Start</button>
+            <button class="btn" id="ovBtn2" style="display:none">Levels</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pad" id="padPlatform" aria-label="Platformer touch controls">
+      <div class="cluster">
+        <button data-hold="left" aria-label="Move left">◀</button>
+        <button data-hold="right" aria-label="Move right">▶</button>
+      </div>
+      <button id="enterBtn" aria-label="Go down the pipe">▼</button>
+      <button class="jump" data-hold="jump" aria-label="Jump">▲</button>
+    </div>
+    <div class="pad" id="padTurbo" aria-label="Turbo Dash touch controls">
+      <div class="cluster">
+        <button data-hold="left" aria-label="Run left">◀</button>
+        <button data-hold="right" aria-label="Run right">▶</button>
+      </div>
+      <div class="cluster">
+        <button class="spin" data-hold="spin" aria-label="Hold to spin dash, release to zoom">SPIN</button>
+        <button class="jump" data-hold="jump" aria-label="Jump">▲</button>
+      </div>
+    </div>
+    <div class="pad" id="padCube" aria-label="Cube Builder touch controls">
+      <div class="cluster">
+        <button data-hold="left" aria-label="Move left">◀</button>
+        <button data-hold="right" aria-label="Move right">▶</button>
+      </div>
+      <div class="cluster">
+        <button class="act mine-btn" id="mineBtn" aria-label="Mine a block">⛏️<small>MINE</small></button>
+        <button class="act build-btn" id="buildBtn" aria-label="Build with a block">🧱<small>BUILD</small></button>
+        <button class="jump" data-hold="jump" aria-label="Jump">▲</button>
+      </div>
+    </div>
+    <div class="pad" id="padPowder" aria-label="Powder Ride 3D touch controls">
+      <div class="cluster">
+        <button data-hold="left" aria-label="Carve left">◀</button>
+        <button data-hold="right" aria-label="Carve right">▶</button>
+      </div>
+      <div class="cluster">
+        <button class="act brake-btn" data-hold="brake" aria-label="Hold to brake and stop (Down arrow)">🛑<small>▼ BRAKE</small></button>
+        <button class="act tuck-btn" data-hold="down" aria-label="Hold to tuck and go faster (Up arrow)">💨<small>▲ TUCK</small></button>
+        <button class="jump" data-hold="jump" aria-label="Jump — tap again in the air for a trick">▲</button>
+      </div>
+    </div>
+    <div class="pad" id="padSnake" aria-label="Snake touch controls">
+      <div class="dpad">
+        <span></span><button data-dir="up" aria-label="Up">▲</button><span></span>
+        <button data-dir="left" aria-label="Left">◀</button><span></span><button data-dir="right" aria-label="Right">▶</button>
+        <span></span><button data-dir="down" aria-label="Down">▼</button><span></span>
+      </div>
+    </div>
+    <div class="pad" id="padMaze" aria-label="Maze Muncher touch controls">
+      <div class="mz-pad-wrap mz-pad-p1">
+        <span class="mz-pad-label" id="mzPadLabel1">🟡 Player 1 · Arrows</span>
+        <div class="dpad" aria-label="Player 1 touch controls">
+          <span></span><button data-mdir="up" aria-label="Move up">▲</button><span></span>
+          <button data-mdir="left" aria-label="Move left">◀</button><span class="mz-center" id="mzPadCenter1" aria-hidden="true">🟡</span><button data-mdir="right" aria-label="Move right">▶</button>
+          <span></span><button data-mdir="down" aria-label="Move down">▼</button><span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="cheatToast" role="status" aria-live="polite"></div>
+
+<div id="updatePop" role="alertdialog" aria-labelledby="updateTitle" aria-hidden="true">
+  <div class="up-text"><span id="updateTitle">New version available! 🎮</span>
+    <small>Refresh to play the latest games — your stars and play passes stay saved.</small></div>
+  <div class="up-btns">
+    <button id="updateRefresh">Refresh</button>
+    <button id="updateLater">Later</button>
+  </div>
+</div>
+
+<div class="sheet" id="installSheet" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+  <div class="sheet-card">
+    <h3 id="installTitle">Install Game Portal</h3>
+    <p>Add it to your home screen and it opens full screen, like a real app — no browser bars.</p>
+    <ol id="installSteps"></ol>
+    <div class="row">
+      <button class="btn primary" id="installGo" style="display:none">Install now</button>
+      <button class="btn" id="installClose">Got it</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet key-sheet" id="keySheet" role="dialog" aria-modal="true" aria-labelledby="keySheetTitle">
+  <div class="sheet-card">
+    <div class="key-emoji" id="keySheetEmoji" aria-hidden="true">🎟️</div>
+    <h3 id="keySheetTitle"></h3>
+    <p id="keySheetText"></p>
+    <div class="edu-choices" id="keySheetEdu" aria-label="Choose a learning game"></div>
+    <div class="row">
+      <button class="btn primary" id="keySheetYes"></button>
+      <button class="btn" id="keySheetNo"></button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet maze-lobby-sheet" id="mazeLobbySheet" role="dialog" aria-modal="true" aria-labelledby="mazeLobbyTitle">
+  <div class="sheet-card" id="mazeLobbyCard"></div>
+</div>
+
+<div class="sheet profile-sheet" id="profileSheet" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+  <div class="sheet-card">
+    <div id="profileMain">
+      <h3 id="profileTitle">Who's playing? 👋</h3>
+      <p class="profile-note" id="profileIntro">Tap your name — your stars, levels and 🎟️ tickets are saved just for you.</p>
+      <div class="profile-grid" id="profileGrid"></div>
+      <div class="row">
+        <button type="button" class="btn" id="profileNewBtn">＋ New player</button>
+        <button type="button" class="btn" id="profileCloseBtn">Close</button>
+      </div>
+    </div>
+    <form class="profile-form" id="profileCreate" style="display:none">
+      <h3 style="text-align:center">New player 🎉</h3>
+      <p class="profile-note" id="profileCreateNote" style="text-align:center"></p>
+      <label for="profileNameInput">Name</label>
+      <input id="profileNameInput" type="text" maxlength="20" autocomplete="off"
+             placeholder="Simon" aria-label="Player name">
+      <label>Pick a picture</label>
+      <div class="avatar-row" id="avatarRow" aria-label="Choose an avatar"></div>
+      <label for="profilePinInput">Secret PIN <span class="profile-note">(optional, 4 numbers)</span></label>
+      <input id="profilePinInput" type="password" inputmode="numeric" pattern="[0-9]*"
+             maxlength="4" autocomplete="off" placeholder="••••" aria-label="Optional 4 digit PIN">
+      <div class="profile-error" id="profileCreateError" aria-live="polite"></div>
+      <div class="row">
+        <button type="submit" class="btn primary" id="profileCreateBtn">▶ Start playing</button>
+        <button type="button" class="btn" id="profileCreateBack">Back</button>
+      </div>
+    </form>
+    <form class="profile-form" id="pinForm" style="display:none">
+      <h3 style="text-align:center" id="pinTitle">Enter PIN 🔒</h3>
+      <p class="profile-note" id="pinNote" style="text-align:center"></p>
+      <label for="pinInput">4-number PIN</label>
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric"
+             pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="4 digit PIN">
+      <div class="profile-error" id="pinError" aria-live="polite"></div>
+      <div class="row">
+        <button type="submit" class="btn primary">Unlock</button>
+        <button type="button" class="btn" id="pinBack">Back</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="sheet stats-sheet" id="statsSheet" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+  <div class="sheet-card">
+    <div class="stats-head">
+      <h3 id="statsTitle">📊 Parent stats</h3>
+      <button type="button" class="btn" id="statsSwitchBtn">👤 Switch player</button>
+      <button type="button" class="btn primary" id="statsCloseBtn">Done</button>
+    </div>
+    <div class="stats-tabs" role="tablist" aria-label="Stats view">
+      <button type="button" class="stats-tab sel" id="statsTabPlayer" role="tab" aria-selected="true">👤 This player</button>
+      <button type="button" class="stats-tab" id="statsTabAdmin" role="tab" aria-selected="false">👑 Admin · All players</button>
+    </div>
+    <div class="cloud-status" id="cloudStatus"></div>
+    <div id="statsBody"></div>
+    <div id="statsResetWrap">
+      <div class="stats-actions">
+        <button type="button" class="btn danger" id="statsResetBtn">🗑 Reset stats</button>
+      </div>
+      <p class="profile-note">Reset clears play-time stats only — stars, unlocked levels and 🎟️ tickets stay.</p>
+    </div>
+  </div>
+</div>
+
+<!--three-loader-->
+<script>Promise.all(['/style-part1.txt','/style-part2.txt','/style-part3.txt','/style-part4.txt','/style-part5.txt','/style-part6.txt','/style-part7.txt','/style-part8.txt','/style-part9.txt','/three-part1.txt','/three-part2.txt','/three-part3.txt','/three-part4.txt','/three-part5.txt','/three-part6.txt','/three-part7.txt','/three-part8.txt','/three-part9.txt','/three-part10.txt','/three-part11.txt','/three-part12.txt','/three-part13.txt','/three-part14.txt','/app-part1.txt','/app-part2.txt','/app-part3.txt','/app-part4.txt','/app-part5.txt','/app-part6.txt','/app-part7.txt','/app-part8.txt','/app-part9.txt','/app-part10.txt','/app-part11.txt','/app-part12.txt','/app-part13.txt','/app-part14.txt','/app-part15.txt','/app-part16.txt','/app-part17.txt','/app-part18.txt','/app-part19.txt','/app-part20.txt','/app-part21.txt','/app-part22.txt','/app-part23.txt','/app-part24.txt','/app-part25.txt','/app-part26.txt','/app-part27.txt','/app-part28.txt','/app-part29.txt','/app-part30.txt','/app-part31.txt','/app-part32.txt','/app-part33.txt','/app-part34.txt','/app-part35.txt','/app-part36.txt'].map(u=>fetch(u).then(r=>r.text()))).then(p=>{var st=document.createElement('style');st.textContent=p.slice(0,9).join('');document.head.appendChild(st);(0,eval)(p.slice(9).join(''));}).catch(e=>console.error(e));</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script></body>
+</html>
