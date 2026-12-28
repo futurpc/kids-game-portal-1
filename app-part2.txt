@@ -1,0 +1,1391 @@
+JoinFromLink();
+}
+async function submitCreateProfile(e){
+  e.preventDefault();
+  const err=$("profileCreateError");
+  let name=$("profileNameInput").value.trim().replace(/\s+/g," ");
+  if(!name&&!profilesStore.profiles.some(
+      p=>p.name.toLowerCase()==="simon"))name="Simon";
+  const pin=$("profilePinInput").value.trim();
+  if(!name){err.textContent="Type a name first! 🙂";return;}
+  if(name.length>20){err.textContent="That name is a bit long — 20 letters max.";return;}
+  if(pin&&!/^\d{4}$/.test(pin)){
+    err.textContent="PIN must be exactly 4 numbers (or leave it empty).";return;}
+  if(profilesStore.profiles.some(
+      p=>p.name.toLowerCase()===name.toLowerCase())){
+    err.textContent="There's already a player called "+name+" — tap their picture instead!";return;}
+  const first=!profilesStore.profiles.length;
+  /* cloud: if this name already exists in the cloud (another
+     device), import it instead of overwriting it */
+  if(cloudConfigured()){
+    err.textContent="☁️ Checking the cloud…";
+    try{
+      const row=await Promise.race([fetchCloudProfile(name),
+        new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),5000))]);
+      if(row&&row.data){
+        const salt=Math.random().toString(36).slice(2,10);
+        const imported={
+          id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+          name:String(row.data.name||name).slice(0,20),
+          avatar:typeof row.data.avatar==="string"&&row.data.avatar
+            ?row.data.avatar.slice(0,8):selectedAvatar,
+          /* PIN entered here becomes this device's local PIN */
+          pinHash:pin?hashPin(pin,salt):null,pinSalt:pin?salt:null,
+          /* first player here: keep the best of cloud + the
+             migrated local save — the migrated legacy progress
+             wins over an empty cloud profile created earlier
+             on a fresh device, and richer cloud progress wins
+             over a fresh device here; nothing is lost either
+             way. Later players import the cloud copy as-is
+             (canonicalized), never merged with a fresh starter
+             balance. Stats union-merge in both cases. */
+          progress:first?mergeProgressMax(row.data.progress,snapshotProgress())
+                        :mergeProgressMax(row.data.progress,null),
+          stats:mergeStatsMax(freshStats(),row.data.stats),
+          createdAt:row.data.createdAt||Date.now(),
+          updatedAt:Date.now()};
+        ensureStats(imported);
+        profilesStore.profiles.push(imported);
+        err.textContent="";
+        await activateProfile(imported);
+        return;
+      }
+    }catch(ex){/* offline / timeout: create locally, sync later */}
+    err.textContent="";
+  }
+  const salt=Math.random().toString(36).slice(2,10);
+  const p={
+    id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+    name,avatar:selectedAvatar,
+    pinHash:pin?hashPin(pin,salt):null,pinSalt:pin?salt:null,
+    /* FIRST profile inherits the pre-profile save exactly
+       (stars, unlocks, tickets — no loss); later players
+       start fresh with starter passes */
+    progress:first?snapshotProgress():freshProgress(),
+    stats:freshStats(),createdAt:Date.now(),updatedAt:Date.now()};
+  profilesStore.profiles.push(p);
+  await activateProfile(p);
+}
+/* ---- parent stats dashboard ---- */
+function fmtDuration(sec){
+  sec=Number.isFinite(sec)?Math.max(0,Math.round(sec)):0;
+  if(sec<60)return sec?sec+"s":"0m";
+  const m=Math.floor(sec/60);
+  if(m<60)return m+"m";
+  return Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m";
+}
+function fmtLastPlayed(ts){
+  if(!ts)return "—";
+  const d=new Date(ts);
+  if(dayKey(d)===dayKey())
+    return "Today "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  return d.toLocaleDateString([],{month:"short",day:"numeric"});
+}
+/* dashboard has two views: the active player's stats and
+   "👑 Admin · All players" (every synced player from the
+   cloud). Both sit behind the same PIN gate when the active
+   profile has a PIN set. */
+let statsView="player"; /* "player" | "admin" */
+function openDashboard(){
+  const p=activeProfile();
+  if(!p){showProfileSheet();return;}
+  const show=()=>{hideProfileSheet();renderStatsView();
+    $("statsSheet").classList.add("show");};
+  if(p.pinHash){
+    openPinForm(p,"Parent stats 🔒",
+      "Enter "+p.name+"'s PIN to see the stats dashboard.",show);
+    return;
+  }
+  show();
+}
+function hideStatsSheet(){$("statsSheet").classList.remove("show");}
+function renderStatsView(){
+  const admin=statsView==="admin";
+  $("statsTabPlayer").classList.toggle("sel",!admin);
+  $("statsTabAdmin").classList.toggle("sel",admin);
+  $("statsTabPlayer").setAttribute("aria-selected",String(!admin));
+  $("statsTabAdmin").setAttribute("aria-selected",String(admin));
+  /* Reset applies to the active player only — never in admin */
+  $("statsResetWrap").style.display=admin?"none":"";
+  if(admin)renderAdmin();
+  else renderDashboard();
+}
+function renderDashboard(){
+  const p=activeProfile();if(!p)return;
+  flushStats();
+  $("statsTitle").textContent="📊 "+p.avatar+" "+p.name+"'s stats";
+  $("cloudStatus").innerHTML=syncStatusText();
+  $("statsBody").innerHTML=statsHtmlFor(p);
+  statsResetArmed=false;
+  $("statsResetBtn").textContent="🗑 Reset stats";
+}
+/* cards + learning-vs-fun bar + per-game table for any
+   profile-shaped object ({stats,...}) — the active player
+   locally, or a sanitized cloud row in the admin view */
+function statsHtmlFor(p){
+  const s=ensureStats(p),dk=dayKey();
+  const todayGames=(s.days[dk]&&s.days[dk].games)||{};
+  let eduSec=0,funSec=0,eduToday=0,funToday=0,totalSec=0,todaySec=0,
+      totalOpens=0,totalDone=0;
+  for(const g of GAME_ORDER){
+    const b=s.games[g]||freshGameStats(),t=todayGames[g]||freshGameStats();
+    totalSec+=b.seconds;todaySec+=t.seconds;
+    totalOpens+=b.opens;totalDone+=b.completions;
+    if(isEdu(g)){eduSec+=b.seconds;eduToday+=t.seconds;}
+    else{funSec+=b.seconds;funToday+=t.seconds;}
+  }
+  const eduPct=(eduSec+funSec)>0
+    ?Math.round(eduSec/(eduSec+funSec)*100):50;
+  const cards=[
+    ["Today",fmtDuration(todaySec)],
+    ["Total play time",fmtDuration(totalSec)],
+    ["Levels finished",totalDone],
+    ["Game opens",totalOpens],
+    ["🎟️ Earned",s.ticketsEarned],
+    ["🎟️ Spent",s.ticketsSpent]];
+  let html='<div class="stats-cards">'+cards.map(c=>
+    '<div class="stat-card"><small>'+c[0]+"</small><b>"+c[1]+"</b></div>"
+  ).join("")+"</div>";
+  html+='<div><b>Learning vs fun</b> <span class="profile-note">(all time · '+
+    "today: 📚 "+fmtDuration(eduToday)+" · 🎮 "+fmtDuration(funToday)+")</span>"+
+    '<div class="balance-bar" role="img" aria-label="Learning '+
+    fmtDuration(eduSec)+", fun "+fmtDuration(funSec)+'">'+
+    '<div class="edu-part" style="width:'+eduPct+'%">📚 '+
+      fmtDuration(eduSec)+"</div>"+
+    '<div class="fun-part" style="width:'+(100-eduPct)+'%">🎮 '+
+      fmtDuration(funSec)+"</div></div></div>";
+  html+='<div class="stats-table"><div class="stats-row head">'+
+    "<span>Game</span><span>Time</span><span>Opens</span>"+
+    "<span>Finished</span><span>🎟️ +/−</span></div>";
+  for(const g of GAME_ORDER){
+    const b=s.games[g]||freshGameStats(),t=todayGames[g]||freshGameStats();
+    html+='<div class="stats-row"><span class="g-name">'+
+      escapeHtml(GAMES[g].title)+
+      ' <span class="'+(isEdu(g)?"edu-tag":"fun-tag")+'">'+
+      (isEdu(g)?"📚 learning":"🎮 fun")+"</span>"+
+      "<small>Last played: "+fmtLastPlayed(b.lastPlayed)+
+      " · ★ earned "+b.starsEarned+"</small></span>"+
+      '<span class="g-cell">'+fmtDuration(b.seconds)+
+      "<small>today "+fmtDuration(t.seconds)+"</small></span>"+
+      '<span class="g-cell">'+b.opens+
+      "<small>today "+t.opens+"</small></span>"+
+      '<span class="g-cell">'+b.completions+
+      "<small>today "+t.completions+"</small></span>"+
+      '<span class="g-cell">+'+b.ticketsEarned+" / −"+b.ticketsSpent+
+      "<small>today +"+t.ticketsEarned+" / −"+t.ticketsSpent+
+      "</small></span></div>";
+  }
+  html+="</div>";
+  if(s.cheatTickets>0)
+    html+='<p class="profile-note">🎮 Cheat tickets earned: +'+
+      s.cheatTickets+" (counted in 🎟️ Earned above).</p>";
+  return html;
+}
+/* ---- 👑 Admin: stats for ALL players ----
+   Reads every row of the Supabase `game_profiles` table
+   (the anon read policy allows it) and lists each synced
+   player: last seen, play time today/total, learning vs
+   fun, 🎟️ tickets and ⭐ stars. Tap a player for their
+   full per-game table; below the list, totals across all
+   players per game, most played first. Players who exist
+   only on this device (not synced yet — e.g. while the
+   anon insert/update policies are still missing) are
+   listed too, badged 📱, so nobody is invisible. Cloud
+   rows are untrusted: names are escaped, avatars are
+   whitelisted, and progress/stats pass through the same
+   merge-sanitizers as sync before anything renders. */
+const adminState={status:"idle",players:[],error:null,
+                  fetchedAt:0,selected:-1};
+/* the sync-test row is not a real player — never list or
+   count it in admin, whether it comes from the cloud or
+   from this device */
+function adminHiddenName(name){
+  return String(name||"").trim().toLowerCase()==="__test__";
+}
+function fmtAgo(ts){
+  if(!ts)return "never";
+  const diff=Date.now()-ts;
+  if(diff<90*1000)return "just now";
+  if(diff<60*60*1000)return Math.round(diff/60000)+"m ago";
+  if(dayKey(new Date(ts))===dayKey())
+    return "Today "+new Date(ts).toLocaleTimeString([],
+      {hour:"numeric",minute:"2-digit"});
+  if(diff<48*60*60*1000)return "Yesterday";
+  return new Date(ts).toLocaleDateString([],
+    {month:"short",day:"numeric",year:"numeric"});
+}
+function sanitizeAdminPlayer(name,data,updatedAt,source){
+  data=data&&typeof data==="object"?data:{};
+  const avatar=PROFILE_AVATARS.includes(data.avatar)
+    ?data.avatar:"👤";
+  const p={name:String(name||"Player").trim().slice(0,40)||"Player",
+    avatar,source,
+    progress:mergeProgressMax(data.progress,null),
+    stats:mergeStatsMax(data.stats,null),
+    updatedAt:Math.max(
+      Number.isFinite(data.updatedAt)?data.updatedAt:0,
+      Number.isFinite(updatedAt)?updatedAt:0)};
+  ensureStats(p);
+  p.lastPlayed=0;
+  for(const g of GAME_ORDER){
+    const b=p.stats.games[g];
+    if(b&&b.lastPlayed>p.lastPlayed)p.lastPlayed=b.lastPlayed;
+  }
+  p.seenAt=Math.max(p.updatedAt,p.lastPlayed);
+  return p;
+}
+function adminSummary(p){
+  const s=ensureStats(p),dk=dayKey();
+  const todayGames=(s.days[dk]&&s.days[dk].games)||{};
+  const out={todaySec:0,totalSec:0,eduSec:0,funSec:0,
+    opens:0,done:0,stars:profileTotals(p).stars,
+    passes:profileTotals(p).passes,
+    ticketsEarned:s.ticketsEarned,ticketsSpent:s.ticketsSpent};
+  for(const g of GAME_ORDER){
+    const b=s.games[g]||freshGameStats(),
+          t=todayGames[g]||freshGameStats();
+    out.totalSec+=b.seconds;out.todaySec+=t.seconds;
+    out.opens+=b.opens;out.done+=b.completions;
+    if(isEdu(g))out.eduSec+=b.seconds;else out.funSec+=b.seconds;
+  }
+  return out;
+}
+async function fetchAllCloudProfiles(){
+  const ctrl=typeof AbortController!=="undefined"
+    ?new AbortController():null;
+  const timer=ctrl?setTimeout(()=>ctrl.abort(),12000):0;
+  try{
+    const res=await fetch(SUPABASE_URL.replace(/\/+$/,"")+
+      "/rest/v1/game_profiles?select=name,data,updated_at"+
+      "&order=updated_at.desc&limit=500",
+      {headers:cloudHeaders(),cache:"no-store",
+       signal:ctrl?ctrl.signal:undefined});
+    if(!res.ok){
+      const err=await cloudError(res);
+      err.status=res.status;throw err;
+    }
+    const rows=await res.json();
+    return Array.isArray(rows)?rows:[];
+  }finally{if(timer)clearTimeout(timer);}
+}
+/* fold this device's copy of each player into the admin list
+   merge-safe (max wins), and surface local-only players
+   badged 📱 — they have not synced yet, e.g. while the anon
+   insert/update policies are still missing in Supabase */
+function mergeLocalIntoAdminPlayers(players){
+  for(let i=players.length-1;i>=0;i--)
+    if(adminHiddenName(players[i].name))players.splice(i,1);
+  for(const lp of profilesStore.profiles){
+    if(adminHiddenName(lp.name))continue;
+    const match=players.find(cp=>
+      cp.name.toLowerCase()===lp.name.toLowerCase());
+    if(match){
+      match.progress=mergeProgressMax(match.progress,lp.progress);
+      match.stats=mergeStatsMax(match.stats,lp.stats);
+      match.updatedAt=Math.max(match.updatedAt,lp.updatedAt||0);
+      if(PROFILE_AVATARS.includes(lp.avatar))
+        match.avatar=lp.avatar;
+      ensureStats(match);
+      match.lastPlayed=0;
+      for(const g of GAME_ORDER){
+        const b=match.stats.games[g];
+        if(b&&b.lastPlayed>match.lastPlayed)
+          match.lastPlayed=b.lastPlayed;
+      }
+      match.seenAt=Math.max(match.updatedAt,match.lastPlayed);
+    }else{
+      players.push(sanitizeAdminPlayer(lp.name,
+        {avatar:lp.avatar,progress:lp.progress,stats:lp.stats,
+         updatedAt:lp.updatedAt},lp.updatedAt,"local"));
+    }
+  }
+  players.sort((a,b)=>b.seenAt-a.seenAt);
+  return players;
+}
+async function refreshAdmin(){
+  if(adminState.status==="loading")return;
+  flushStats(); /* fold this device's latest minutes in first */
+  if(!cloudConfigured()){
+    adminState.status="local";adminState.error=null;
+    adminState.players=profilesStore.profiles
+      .filter(lp=>!adminHiddenName(lp.name))
+      .map(lp=>sanitizeAdminPlayer(lp.name,
+        {avatar:lp.avatar,progress:lp.progress,stats:lp.stats,
+         updatedAt:lp.updatedAt},lp.updatedAt,"local"));
+    adminState.fetchedAt=Date.now();
+    if(statsView==="admin")renderAdmin();
+    return;
+  }
+  adminState.status="loading";adminState.error=null;
+  if(statsView==="admin")renderAdmin();
+  try{
+    const rows=await fetchAllCloudProfiles();
+    const players=rows
+      .filter(r=>r&&typeof r.name==="string"&&r.name.trim()&&
+        !adminHiddenName(r.name))
+      .map(r=>sanitizeAdminPlayer(r.name,r.data,
+        Date.parse(r.updated_at)||0,"cloud"));
+    mergeLocalIntoAdminPlayers(players);
+    adminState.players=players;
+    adminState.status="ready";
+  }catch(e){
+    adminState.status="error";
+    adminState.error=e;
+    /* keep the last known cloud players, but still fold this
+       device's freshest numbers in so admin stays useful
+       offline (and local-only players always show) */
+    mergeLocalIntoAdminPlayers(adminState.players);
+  }
+  adminState.fetchedAt=Date.now();
+  if(adminState.selected>=adminState.players.length)
+    adminState.selected=-1;
+  if(statsView==="admin"&&
+     $("statsSheet").classList.contains("show"))renderAdmin();
+}
+function adminErrorHtml(){
+  const e=adminState.error;
+  if(adminState.status==="local")
+    return '<div class="admin-state">☁️ <b>Cloud not connected</b> — '+
+      "showing only the players saved on this device.</div>";
+  if(adminState.status!=="error"||!e)return "";
+  if(e.setupMissing)
+    return '<div class="admin-state">☁️ <b>Cloud table not set up yet</b> — '+
+      "the <b>game_profiles</b> table (or its policies) is missing in "+
+      "Supabase, so no player has synced. Showing this device's "+
+      "players below.</div>";
+  if(e.status===401||e.status===403)
+    return '<div class="admin-state">🔒 <b>Cloud read was blocked</b> '+
+      "(HTTP "+e.status+") — check the <b>anon read</b> policy on "+
+      "<b>game_profiles</b> in Supabase. Showing this device's "+
+      "players below.</div>";
+  if(navigator.onLine===false||e.name==="AbortError"||
+     e instanceof TypeError)
+    return '<div class="admin-state">📴 <b>Couldn\'t reach the cloud</b> — '+
+      "you may be offline. Showing the last known players; tap "+
+      "⟳ Refresh when you're back online.</div>";
+  return '<div class="admin-state">⚠️ <b>Couldn\'t load cloud players</b>'+
+    (e.status?" (HTTP "+e.status+")":"")+
+    " — showing the last known players. Tap ⟳ Refresh to retry.</div>";
+}
+function renderAdmin(){
+  $("statsTitle").textContent="👑 Admin · All players";
+  $("cloudStatus").innerHTML=syncStatusText();
+  const stale=!adminState.fetchedAt||
+    Date.now()-adminState.fetchedAt>60000;
+  if(stale&&adminState.status!=="loading"){
+    refreshAdmin(); /* renders loading, then results */
+    return;
+  }
+  const players=adminState.players;
+  const loading=adminState.status==="loading";
+  let html='<div class="admin-bar"><span class="profile-note">'+
+    (adminState.fetchedAt
+      ?"Updated "+new Date(adminState.fetchedAt)
+          .toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})
+      :"Not loaded yet")+
+    '</span><button type="button" class="btn" id="adminRefreshBtn"'+
+    (loading?" disabled":"")+">"+(loading?"⏳ Loading…":"⟳ Refresh")+
+    "</button></div>";
+  html+=adminErrorHtml();
+  if(loading&&!players.length){
+    html+='<div class="admin-state">⏳ Loading all players '+
+      "from the cloud…</div>";
+    $("statsBody").innerHTML=html;
+    wireAdminButtons();
+    return;
+  }
+  const sel=adminState.selected>=0
+    ?players[adminState.selected]:null;
+  if(sel){
+    const sum=adminSummary(sel);
+    html+='<div class="admin-bar"><button type="button" class="btn" '+
+      'id="adminBackBtn">← All players</button>'+
+      '<span class="profile-note">Last seen '+fmtAgo(sel.seenAt)+
+      (sel.source==="local"
+        ?" · 📱 this device only, not synced yet":" · ☁️ synced")+
+      "</span></div>";
+    html+='<div class="stats-cards">'+
+      [["Player",escapeHtml(sel.avatar+" "+sel.name)],
+       ["⭐ Stars",sum.stars],
+       ["🎟️ Tickets",sum.passes],
+       ["🏁 Finished",sum.done]].map(c=>
+        '<div class="stat-card"><small>'+c[0]+"</small><b>"+
+        c[1]+"</b></div>").join("")+"</div>";
+    html+=statsHtmlFor(sel);
+    $("statsBody").innerHTML=html;
+    wireAdminButtons();
+    return;
+  }
+  if(!players.length){
+    html+='<div class="admin-state">👀 <b>No players yet.</b> '+
+      "Once someone creates a player and their progress syncs to "+
+      "the cloud, they'll appear here.</div>";
+  }else{
+    const sums=players.map(adminSummary);
+    const tot=k=>sums.reduce((a,s)=>a+s[k],0);
+    html+='<div class="stats-cards">'+
+      [["Players",players.length],
+       ["Today (all)",fmtDuration(tot("todaySec"))],
+       ["Total play time",fmtDuration(tot("totalSec"))],
+       ["Levels finished",tot("done")],
+       ["🎟️ Earned",tot("ticketsEarned")],
+       ["🎟️ Spent",tot("ticketsSpent")]].map(c=>
+        '<div class="stat-card"><small>'+c[0]+"</small><b>"+
+        c[1]+"</b></div>").join("")+"</div>";
+    html+='<h4 class="admin-h">Players</h4>'+
+      '<div class="admin-players">'+players.map((p,i)=>{
+        const s=sums[i];
+        const eduPct=(s.eduSec+s.funSec)>0
+          ?Math.round(s.eduSec/(s.eduSec+s.funSec)*100):50;
+        return '<button type="button" class="admin-player" '+
+          'data-admin-player="'+i+'" aria-label="Stats for '+
+          escapeHtml(p.name)+'">'+
+          '<span class="ap-avatar">'+escapeHtml(p.avatar)+"</span>"+
+          '<span class="ap-main"><span class="ap-name">'+
+            escapeHtml(p.name)+" "+
+            (p.source==="local"
+              ?'<span class="ap-badge local">📱 not synced yet</span>'
+              :'<span class="ap-badge">☁️ synced</span>')+
+          '</span><span class="ap-sub">🕐 Last seen '+
+            fmtAgo(p.seenAt)+" · Today "+fmtDuration(s.todaySec)+
+            " · Total "+fmtDuration(s.totalSec)+"<br>"+
+            "📚 "+fmtDuration(s.eduSec)+" · 🎮 "+
+            fmtDuration(s.funSec)+" · ⭐ "+s.stars+
+            " · 🎟️ "+s.passes+" (+"+s.ticketsEarned+"/−"+
+            s.ticketsSpent+") · 🏁 "+s.done+" finished</span>"+
+          ((s.eduSec+s.funSec)>0
+            ?'<span class="admin-mini-bar" role="img" '+
+              'aria-label="Learning '+fmtDuration(s.eduSec)+
+              ", fun "+fmtDuration(s.funSec)+'">'+
+              '<span class="edu-part" style="width:'+eduPct+
+              '%"></span><span class="fun-part" style="width:'+
+              (100-eduPct)+'%"></span></span>'
+            :"")+
+          '</span><span class="ap-chev">›</span></button>';
+      }).join("")+"</div>";
+    /* totals across every player, per game, most played first */
+    const gameTotals=GAME_ORDER.map(g=>{
+      const t={g,seconds:0,opens:0,completions:0,
+               ticketsEarned:0,ticketsSpent:0,players:0};
+      for(const p of players){
+        const b=p.stats.games[g];
+        if(!b)continue;
+        t.seconds+=b.seconds;t.opens+=b.opens;
+        t.completions+=b.completions;
+        t.ticketsEarned+=b.ticketsEarned;
+        t.ticketsSpent+=b.ticketsSpent;
+        if(b.opens>0||b.seconds>0)t.players++;
+      }
+      return t;
+    }).filter(t=>t.opens>0||t.seconds>0)
+      .sort((a,b)=>b.seconds-a.seconds||b.opens-a.opens);
+    html+='<h4 class="admin-h">All players by game</h4>';
+    if(!gameTotals.length){
+      html+='<p class="profile-note">No games played yet.</p>';
+    }else{
+      html+='<div class="stats-table"><div class="stats-row head">'+
+        "<span>Game</span><span>Time</span><span>Opens</span>"+
+        "<span>Finished</span><span>🎟️ +/−</span></div>"+
+        gameTotals.map(t=>
+          '<div class="stats-row"><span class="g-name">'+
+          escapeHtml(GAMES[t.g].title)+
+          ' <span class="'+(isEdu(t.g)?"edu-tag":"fun-tag")+'">'+
+          (isEdu(t.g)?"📚 learning":"🎮 fun")+"</span>"+
+          "<small>"+t.players+(t.players===1?" player":" players")+
+          "</small></span>"+
+          '<span class="g-cell">'+fmtDuration(t.seconds)+"</span>"+
+          '<span class="g-cell">'+t.opens+"</span>"+
+          '<span class="g-cell">'+t.completions+"</span>"+
+          '<span class="g-cell">+'+t.ticketsEarned+" / −"+
+          t.ticketsSpent+"</span></div>").join("")+"</div>";
+    }
+  }
+  if(cloudConfigured())
+    html+='<p class="profile-note" style="margin-top:16px">☁️ Only '+
+      "players whose progress has <b>synced to the cloud</b> appear "+
+      "as ☁️ synced. A player marked 📱 exists only on this device — "+
+      "uploads need the <b>anon insert</b> and <b>anon update</b> "+
+      "policies on <b>game_profiles</b> in Supabase; once those run, "+
+      "open the portal on their device while online and they'll "+
+      "sync and show up here for everyone.</p>";
+  $("statsBody").innerHTML=html;
+  wireAdminButtons();
+}
+function wireAdminButtons(){
+  const rb=$("adminRefreshBtn");
+  if(rb)rb.addEventListener("click",()=>{
+    sfx.pop();adminState.fetchedAt=0;refreshAdmin();});
+  const bb=$("adminBackBtn");
+  if(bb)bb.addEventListener("click",()=>{
+    sfx.pop();adminState.selected=-1;renderAdmin();});
+  document.querySelectorAll("[data-admin-player]").forEach(el=>
+    el.addEventListener("click",()=>{
+      sfx.pop();
+      adminState.selected=Number(el.dataset.adminPlayer);
+      renderAdmin();
+      const card=$("statsSheet").querySelector(".sheet-card");
+      if(card)card.scrollTop=0;
+    }));
+}
+function initProfiles(){
+  if(SHOT)return;
+  $("profileBtn").addEventListener("click",()=>{sfx.pop();showProfileSheet();});
+  $("statsBtn").addEventListener("click",()=>{sfx.pop();openDashboard();});
+  $("profileNewBtn").addEventListener("click",()=>{sfx.pop();openCreateForm();});
+  $("profileCloseBtn").addEventListener("click",()=>{sfx.pop();hideProfileSheet();});
+  $("profileCreateBack").addEventListener("click",()=>{
+    sfx.pop();renderProfileGrid();showProfileSection("main");});
+  $("profileCreate").addEventListener("submit",submitCreateProfile);
+  $("pinForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const pin=$("pinInput").value.trim();
+    if(pinTarget&&pinTarget.pinHash&&
+       hashPin(pin,pinTarget.pinSalt||"")===pinTarget.pinHash){
+      const cb=pinSuccess;pinTarget=null;pinSuccess=null;
+      sfx.pop();if(cb)cb();
+    }else{
+      sfx.bump();
+      $("pinError").textContent="Hmm, that's not the PIN. Try again! 🙂";
+      $("pinInput").value="";
+    }
+  });
+  $("pinBack").addEventListener("click",()=>{
+    sfx.pop();pinTarget=null;pinSuccess=null;
+    renderProfileGrid();showProfileSection("main");});
+  $("profileSheet").addEventListener("click",e=>{
+    if(e.target.id==="profileSheet"&&activeProfile())hideProfileSheet();});
+  $("statsTabPlayer").addEventListener("click",()=>{
+    sfx.pop();statsView="player";renderStatsView();});
+  $("statsTabAdmin").addEventListener("click",()=>{
+    sfx.pop();statsView="admin";adminState.selected=-1;
+    renderStatsView();});
+  $("statsCloseBtn").addEventListener("click",()=>{sfx.pop();hideStatsSheet();});
+  $("statsSwitchBtn").addEventListener("click",()=>{
+    sfx.pop();hideStatsSheet();showProfileSheet();});
+  $("statsSheet").addEventListener("click",e=>{
+    if(e.target.id==="statsSheet")hideStatsSheet();});
+  $("statsResetBtn").addEventListener("click",()=>{
+    const p=activeProfile();if(!p)return;
+    if(!statsResetArmed){
+      statsResetArmed=true;
+      $("statsResetBtn").textContent="⚠️ Tap again to reset "+p.name+"'s stats";
+      return;
+    }
+    p.stats=freshStats();
+    p.stats.resetAt=Date.now(); /* deliberate reset beats merge-max */
+    saveProgress();
+    renderDashboard();
+  });
+  window.addEventListener("online",()=>{
+    if(syncState==="offline")syncState="pending";
+    flushCloudQueue();updateSyncBadge();});
+  refreshProfileButton();
+  if(cloudConfigured()){
+    /* queued pushes first (each merge-first), then pull the
+       active profile — sequential so merges don't race */
+    flushCloudQueue().then(()=>{
+      const p=activeProfile();
+      if(p)pullProfileCloud(p);
+    });
+  }
+  /* first open (or no player chosen yet): who is playing? */
+  if(!activeProfile())showProfileSheet();
+}
+/* "open" = playable now (1 🎟️) · "key" = previous level passed,
+   ready to unblock+play (2 🎟️) · "prev" = previous level not
+   passed yet */
+function levelState(g,l){
+  if(l>unlocked[g])return "prev";
+  if(l<=1||isEdu(g))return "open";
+  if(l<=grandfathered[g]||keyUnlocked[g].includes(l))return "open";
+  return "key";
+}
+const canPlay=(g,l)=>levelState(g,l)==="open";
+function refreshBalancePills(){
+  $("homePasses").textContent="🎟️ ×"+passBalance;
+  $("levelPasses").textContent="🎟️ ×"+passBalance;
+}
+/* Secret cheat: five quick taps in a row on the 🎮 controller in
+   the "Pick a game" title grant +3 tickets. Repeatable, saved
+   exactly like earned passes. */
+let cheatToastTimer=0;
+function grantTicketCheat(){
+  if(SHOT)return;
+  passBalance+=3;
+  recordTicketsEarned(null,3);
+  saveProgress();
+  refreshBalancePills();
+  document.querySelectorAll(".passes-pill").forEach(p=>{
+    p.classList.remove("cheat-pop");void p.offsetWidth;
+    p.classList.add("cheat-pop");});
+  if(view==="levels"&&typeof goLevels==="function")goLevels(active);
+  const toast=$("cheatToast");
+  /* in fullscreen only the game view subtree renders: park the
+     toast inside it there, back on <body> everywhere else */
+  (view==="game"?$("gameView"):document.body).appendChild(toast);
+  toast.innerHTML="🎉 Cheat code! +3 🎟️ tickets!"+
+    "<small>You have 🎟️ ×"+passBalance+"</small>";
+  toast.classList.remove("show");void toast.offsetWidth;
+  toast.classList.add("show");
+  clearTimeout(cheatToastTimer);
+  cheatToastTimer=setTimeout(()=>toast.classList.remove("show"),2450);
+  if(soundOn){sfx.unlock();setTimeout(()=>sfx.coin(),180);}
+  if(navigator.vibrate)try{navigator.vibrate([35,40,35]);}catch(e){}
+}
+/* unblock a ready level forever AND pay for this play: exactly
+   UNLOCK_PLAY_COST passes, deducted once; false (and no
+   deduction) when the level isn't ready or passes are short */
+function spendUnlockAndPlay(g,l){
+  if(levelState(g,l)!=="key"||passBalance<UNLOCK_PLAY_COST)return false;
+  passBalance-=UNLOCK_PLAY_COST;
+  recordTicketsSpent(g,UNLOCK_PLAY_COST);
+  keyUnlocked[g].push(l);
+  keyUnlocked[g].sort((a,b)=>a-b);
+  saveProgress();
+  refreshBalancePills();
+  return true;
+}
+/* finishing any educational level earns the same reward */
+function earnEduReward(){
+  passBalance+=EDU_REWARD.passes;
+  recordTicketsEarned(active,EDU_REWARD.passes);
+}
+/* one fun play = 1 pass; false (and no deduction) when out */
+function spendPassForPlay(game){
+  if(passBalance<PLAY_COST)return false;
+  passBalance-=PLAY_COST;
+  recordTicketsSpent(game||active,PLAY_COST);
+  saveProgress();
+  refreshBalancePills();
+  return true;
+}
+function gameStars(g){return Object.values(stars[g]).reduce((a,b)=>a+b,0);}
+function totalStars(){return Object.keys(GAMES).reduce((a,g)=>a+gameStars(g),0);}
+function starRow(n){let s="";for(let i=1;i<=3;i++)s+=i<=n?"★":'<span class="off">★</span>';return s;}
+
+/* ---------------- view / state ---------------- */
+let view="home";            // home | levels | game
+let active="platform",level=1;
+let mode="idle";            // intro | playing | paused | over
+let elapsed=0,lastTs=0;
+const keys={left:false,right:false,jump:false,down:false,board:false,spin:false,brake:false};
+/* Held-input tracking: `keys` is derived from the set of live
+   input sources (one per physical key / finger / mouse button),
+   never toggled directly. A release that never arrives — finger
+   lifted while the fullscreen toast, a gesture or the OS ate the
+   pointerup, keyup lost to a window blur — used to poison the
+   old per-button finger set, so one tap left Pip running forward
+   unattended and no later tap could stop him. Now every source
+   is removed by id from several independent paths (button,
+   window, touch/mouse fallbacks, blur, visibility, fullscreen),
+   a fresh press from the same pointer first drops any stale
+   hold from it, and releasing one source never cancels another
+   finger or key holding the same direction. */
+const inputSources=new Map(); /* sourceId -> {action,pointerId,pointerType,btn} */
+function syncKeys(){
+  for(const k in keys)keys[k]=false;
+  const heldBtns=new Set();
+  for(const src of inputSources.values()){
+    keys[src.action]=true;
+    if(src.btn)heldBtns.add(src.btn);
+  }
+  document.querySelectorAll("[data-hold].held").forEach(b=>{
+    if(!heldBtns.has(b))b.classList.remove("held");});
+  heldBtns.forEach(b=>b.classList.add("held"));
+}
+function pressInput(sourceId,action,meta){
+  meta=meta||{};
+  const wasJump=keys.jump;
+  /* a new press from this pointer means any older hold from it
+     ended without us hearing about it — drop the stale one */
+  if(meta.pointerId!=null)releasePointerInput(meta.pointerId);
+  inputSources.set(sourceId,{action:action,
+    pointerId:meta.pointerId!=null?meta.pointerId:null,
+    pointerType:meta.pointerType||null,btn:meta.btn||null});
+  syncKeys();
+  if(action==="jump"&&!wasJump){
+    if(typeof P!=="undefined")P.jumpBuf=.12;
+    if(typeof T!=="undefined")T.jumpBuf=.12;
+    if(typeof CB!=="undefined")CB.jumpBuf=.12;
+    if(typeof PR!=="undefined")PR.jumpBuf=.16;
+  }
+}
+function releaseInput(sourceId){
+  if(inputSources.delete(sourceId))syncKeys();
+}
+function releasePointerInput(pointerId){
+  let changed=false;
+  for(const [id,src] of inputSources)
+    if(src.pointerId===pointerId){inputSources.delete(id);changed=true;}
+  if(changed)syncKeys();
+}
+function releasePointerType(type){
+  let changed=false;
+  for(const [id,src] of inputSources)
+    if(src.pointerType===type){inputSources.delete(id);changed=true;}
+  if(changed)syncKeys();
+}
+function releaseButtonInputs(btn){
+  let changed=false;
+  for(const [id,src] of inputSources)
+    if(src.btn===btn){inputSources.delete(id);changed=true;}
+  if(changed)syncKeys();
+}
+function clearAllInputs(){
+  inputSources.clear();syncKeys();
+  if(typeof CB!=="undefined"&&CB){CB.mineHeld=false;CB.buildHeld=false;}
+  if(typeof PR!=="undefined"&&PR){
+    PR.dragSteer=0;PR.dragTuck=false;PR.dragBrake=false;}
+}
+function showView(v){
+  view=v;
+  $("homeView").classList.toggle("on",v==="home");
+  $("levelView").classList.toggle("on",v==="levels");
+  $("gameView").classList.toggle("on",v==="game");
+  const up=$("updatePop");
+  if(up)up.classList.toggle("compact",v==="game");
+  clearAllInputs();
+}
+function setHUD(score,a,b){
+  $("hudScore").textContent=score;$("hudLevel").textContent=level;
+  $("hudA").textContent=a;$("hudB").textContent=b;
+}
+/* Super Pip visible world: sized from the real viewport aspect so the
+   scene fills every edge without stretching sprites. Landscape keeps
+   the 540-unit-tall view (wider screens simply see more of the level);
+   portrait keeps at least 560 units wide so jumps stay readable and
+   the extra height becomes sky above the ground. */
+let viewW=960,viewH=540,viewScale=1,viewOffY=0,lastHudSec=-1;
+function resizeCanvas(){
+  if((active==="platform"||active==="turbo"||active==="cube"||active==="powder"||active==="maze"||isEdu(active))&&view==="game"){
+    const w=cv.clientWidth||window.innerWidth,h=cv.clientHeight||window.innerHeight;
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+    const aspect=w/h;
+    viewW=clamp(540*aspect,560,1320);
+    viewH=viewW/aspect;
+    viewScale=cv.width/viewW;
+    /* grass line at 75% height on the surface; underground the
+       camera has panned down, so keep its current depth */
+    const camY=isEdu(active)?0
+      :active==="turbo"?(typeof T!=="undefined"?T.camY:null)
+      :active==="cube"?(typeof CB!=="undefined"?CB.camY:null)
+      :active==="powder"||active==="maze"?0
+      :(typeof P!=="undefined"?P.camY:null);
+    viewOffY=camY!=null?-camY:viewH*.75-470;
+  }else{
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=Math.round(960*dpr);cv.height=Math.round(540*dpr);
+    viewW=960;viewH=540;viewScale=dpr;viewOffY=0;
+  }
+  if(active==="powder"&&view==="game"&&typeof powderResize==="function")powderResize();
+}
+function updateTurboHud(){
+  if(active!=="turbo")return;
+  const sec=Math.floor(elapsed);
+  if(sec!==lastHudSec){lastHudSec=sec;$("hudTime").textContent=fmtTime(elapsed);}
+  const pct=T.goalX?clamp(T.x/T.goalX,0,1)*100:0;
+  $("hudProgressFill").style.width=pct.toFixed(1)+"%";
+  $("hudProgress").setAttribute("aria-valuenow",String(Math.round(pct)));
+}
+function updatePlatformHud(){
+  refreshFxHud();
+  if(active==="turbo"){updateTurboHud();return;}
+  if(active==="cube"){updateCubeHud();return;}
+  if(active==="powder"){updatePowderHud();return;}
+  if(active==="maze"){updateMazeHud();return;}
+  if(active!=="platform")return;
+  const sec=Math.floor(elapsed);
+  if(sec!==lastHudSec){lastHudSec=sec;$("hudTime").textContent=fmtTime(elapsed);}
+  let pct=P.flagX?clamp(P.x/P.flagX,0,1)*100:0;
+  if(level>5&&level<=10&&P.flagX) /* surface stroll, then the long way under */
+    pct=(P.y>800?15+85*clamp(P.x/P.flagX,0,1):15*clamp(P.x/860,0,1));
+  $("hudProgressFill").style.width=pct.toFixed(1)+"%";
+  $("hudProgress").setAttribute("aria-valuenow",String(Math.round(pct)));
+  refreshEnterBtn();
+}
+let ovAction=null,ovAction2=null;
+function showOverlay(title,text,btnLabel,action,btn2Label,action2,starCount){
+  clearAllInputs(); /* intro / pause / win / fail: no hold carries past it */
+  $("ovTitle").textContent=title;
+  $("ovText").innerHTML=text;
+  $("ovStars").innerHTML=starCount?starRow(starCount):"";
+  $("ovKey").className="ov-key";$("ovKey").innerHTML="";
+  $("ovBtn").textContent=btnLabel;$("ovBtn").disabled=false;ovAction=action;
+  const b2=$("ovBtn2");
+  if(btn2Label){b2.style.display="";b2.textContent=btn2Label;ovAction2=action2;}
+  else{b2.style.display="none";ovAction2=null;}
+  $("powderChoice").classList.remove("show");
+  const ov=$("overlay"),isPowder=active==="powder";
+  ov.classList.toggle("powder-menu",isPowder);
+  ov.classList.toggle("powder-poster",isPowder&&mode==="intro");
+  ov.classList.add("show");
+}
+function hideOverlay(){$("overlay").classList.remove("show");}
+$("ovBtn").addEventListener("click",()=>{sfx.pop();if(ovAction)ovAction();});
+$("ovBtn2").addEventListener("click",()=>{sfx.pop();if(ovAction2)ovAction2();});
+
+/* ---------------- home + level select ---------------- */
+function refreshHome(){
+  refreshBalancePills();
+  const t=totalStars();
+  const max=Object.keys(GAMES).reduce((a,g)=>a+gameLevels(g)*3,0);
+  $("homeStars").textContent=t?"★ "+t+" / "+max:"";
+  document.querySelectorAll("[data-got]").forEach(el=>{
+    const n=gameStars(el.dataset.got);
+    el.textContent=n?"★"+n:"";
+  });
+}
+function goHome(){flushStats();if(typeof mazeNetStop==="function")mazeNetStop(true);
+  if(typeof mazeAutoReset==="function")mazeAutoReset();
+  exitFullscreen();mode="idle";refreshHome();showView("home");
+  if(typeof stopMathSpeech==="function")stopMathSpeech();
+  $("gameView").classList.remove("immersive","turbo","cube","powder","math","edu","maze");$("powderCv").classList.remove("show");$("padPowder").classList.remove("show");$("padMaze").classList.remove("show");resizeCanvas();
+  if(typeof maybeShowUpdate==="function")maybeShowUpdate(true);}
+/* ---------------- key dialog ---------------- */
+let keySheetYes=null,keySheetNo=null,justUnlocked=null;
+function showKeySheet(emoji,title,text,yesLabel,yesAction,noLabel,noAction,celebrate,eduChoices){
+  /* during gameplay the game view is the fullscreen element, and
+     only its subtree renders — park the dialog inside it there,
+     and back on <body> for the level-select screens */
+  const sheet=$("keySheet");
+  (view==="game"?$("gameView"):document.body).appendChild(sheet);
+  const em=$("keySheetEmoji");
+  em.textContent=emoji;
+  em.classList.remove("pop");void em.offsetWidth;
+  if(celebrate)em.classList.add("pop");
+  $("keySheetTitle").textContent=title;
+  $("keySheetText").innerHTML=text;
+  const yes=$("keySheetYes"),no=$("keySheetNo");
+  yes.textContent=yesLabel;keySheetYes=yesAction;
+  if(noLabel){no.style.display="";no.textContent=noLabel;keySheetNo=noAction;}
+  else{no.style.display="none";keySheetNo=null;}
+  /* earning prompts offer every learning game, not only math */
+  const eduBox=$("keySheetEdu");eduBox.innerHTML="";
+  eduBox.classList.toggle("show",!!eduChoices);
+  if(eduChoices)for(const g of EDU_ORDER){
+    const b=document.createElement("button");
+    b.type="button";b.className="edu-choice";
+    b.textContent={math:"🕸️ Web Hero Math",letters:"🔤 ABC Letters",
+      logic:"🧪 Logic Lab",coder:"🤖 Little Coder",
+      water:"💧 Water Works"}[g];
+    b.setAttribute("aria-label","Play "+GAMES[g].title+" to earn play passes");
+    b.addEventListener("click",()=>{sfx.pop();hideKeySheet();goLevels(g);});
+    eduBox.appendChild(b);
+  }
+  $("keySheet").classList.add("show");
+  yes.focus();
+}
+function hideKeySheet(){$("keySheet").classList.remove("show");}
+$("keySheetYes").addEventListener("click",()=>{if(keySheetYes)keySheetYes();});
+$("keySheetNo").addEventListener("click",()=>{sfx.pop();if(keySheetNo)keySheetNo();else hideKeySheet();});
+$("keySheet").addEventListener("click",e=>{
+  if(e.target.id==="keySheet"){hideKeySheet();if(view==="game")goLevels(active);}
+});
+/* Tapping a glowing unlock tile (or "Next level" into one):
+   one friendly prompt — 2 passes unblocks the level forever
+   and starts it. Exactly 1 pass explains the 2-pass cost (an
+   open level still costs 1); 0 passes sends Simon to a
+   learning game (his choice of the five). */
+function promptUnlock(game,l,fromNext){
+  const name=GAMES[game].names[l-1],title=GAMES[game].title;
+  const later=()=>{hideKeySheet();if(fromNext||view==="game")goLevels(game);};
+  if(passBalance>=UNLOCK_PLAY_COST){
+    showKeySheet("🎟️","Use 2 passes to unlock and play?",
+      "<b>Level "+l+" · "+name+"</b> in "+title+" is ready!<br>"+
+      "<b>2 🎟️</b> unlocks it forever and starts the level. "+
+      "You have <b>🎟️ ×"+passBalance+"</b>.",
+      "Yes! Unlock & play 🎟️🎟️",()=>{
+        if(!spendUnlockAndPlay(game,l)){promptUnlock(game,l,fromNext);return;}
+        justUnlocked={game,level:l};
+        sfx.unlock();
+        hideKeySheet();
+        startLevel(game,l,{prepaid:true}); /* the 2 passes covered this play */
+      },
+      "Not yet",later);
+  }else if(passBalance===1){
+    sfx.bump();
+    showKeySheet("🎟️","You need 2 passes! 🎟️",
+      "A <b>new level</b> costs <b>2 🎟️</b> — 1 to unlock it forever "+
+      "and 1 to play. You have <b>🎟️ ×1</b>.<br>"+
+      "Play an open level for <b>1 🎟️</b>, or finish a learning level "+
+      "to earn <b>+3 🎟️</b> and unlock <b>Level "+l+" · "+name+"</b>. Pick one:",
+      "Later",later,null,null,false,true);
+  }else{
+    sfx.bump();
+    showKeySheet("🎟️","No play passes! 🎟️",
+      "Play a <b>learning game</b> to earn passes! 🎟️<br>"+
+      "Finish any level and you get <b>+3 🎟️</b> — then come back "+
+      "and unlock <b>Level "+l+" · "+name+"</b> for 2. Pick one:",
+      "Later",later,null,null,false,true);
+  }
+}
+/* Starting a fun level with no passes left: friendly redirect to
+   a learning game (Simon's choice), always free, earns 3 passes. */
+function promptNoPasses(game,l){
+  sfx.bump();
+  const name=GAMES[game].names[l-1];
+  const later=()=>{hideKeySheet();if(view==="game")goLevels(game);};
+  showKeySheet("🎟️","No play passes! 🎟️",
+    "Play a <b>learning game</b> to earn more 🎟️<br>"+
+    "Finish any level and you get <b>+3 🎟️ play passes</b> — "+
+    "then come back and play <b>Level "+l+" · "+name+"</b>! Pick one:",
+    "Later",later,null,null,false,true);
+}
+/* Tapping a 🔒 tile explains the previous-level dependency. */
+function promptPrevLocked(game,l){
+  sfx.bump();
+  const name=GAMES[game].names[l-1];
+  const text=isEdu(game)
+    ?"Finish <b>Level "+(l-1)+"</b> first, then <b>Level "+l+" · "+name+
+     "</b> opens.<br>Every learning level you finish earns <b>+3 🎟️ play passes</b>!"
+    :"Finish <b>Level "+(l-1)+"</b> first. Then <b>Level "+l+" · "+name+
+     "</b> costs <b>2 🎟️</b> to unlock and play (earn passes in a learning game). Open levels cost <b>1 🎟️</b> per play.";
+  if(canPlay(game,l-1)){
+    showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
+      "▶ Play level "+(l-1),()=>{hideKeySheet();startLevel(game,l-1);},
+      "Later",hideKeySheet);
+  }else if(levelState(game,l-1)==="key"){
+    showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
+      "🎟️ Unlock level "+(l-1),()=>promptUnlock(game,l-1,false),
+      "Later",hideKeySheet);
+  }else{
+    showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
+      "OK",hideKeySheet);
+  }
+}
+function goLevels(game){
+  if(!SHOT&&!activeProfile()){showProfileSheet();return;}
+  flushStats();
+  if(game!=="maze"&&typeof mazeNetStop==="function")mazeNetStop(true);
+  active=game;mode="idle";exitFullscreen();hideKeySheet();
+  $("levelView").classList.toggle("powder-levels",game==="powder");
+  if(typeof stopMathSpeech==="function")stopMathSpeech();
+  $("levelGameTitle").textContent=GAMES[game].title;
+  $("levelSub").textContent=game==="maze"&&typeof mazeLevelSub==="function"&&mazeLevelSub()
+    ?mazeLevelSub()
+    :isEdu(game)
+    ?"Earn 3 🎟️ per level!"
+    :passBalance>0
+      ?"🎟️ 1 per play · 2 to unlock + play"
+      :"No 🎟️ passes — play a learning game!";
+  refreshBalancePills();
+  $("levelStars").textContent="★ "+gameStars(game)+" / "+(gameLevels(game)*3);
+  const grid=$("levelGrid");grid.innerHTML="";
+  grid.classList.toggle("many",gameLevels(game)>5);
+  grid.classList.toggle("no-passes",!isEdu(game)&&passBalance<1);
+  for(let l=1;l<=gameLevels(game);l++){
+    const state=levelState(game,l),got=stars[game][l]||0;
+    const tile=document.createElement("button");
+    tile.className="level-tile"+
+      (state==="prev"?" locked":state==="key"?" needs-key":"")+
+      (got?" done":"")+
+      (justUnlocked&&justUnlocked.game===game&&justUnlocked.level===l
+        ?" just-unlocked":"");
+    tile.setAttribute("aria-label",state==="open"
+      ?"Play level "+l+", "+GAMES[game].names[l-1]+(got?", "+got+" of 3 stars":"")+
+        (isEdu(game)?"":passBalance>0?", costs 1 play pass":", no play passes left")
+      :state==="key"
+        ?"Level "+l+", "+GAMES[game].names[l-1]+" — ready! Use 2 play passes to unlock and play"
+        :"Level "+l+" locked — finish level "+(l-1)+" first");
+    tile.innerHTML='<span class="num" style="background:'+GAMES[game].color+'">'+
+      (state==="open"?l:state==="key"?"🔑":"🔒")+"</span>"+
+      '<span class="lname">'+GAMES[game].names[l-1]+"</span>"+
+      '<span class="lstars">'+(state==="open"?starRow(got)
+        :state==="key"?'<span class="lkey">Unlock · 2 🎟️</span>'
+        :'<span class="llock">Finish level '+(l-1)+"</span>")+"</span>";
+    tile.addEventListener("click",()=>{
+      if(state==="open"){sfx.pop();startLevel(game,l);}
+      else if(state==="key")promptUnlock(game,l,false);
+      else promptPrevLocked(game,l);
+    });
+    grid.appendChild(tile);
+  }
+  justUnlocked=null;
+  if(typeof refreshMazeModeBar==="function")refreshMazeModeBar(game);
+  showView("levels");
+  $("gameView").classList.remove("immersive","turbo","cube","powder","math","edu","maze");$("powderCv").classList.remove("show");$("padPowder").classList.remove("show");$("padMaze").classList.remove("show");resizeCanvas();
+}
+document.querySelectorAll(".card").forEach(c=>
+  c.addEventListener("click",()=>{sfx.pop();goLevels(c.dataset.game);}));
+$("levelsHomeBtn").addEventListener("click",()=>{sfx.pop();goHome();});
+$("gameBackBtn").addEventListener("click",()=>{sfx.pop();
+  if(active==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
+  goLevels(active);});
+
+/* ---------------- start / finish a level ---------------- */
+function startLevel(game,l,opts){
+  if(!SHOT&&!activeProfile()){showProfileSheet();return;}
+  /* the pass gates guard every entry path (tiles, Next level,
+     Play again, number keys) — screenshot mode uses its own
+     entry and bypasses locks and passes entirely. opts.free is
+     only for in-level restart / Try again after losing, so a
+     hard level never charges twice; opts.prepaid is the play
+     already paid for by the 2-pass unlock-and-play prompt. */
+  const freeRestart=!!(opts&&(opts.free||opts.prepaid));
+  /* Maze online: the guest joins free (the host picked the level
+     and paid the ticket) and never records progress/stats; a
+     guest or still-connecting player tapping a tile just waits */
+  const mazeGuest=game==="maze"&&!!(opts&&opts.mazeGuest);
+  if(game==="maze"&&!mazeGuest&&typeof mazeStartBlocked==="function"&&
+     mazeStartBlocked())return;
+  if(!SHOT&&!mazeGuest&&!canPlay(game,l)){
+    if(levelState(game,l)==="key")promptUnlock(game,l,view==="game");
+    else promptPrevLocked(game,l);
+    return;
+  }
+  /* starting an open fun level costs exactly 1 🎟️ — first play,
+     replays of older levels and Next-level starts alike;
+     educational games are always free */
+  if(!SHOT&&!mazeGuest&&!isEdu(game)&&!freeRestart&&!spendPassForPlay(game)){
+    promptNoPasses(game,l);
+    return;
+  }
+  if(!SHOT&&!freeRestart&&!mazeGuest)recordOpen(game);
+  active=game;level=l;elapsed=0;mode="intro";
+  if(game==="maze"&&typeof prepareMazeStart==="function")
+    prepareMazeStart(opts||{});
+  const g=GAMES[game];
+  $("gameTitle").textContent=g.title;
+  $("gameSub").textContent=(game==="platform"||game==="turbo"||game==="cube"||game==="powder"||game==="maze"||isEdu(game))?"Level "+l:"Level "+l+" · "+g.names[l-1];
+  if(game==="maze"&&typeof mazeGameSub==="function")
+    $("gameSub").textContent=mazeGameSub(l);
+  $("hudLabelA").textContent=g.labels[0];
+  $("hudLabelB").textContent=g.labels[1];
+  $("pauseBtn").textContent="⏸";
+  const isMem=game==="memory";
+  cv.style.display=(isMem||game==="powder")?"none":"block";
+  $("powderCv").classList.toggle("show",game==="powder");
+  $("memory").classList.toggle("show",isMem);
+  $("math").classList.toggle("show",game==="math");
+  $("edu").classList.toggle("show",game==="letters"||game==="logic");
+  $("coder").classList.toggle("show",game==="coder");
+  $("water").classList.toggle("show",game==="water");
+  $("padPlatform").classList.toggle("show",game==="platform");
+  $("padTurbo").classList.toggle("show",game==="turbo");
+  $("padCube").classList.toggle("show",game==="cube");
+  $("padPowder").classList.toggle("show",game==="powder");
+  $("enterBtn").classList.remove("show");
+  $("padSnake").classList.toggle("show",game==="snake");
+  $("padMaze").classList.toggle("show",game==="maze");
+  /* Super Pip, Turbo Dash, Maze Muncher and the learning games play
+     edge-to-edge with overlay stats; other games keep their framed
+     layout. */
+  $("gameView").classList.toggle("immersive",
+    game==="platform"||game==="turbo"||game==="cube"||game==="powder"||game==="maze"||isEdu(game));
+  $("gameView").classList.toggle("turbo",game==="turbo");
+  $("gameView").classList.toggle("cube",game==="cube");
+  $("gameView").classList.toggle("powder",game==="powder");
+  $("gameView").classList.toggle("maze",game==="maze");
+  $("gameView").classList.toggle("math",game==="math");
+  $("gameView").classList.toggle("edu",
+    game==="letters"||game==="logic"||game==="coder"||game==="water");
+  lastHudSec=-1;$("hudTime").textContent="0:00";
+  showView("game");
+  resizeCanvas();
+  RESET[game]();
+  updatePlatformHud();
+  drawActive(performance.now()/1000);
+  showOverlay(game==="powder"?"Powder Ride":"Level "+l,g.goal(l),game==="powder"?"▶ Start Riding":"▶ Start",()=>{
+    if(game==="maze"&&typeof MZ!=="undefined"&&MZ.mode==="guest")return;
+    hideOverlay();mode="playing";
+    if(game==="maze"&&typeof mazeHostGo==="function")mazeHostGo();
+    if(game==="powder")powderGo();
+    if(game==="math")speakMath(mathSpokenPrompt());
+    else if(game==="letters")speakMath(eduSpokenPrompt());
+    /* Logic Lab / Little Coder / Water Works: visual-only, no speech */
+  },"Levels",()=>{
+    if(game==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
+    goLevels(game);});
+  if(game==="maze"&&typeof mazeIntroOverlay==="function")mazeIntroOverlay();
+  if(game==="powder"){$("powderChoice").classList.add("show");refreshRiderChoice();}
+  enterFullscreen(); /* full screen by default — this runs inside the tap */
+}
+/* Screenshot mode entry: build the level, park Pip idle in the
+   requested scene, and leave mode="intro" so frame() only draws
+   (ambient animation runs, gameplay/timer/enemies stay frozen).
+   No overlay, no fullscreen request, no progress writes. */
+function startShot(){
+  if(SHOT.game==="maze")return startShotMaze();
+  if(SHOT.game==="turbo")return startShotTurbo();
+  if(SHOT.game==="cube")return startShotCube();
+  if(SHOT.game==="powder")return startShotPowder();
+  if(SHOT.game==="math")return startShotMath();
+  if(SHOT.game==="coder")return startShotCoder();
+  if(SHOT.game==="water")return startShotWater();
+  if(SHOT.game==="letters"||SHOT.game==="logic")
+    return startShotEdu();
+  active="platform";level=SHOT.level;elapsed=0;mode="intro";
+  $("gameTitle").textContent=GAMES.platform.title;
+  $("gameSub").textContent="Level "+level;
+  cv.style.display="block";
+  $("memory").classList.remove("show");
+  $("math").classList.remove("show");
+  $("edu").classList.remove("show");
+  $("coder").classList.remove("show");
+  $("water").classList.remove("show");
+  $("padPlatform").classList.remove("show");
+  $("padCube").classList.remove("show");
+  $("padSnake").classList.remove("show");
+  $("enterBtn").classList.remove("show");
+  $("gameView").classList.add("immersive");
+  hideOverlay();hideUpdatePop();
+  document.title="Super Pip Adventure — Level "+level+" · "+
+    GAMES.platform.names[level-1]+" (screenshot)";
+  showView("game");
+  resizeCanvas();
+  resetPlatform();
+  const downPortal=P.portals.find(p=>p.dir==="down")||null;
+  const hasUnder=!!downPortal&&P.underY>0;
+  /* levels 6–10 live underground, so that is their main scene;
+     scene=start shows their surface start instead */
+  SHOT.under=hasUnder&&(SHOT.scene==="under"||
+    (SHOT.scene==="main"&&level>5&&level<=10));
+  /* destination framing for the travel levels: camera + Pip spot
+     in the arrival scene (sign, promenade, Old City...) */
+  const DEST={11:{cam:4600,x:4780},   /* snowy Moscow + landed plane */
+              12:{cam:60,x:300},      /* Moscow plaza */
+              13:{cam:4250,x:4450},   /* New York + landed plane */
+              14:{cam:4320,x:4430},   /* Tel Aviv beach promenade */
+              15:{cam:4580,x:4760},   /* Jerusalem Old City */
+              16:{cam:60,x:300},      /* Ashkelon marina */
+              17:{cam:5850,x:6120},   /* Paris rooftops + Eiffel Tower */
+              18:{cam:5760,x:6300},   /* aurora cabin shore */
+              19:{cam:4700,x:5300},   /* Moon surface + landed rocket */
+              20:{cam:5780,x:6400},   /* Mars dome + finale flag */
+              21:{cam:1980,x:2420},   /* cliff top, ski slope + gates ahead */
+              22:{cam:5560,x:5920},      /* Westminster: Big Ben + flag */
+              23:{cam:2380,x:2720},   /* pyramids + Sphinx */
+              24:{cam:4520,x:4880},   /* neon street + pagoda */
+              25:{cam:3520,x:3920},   /* harbour, opera sails + bridge */
+              26:{cam:2380,x:2920},   /* manatee bay + circus museum shore */
+              27:{cam:3080,x:3480},   /* midway: ferris wheel + rocket ride */
+              28:{cam:2520,x:3060},   /* speedboat bay + palm beach */
+              29:{cam:2560,x:2920,y:566}, /* coral garden, turtle ferry, Pip swimming */
+              30:{cam:3060,x:3420},      /* waterfall + monkeys */
+              31:{cam:2860,x:3260,y:420}, /* chocolate river boat */
+              32:{cam:4520,x:4920,y:238}, /* rainbow slide top + balloons */
+              33:{cam:2080,x:2460,y:398}, /* riding the dino ferry */
+              34:{cam:3080,x:3520}};     /* crystal cave + geyser */
+  let cam=0,pipX=240;
+  if(SHOT.under){
+    pipX=downPortal.destX;
+    cam=pipX-viewW*.38;
+  }else if(SHOT.scene==="shvat"){
+    cam=380;pipX=560; /* Shvat Street: sign, gate, tree, silver car */
+  }else if(SHOT.scene==="start"){
+    cam=0;pipX=170; /* departure: airport / station / surface */
+  }else if(DEST[level]){
+    cam=DEST[level].cam;pipX=DEST[level].x;
+    /* the ride is over: vehicle parked at its destination */
+    if(P.plane){P.plane.x=P.plane.stopX;P.plane.y=352;P.plane.vx=0;
+      P.plane.state="done";
+      P.plane.solid.x=P.plane.x+64;P.plane.solid.y=P.plane.y;}
+    if(P.train){P.train.x=P.train.stopX;P.train.vx=0;P.train.state="done";
+      P.train.solid.x=P.train.x+70;P.train.solid.y=P.train.y;}
+    if(P.rocket){P.rocket.x=P.rocket.stopX;P.rocket.y=306;P.rocket.vx=0;
+      P.rocket.vy=0;P.rocket.state="done";
+      P.rocket.solid.x=P.rocket.x-78;P.rocket.solid.y=P.rocket.y;}
+  }
+  if(SHOT.x!=null){ /* explicit camera offset frames the shot */
+    cam=SHOT.x;
+    pipX=cam+viewW*.38;
+  }
+  P.cam=clamp(cam,0,Math.max(0,P.levelW-viewW));
+  P.x=clamp(pipX,20,P.levelW-54);
+  if(SHOT.x!=null){
+    /* stand Pip on whatever surface is under the framed spot */
+    const cx=P.x+P.w/2;
+    let top=SHOT.under?U_FLOOR:470;
+    for(const s of P.solids)
+      if(s.type!=="plane"&&s.type!=="wall"&&cx>=s.x&&cx<=s.x+s.w&&
+         s.y<top&&s.y>(SHOT.under?U_CEIL:280))top=s.y;
+    P.y=top-P.h;
+  }else{
+    P.y=((DEST[level]&&DEST[level].y)||(SHOT.under?U_FLOOR:470))-P.h;
+  }
+  if(level===21&&SHOT.scene==="main"&&SHOT.x==null){
+    P.y=250-P.h;P.gear="ski"; /* posed on the cliff top in his snowsuit */
+  }
+  P.vx=0;P.vy=0;P.face=1;P.ground=true;P.inv=0;P.runPh=0;
+  P.checkpoint={x:P.x,y:P.y};
+  P.camY=SHOT.under?U_FLOOR-viewH*.72:surfaceCamY();
+  if(level===29&&P.swim&&P.x>P.swim.x1&&P.x<P.swim.x2&&
+     P.y+P.h>P.swim.surface+8){ /* posed mid-swim in the reef */
+    P.swimming=true;P.ground=false;
+    P.camY=Math.max(surfaceCamY(),P.swim.floor-viewH+24);
+  }
+  if(SHOT.scene==="mushroom"){ /* posed: big star Pip + every mushroom */
+    setBig(true);P.bigScale=1.34;P.y=470-P.h;P.starT=8;P.boostT=9;
+    P.mushrooms=["red","green","blue","gold"].map((kind,i)=>({
+      x:P.x+150+i*104,y:470-34,w:36,h:34,vx:0,vy:0,kind,
+      state:"walk",t:i*.7,dir:-1,dead:false}));
+    pipHUD();
+  }
+  drawActive(performance.now()/1000);
+}
+function levelCleared(starCount,detail){
+  if(SHOT||mode==="over")return;
+  mode="over";sfx.win();
+  /* best stars only — replaying a level never downgrades them */
+  stars[active][level]=Math.max(stars[active][level]||0,starCount);
+  /* passing satisfies the previous-level dependency for the next
+     level; in a fun game it still needs the 2 🎟️ unlock+play
+     (unless grandfathered or already unblocked) */
+  if(level<gameLevels(active))unlocked[active]=Math.max(unlocked[active],level+1);
+  /* educational games earn 3 passes per completion,
+     replays included — questions are randomized, so replaying
+     is real practice */
+  const earnedReward=isEdu(active);
+  if(earnedReward)earnEduReward();
+  recordCompletion(active,starCount);
+  saveProgress();
+  refreshHome();
+  const last=level>=gameLevels(active);
+  const next=level+1;
+  const nextState=last?"open":levelState(active,next);
+  let btnLabel,btnAction,hint="";
+  const passNote=passBalance>0
+    ?"Playing costs <b>1 🎟️</b> — you have <b>🎟️ ×"+passBalance+"</b>."
+    :"No 🎟️ passes left — finish a learning level to earn <b>3 🎟️</b>!";
+  if(last){
+    btnLabel="▶ Play again";
+    btnAction=()=>startLevel(active,level);
+    if(!isEdu(active))hint="<br>"+passNote;
+  }else if(nextState==="key"){
+    hint="<br>Level "+next+" is ready — <b>2 🎟️</b> unlocks it and plays it. "+
+      "You have <b>🎟️ ×"+passBalance+"</b>.";
+    btnLabel=passBalance>=UNLOCK_PLAY_COST
+      ?"🎟️ Unlock & play level "+next:"🎟️ Earn passes";
+    btnAction=()=>{hideOverlay();promptUnlock(active,next,true);};
+  }else{
+    btnLabel="▶ Next level";
+    btnAction=()=>startLevel(active,next);
+    if(!isEdu(active))hint="<br>"+passNote;
+  }
+  showOverlay(last?"🏆 You beat "+GAMES[active].title+"!":"Level "+level+" clear! 🎉",
+    detail+hint+"<br>Time: <b>"+fmtTime(elapsed)+"</b>",
+    btnLabel,btnAction,
+    "Levels",()=>{
+      if(active==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
+      goLevels(active);},starCount);
+  if(active==="maze"&&typeof mazeSendEnd==="function")
+    mazeSendEnd(true,starCount);
+  if(earnedReward){
+    const banner=$("ovKey");
+    banner.innerHTML="+3 🎟️ Play passes!"+
+      "<small>You have 🎟️ ×"+passBalance+
+      " — unlock a new level and play it for 2!</small>";
+    banner.classList.add("show");
+    setTimeout(()=>sfx.key(),350);
+  }
+}
+function levelFailed(title,detail){
+  if(SHOT||mode==="over")return;
+  mode="over";sfx.lose();
+  showOverlay(title,detail,"↻ Try again",()=>startLevel(active,level,{free:true}),
+    "Levels",()=>{
+      if(active==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
+      goLevels(active);});
+  if(active==="maze"&&typeof mazeSendEnd==="function")
+    mazeSendEnd(false,0);
+}
+function togglePause(){
+  if(active==="maze"&&typeof MZ!=="undefined"&&MZ.mode==="guest"){
+    if(typeof mazeBanner==="function")
+      mazeBanner("⏸ "+mazeOtherName()+" controls pause — hang tight!",2200);
+    return;
+  }
+  if(isEdu(active))stopMathSpeech();
+  if(mode==="playing"){
+    mode="paused";$("pauseBtn").textContent="▶";
+    if(active==="maze"&&typeof mazeSendPause==="function")mazeSendPause(true);
+    showOverlay("Paused","Take a breather — the game is waiting.","▶ Resume",()=>{
+      hideOverlay();mode="playing";$("pauseBtn").textContent="⏸";
+      if(active==="maze"&&typeof mazeSendPause==="function")mazeSendPause(false);
+      if((active==="letters"||active==="logic")&&ED.phase==="answering"&&!ED.answersReady)
+        unlockEduChoices();
+    },"Levels",()=>{
+      if(active==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
+      goLevels(active);});
+  }else if(mode==="paused"){
+    hideOverlay();mode="playing";$("pauseBtn").textContent="⏸";
+    if(active==="maze"&&typeof mazeSendPause==="function")mazeSendPause(false);
+    if((active==="letters"||active==="logic")&&ED.phase==="answering"&&!ED.answersReady)
+      unlockEduChoices();
+  }
+}
+$("pauseBtn").addEventListener("click",togglePause);
+$("restartBtn").addEventListener("click",()=>{sfx.pop();
+  if(active==="maze"&&typeof MZ!=="undefined"&&MZ.mode==="guest"){
+    if(typeof mazeBanner==="function")
+      mazeBanner("↻ "+mazeOtherName()+" controls restart — hang tight!",2200);
+    return;
+  }
+  startLevel(active,level,{free:true});});
+/* Speaker buttons just toggle sound. */
+document.querySelectorAll(".sound-btn").forEach(b=>b.addEventListener("click",()=>{
+  soundOn=!soundOn;
+  if(!soundOn&&typeof stopMathSpeech==="function")stopMathSpeech();
+  document.querySelectorAll(".sound-btn").forEach(x=>x.textContent=soundOn?"🔊":"🔇");
+  if(soundOn)sfx.pop();
+}));
+/* Secret cheat: five taps in a row on the 🎮 controller in the
+   landing title (each within 2s of the last) grant +3 tickets. */
+let padTaps=0,padLastTap=0;
+$("padCheat").addEventListener("click",()=>{
+  const now=performance.now();
+  if(now-padLastTap>2000)padTaps=0;
+  padLastTap=now;padTaps++;
+  if(padTaps>=5){
+    padTaps=0;padLastTap=0;
+    grantTicketCheat();
+  }
+});
+
+/* ================================================================
+   GAME 1 — SUPER PIP ADVENTURE (5 themed levels)
+   ================================================================ */
+const P={};
+/* Five painted worlds. Each theme carries its own sky, distant
+   landforms, flora, soil and surface material so a level reads as a
+   place, not a palette swap. */
+const THEMES=[
+  {kind:"hills",sky:["#2f9be8","#79c9f7","#d8f3ff"],sun:"#ffe27a",sunCore:"#fffbe0",
+   cloud:["#ffffff","#cfe8fb"],far:"#6fa8d8",farD:"#4d82b8",hill:["#57c25e","#3fae4a"],
+   tree:"#2f9440",treeD:"#1d6b2c",trunk:"#7a4a16",ground:"#a86428",groundD:"#6e3b12",
+   soil:["#b97635","#96601f","#7c4c18"],top:"#58c95c",topD:"#2f9440",topHi:"#a4e982",
+   accent:"#ffc93c",flower:["#ff5d9e","#ffffff","#ffd23e"],night:false},
+  {kind:"desert",sky:["#5b2a86","#e8604c","#ffb35c"],sun:"#ffd76e",sunCore:"#fff3c4",
+   cloud:["#ffd9c2","#c96a7a"],far:"#8a4a6b",farD:"#63324e",hill:["#c97a4a","#a85c33"],
+   tree:"#2e8f5b",treeD:"#1d6b42",trunk:"#6e3b12",ground:"#c98a4a",groundD:"#8a5527",
+   soil:["#d69a55","#b97c3a","#96601f"],top:"#e8b96e",topD:"#c98a4a",topHi:"#ffe0a3",
+   accent:"#ffd76e",flower:["#ff8a5c","#ffd23e","#fff3d6"],night:false},
+  {kind:"snow",sky:["#6fa8d8","#bfe3f5","#ffffff"],sun:"#fff3b0",sunCore:"#ffffff",
+   cloud:["#ffffff","#d5e9f7"],far:"#8fb4d4",farD:"#6488ad",hill:["#dceef7","#bcd9ea"],
+   tree:"#1f6b4a",treeD:"#14452f",trunk:"#5d3a1a",ground:"#7d8aa0",groundD:"#4c5a72",
+   soil:["#8a99b0","#6b7a92","#55627a"],top:"#ffffff",topD:"#cfe3f2",topHi:"#ffffff",
+   accent:"#9bd4ff",flower:["#ffffff","#bfe3f5","#ffd9ec"],night:false},
+  {kind:"night",sky:["#070d2b","#1b2350","#35427d"],sun:"#f4f1d8",sunCore:"#ffffff",
+   cloud:["#8a97c9","#4a568c"],far:"#232f5c",farD:"#161f42",hill:["#27356a","#1e2a52"],
+   tree:"#3f6d8e",treeD:"#274a63",trunk:"#3a2a4d",ground:"#4a3a63",groundD:"#2c2142",
+   soil:["#584674","#44345c","#33264a"],top:"#3f8e7a",topD:"#276653",topHi:"#7ad9b8",
+   accent:"#ffe98a",flower:["#b8a6ff","#7ad9ff","#ffd9ec"],night:true},
+  {kind:"lava",sky:["#1d060c","#5c1a1a","#a03a1e"],sun:"#ffcf6e",sunCore:"#ffe9b0",
+   cloud:["#7a4a52","#47262e"],far:"#3d2430",farD:"#28161f",hill:["#4d2c38","#38202a"],
+   tree:"#2e2620",treeD:"#1a1410",trunk:"#241a14",ground:"#4d4038",groundD:"#241c16",
+   soil:["#5c4c40","#453830","#332922"],top:"#6b5546",topD:"#3d2f26",topHi:"#ff8a3c",
+   accent:"#ff8a3c",flower:["#ffb35c","#ff6b35","#ffd23e"],night:true},
+  /* travel chapter (levels 11-13): airport day, snowy Moscow, sunset flight */
+  {kind:"airport",sky:["#2f8fe8","#7cc6f7","#dff4ff"],sun:"#ffe27a",sunCore:"#fffbe0",
+   cloud:["#ffffff","#cfe8fb"],far:"#7aa8cf",farD:"#557fa8",hill:["#8fb8d9","#6b97bd"],
+   tree:"#2f9440",treeD:"#1d6b2c",trunk:"#7a4a16",ground:"#8a929c",groundD:"#565e68",
+   soil:["#9aa3ae","#7c858f","#5c646e"],top:"#dfe7ee",topD:"#a8b4c0",topHi:"#ffffff",
+   accent:"#3d9bff",flower:["#ff5d9e","#ffffff","#ffd23e"],night:false},
+  {kind:"moscow",sky:["#4a7ab8","#93bde0","#f2d9e4"],sun:"#ffd9a3",sunCore:"#fff6e0",
+   cloud:["#ffffff","#d5e2f2"],far:"#7d94b8",farD:"#576f94",hill:["#dce9f5","#b9cfe4"],
+   tree:"#1f6b4a",treeD:"#14452f",trunk:"#5d3a1a",ground:"#7d8aa0",groundD:"#4c5a72",
+   soil:["#8a99b0","#6b7a92","#55627a"],top:"#ffffff",topD:"#cfe3f2",topHi:"#ffffff",
+   accent:"#e83a30",flower:["#ffffff","#ffd9ec","#bfe3f5"],night:false},
+  {kind:"newyork",sky:["#3a3a7d","#c95a7d","#ffb35c"],sun:"#ffd76e",sunCore:"#fff3c4",
+ 
