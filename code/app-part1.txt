@@ -30,8 +30,22 @@ const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
 function fmtTime(s){s=Math.floor(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 
-/* ---------------- sound (tiny synth, no files) ---------------- */
-let audio=null,soundOn=true;
+/* ---------------- sound (tiny synth, no files) ----------------
+   Sound (effects and read-aloud speech alike) is OFF by default:
+   a fresh device/profile with no saved choice starts muted, and
+   only an explicit saved "on" from tapping the speaker enables it.
+   The choice is remembered on this device after that. */
+const SOUND_KEY="game-portal-sound";
+let audio=null,soundOn=false;
+try{soundOn=localStorage.getItem(SOUND_KEY)==="on";}catch(e){}
+function syncSoundButtons(){
+  document.querySelectorAll(".sound-btn").forEach(x=>{
+    x.textContent=soundOn?"🔊":"🔇";
+    x.setAttribute("aria-pressed",soundOn?"true":"false");
+    x.setAttribute("aria-label",soundOn?"Sound on — tap to mute":"Sound off — tap to turn sound on");
+  });
+}
+syncSoundButtons();
 function beep(freq,dur,type,vol,slideTo){
   if(!soundOn)return;
   try{
@@ -92,8 +106,10 @@ const sfx={
 };
 
 /* ---------------- games, levels, progression ---------------- */
-const LEVELS=5; /* most games; Super Pip has 34 (102 stars), Water Works 10 */
-const gameLevels=g=>g==="platform"?34:g==="water"?10:LEVELS;
+const LEVELS=5; /* most games; Super Pip has 37 (111 stars),
+   Cube Builder, Little Coder and Water Works have 10, Digger 8 */
+const gameLevels=g=>g==="platform"?37:
+  (g==="water"||g==="cube"||g==="coder")?10:g==="digger"?8:LEVELS;
 /* ---------------- screenshot mode ----------------
    ?shot=1&level=N opens Super Pip level N directly for clean
    captures: locks bypassed in memory only, gameplay frozen,
@@ -108,6 +124,10 @@ const gameLevels=g=>g==="platform"?34:g==="water"?10:LEVELS;
    mission with a part-built arrow program,
    ?shot=1&game=water&level=N a pipe puzzle with the stream
    already flowing partway,
+   ?shot=1&game=chess|checkers&level=N a friendly board mid-game
+   with the hint bulb's star showing,
+   ?shot=1&game=digger&level=N the Digger mid-dig with
+   a Nobbin, a digging Hobbin, a wobbling bag and the cherry,
    ?shot=1&game=maze&level=N Chomp mid-maze with blue ghosts
    (add &players=2 for the teal online second Chomp beside him),
    HUD/controls/popups hidden. Optional scene=start captures
@@ -123,7 +143,7 @@ const SHOT=(()=>{
   try{
     const q=new URLSearchParams(location.search);
     if(!["1","true",""].includes(q.get("shot")))return null;
-    const game=q.get("game")==="turbo"||q.get("game")==="cube"||q.get("game")==="powder"||q.get("game")==="maze"?q.get("game"):
+    const game=q.get("game")==="turbo"||q.get("game")==="cube"||q.get("game")==="powder"||q.get("game")==="maze"||q.get("game")==="digger"||q.get("game")==="chess"||q.get("game")==="checkers"?q.get("game"):
       ["math","letters","logic","coder","water"].includes(q.get("game"))?q.get("game"):
       (q.get("game")==null||q.get("game")==="platform")?"platform":null;
     if(!game)return null;
@@ -141,7 +161,7 @@ const SHOT=(()=>{
       under:false};
   }catch(e){return null;}
 })();
-if(SHOT){document.body.classList.add("shot");soundOn=false;}
+if(SHOT){document.body.classList.add("shot");soundOn=false;syncSoundButtons();}
 const GAMES={
   platform:{title:"Super Pip Adventure",color:"#35c759",labels:["Coins","Lives"],
     names:["Green Hills","Sunset Valley","Snowy Peaks","Starry Night","Lava Castle",
@@ -151,7 +171,8 @@ const GAMES={
            "Paris","Norway Fjords","Rocket to the Moon","Mars Adventure","Ski Mountain",
            "London","Egypt","Tokyo","Australia",
            "Sarasota","Orlando Theme Parks","Miami","Underwater Reef",
-           "Jungle","Candy Land","Rainbow Clouds","Dinosaur Valley","Volcano Core"],
+           "Jungle","Candy Land","Rainbow Clouds","Dinosaur Valley","Volcano Core",
+           "Drone Sky Ride","Rocket Launch","Moon Landing 2"],
     goal:l=>{
       const keys="<br>🍄 Bonk <b>?</b> blocks for <b>mushrooms</b>: <b>red</b> = grow big (a hit just shrinks you), "+
         "<b>green</b> = +1 heart, <b>blue</b> = zoom fast + jump high, <b>gold</b> = star power! "+
@@ -184,6 +205,9 @@ const GAMES={
       if(l===32)return "Up in the <b>Rainbow Clouds</b>! Hop the fluffy <b>cloud platforms</b>, ride a <b>hot-air balloon</b>, zoom down the <b>rainbow slide</b> and collect <b>stars</b> to the flag. Mind the gaps — it's a long way down!"+keys;
       if(l===33)return "Welcome to <b>Dinosaur Valley</b>! Ride the friendly <b>long-neck dino</b> across the river, duck under the <b>pterodactyl</b>, gather speckled <b>dino eggs</b> and reach the flag under the volcano."+keys;
       if(l===34)return "The <b>Volcano Core</b> finale! Ride the <b>lava geysers</b> up (they lift, they don't burn!), hop the <b>obsidian platforms</b> through the <b>crystal caves</b>, collect <b>gems</b> and finish with confetti at the flag!"+keys;
+      if(l===35)return "Jump on a <b>drone</b> and <b>fly it</b> over the city rooftops! Stand on top: <b>← →</b> steer, <b>hold ▲</b> to fly up, <b>▼</b> to sink down, and <b>tap ▲</b> to hop to the next drone. Bounce on the safety clouds if you slip!"+keys+" · hold ▲ up · ▼ down · tap ▲ hop";
+      if(l===36)return "Back to the spaceport — board the rocket (<b>↑ / E</b> or the purple <b>🚀</b> button) and <b>pilot it to the Moon</b>! In space <b>hold ▲</b> to climb, <b>▼</b> to dive, <b>← →</b> for slow/fast, dodge the grumpy <b>asteroids</b> and grab the stars."+keys+" · ↑/E board 🚀 · hold ▲ climb · ▼ dive";
+      if(l===37)return "Touchdown — <b>Moon Landing 2</b>! Bounce in <b>low gravity</b> around the <b>Moon base</b>: ride the <b>rover</b> over the crater, climb the glass dome, say hi to the alien, collect <b>moon gems</b> and plant yourself by the big flag!"+keys;
       const down="<br>Stand on the pipe and press <b>↓</b> (or tap the green ▼ button) to go <b>under the soil</b>!";
       const what={
         6:"Roots, glowing mushrooms and moles are waiting below.",
@@ -209,16 +233,22 @@ const GAMES={
       return what+keys+spin;
     }},
   cube:{title:"Cube Builder",color:"#3dc9f2",labels:["Crystals","Lives"],
-    names:["Green Meadow","Desert Pyramid","Snowy Village","Lava Castle","Sky Islands"],
+    names:["Green Meadow","Desert Pyramid","Snowy Village","Lava Castle","Sky Islands",
+           "Jungle Temple","Ocean Monument","Ember Fortress","Void Islands","Diamond Mountain"],
     goal:l=>{
-      const keys="<br>← → move · ↑ / Space jump · tap a block to ⛏️ mine it, tap empty space to 🧱 build there"+
+      const keys="<br>← → move · ↑ / Space jump (hold ▲ to climb vines 🌿 and swim up 🏊, ▼ to dive) · tap a block to ⛏️ mine it, tap empty space to 🧱 build there"+
         "<br>Keys: <b>X</b> mine · <b>E</b> build";
       const what={
         1:"Mine blocks, then <b>build up the cliff</b>! Collect <b>💎 3 crystals</b> and reach the flag. Stomp the slime!",
         2:"Cross the sand pit and climb the <b>pyramid</b> — build a bridge and pillar up the wall. Collect <b>💎 3 crystals</b>!",
         3:"Slippery ice and a snowy village! Build up the <b>snowy cliff</b> and collect <b>💎 3 crystals</b>.",
         4:"Build a <b>bridge over the lava</b>, then pillar up the castle wall. Collect <b>💎 4 crystals</b> and reach the flag!",
-        5:"Floating islands in the sky! Build <b>bridges across the gaps</b>, collect <b>💎 4 crystals</b> and jump through the portal!"
+        5:"Floating islands in the sky! Build <b>bridges across the gaps</b>, collect <b>💎 4 crystals</b> and jump through the portal!",
+        6:"The <b>Jungle Temple</b>! Mine through the mossy temple wall for the <b>emerald</b> 💚, <b>climb the vines</b> 🌿 (hold ▲) up the tower, build a bridge over the pit and collect <b>💎 5 diamonds</b> — mine the sparkly <b>diamond ore</b> too!",
+        7:"Splash! <b>Swim and dive</b> 🏊 in the <b>Ocean Monument</b> sea — hold ▲ to swim up, ▼ to dive for the diamond ore on the sea floor, mind the pufferfish, then build up the monument tower. Collect <b>💎 5 diamonds</b>!",
+        8:"The <b>Ember Fortress</b>! Build <b>bridges over the lava</b> 🌋, pillar up the fortress wall, dodge the flying <b>ember sprites</b> 🔥 and mine the diamond ore. Collect <b>💎 5 diamonds</b>!",
+        9:"The <b>Void Islands</b>! Build <b>long bridges</b> between the floating purple islands, mine diamond ore under the twilight trees and reach the portal. Collect <b>💎 6 diamonds</b> — don't fall into the void!",
+        10:"<b>Diamond Mountain</b> finale! Bridge the crevasse, climb the <b>vines</b> 🌿 up the snowy cliff, mine through the summit wall and plant yourself by the flag. Collect <b>💎 6 diamonds</b>!"
       }[l];
       return what+keys;
     }},
@@ -246,8 +276,7 @@ const GAMES={
         4:"Night rooftops and twinkling stars. Take away up to <b>10</b> — tap what's left to count it. How many are there?",
         5:"The big rescue! Addition <b>and</b> subtraction up to 10. Count every picture, answer them all and Web Hero saves the kitten!"
       }[l];
-      return what+"<br>Tap 🔊 <b>Hear it</b> to hear the question. Wrong answer? We'll count together again!"+
-        "<br>Finish the level to earn <b>+3 🎟️ play passes</b> — playing a fun level costs 1 pass, and unlocking a new one and playing it costs 2!";
+      return what+"<br>Tap 🔊 <b>Hear it</b> to hear the question. Wrong answer? We'll count together again!";
     }},
   letters:{title:"ABC Letters",color:"#ff8ab0",labels:["Stars","Question"],
     names:["Letter Sounds A–M","Letter Sounds N–Z","Big and Little Letters",
@@ -260,8 +289,7 @@ const GAMES={
         4:"Look at the picture and listen to the word. Which letter does it <b>start</b> with?",
         5:"The big alphabet challenge — sounds, big and little letters, and first letters, all mixed up!"
       }[l];
-      return what+"<br>Tap 🔊 <b>Hear it</b> (or the picture) to listen again. Wrong tap? Listen once more and try again!"+
-        "<br>Finish the level to earn <b>+3 🎟️ play passes</b> — playing a fun level costs 1 pass, and unlocking a new one and playing it costs 2!";
+      return what+"<br>Tap 🔊 <b>Hear it</b> (or the picture) to listen again. Wrong tap? Listen once more and try again!";
     }},
   logic:{title:"Logic Lab",color:"#1d9e8f",labels:["Stars","Question"],
     names:["Odd One Out","Sorting Lab","Patterns","Bigger, Smaller, Maze","Logic Challenge"],
@@ -273,21 +301,25 @@ const GAMES={
         4:"Which is <b>bigger</b>? Where are there <b>more</b>? And which way does the robot go in the <b>maze</b>? 🤖",
         5:"The big <b>logic challenge</b> — odd ones out, sorting, patterns, comparing and mazes, all mixed up! 🧠"
       }[l];
-      return what+"<br>No sound needed — just look! 👀 Wrong tap? Look once more and try again."+
-        "<br>Finish the level to earn <b>+3 🎟️ play passes</b> — playing a fun level costs 1 pass, and unlocking a new one and playing it costs 2!";
+      return what+"<br>No sound needed — just look! 👀 Wrong tap? Look once more and try again.";
     }},
   coder:{title:"Little Coder",color:"#4a3a9e",labels:["Stars","Mission"],
-    names:["First Arrows","Turns","Around the Rocks","Gem Collector","Repeat Power"],
+    names:["First Arrows","Turns","Around the Rocks","Gem Collector","Repeat Power",
+           "Longer Paths","Gems and Rocks","Repeat Loops","Two Robots","Robot Maze"],
     goal:l=>{
       const what={
         1:"Tap the <b>arrow tiles</b> to build a path, then press <b>▶ GO!</b> — the robot 🤖 follows your arrows to the star ⭐!",
         2:"Now the path <b>turns</b>! Mix your arrows: → → ↑ ↑ … then press <b>▶ GO!</b>",
         3:"<b>Rocks</b> 🪨 block the way! Plan your arrows to go <b>around</b> them. Bonk? Change the arrows and try again!",
         4:"Collect the <b>gem</b> 💎 first, then reach the star ⭐! Your arrows must visit both.",
-        5:"<b>Repeat power!</b> 🔁 The repeat tile does all your arrows <b>again</b> — build a little pattern and repeat it to the star!"
+        5:"<b>Repeat power!</b> 🔁 The repeat tile does all your arrows <b>again</b> — build a little pattern and repeat it to the star!",
+        6:"<b>Longer paths!</b> The boards are bigger now — plan the whole trip before you press <b>▶ GO!</b> 🤖➜⭐",
+        7:"<b>Two gems!</b> 💎💎 Collect <b>both gems</b> first, then reach the star — and go around the rocks 🪨!",
+        8:"<b>Repeat loops!</b> 🔁 Staircase missions: build a little pattern like ↑ → and repeat it all the way up!",
+        9:"<b>Two robots!</b> 🤖 and 🐶 move <b>together</b> with the same arrows — a robot that bumps a rock waits while its friend keeps going. Get 🤖 to the ⭐ and 🐶 to the 🌟!",
+        10:"The <b>Robot Maze</b> finale! 🌀 Big mazes with gems hidden inside — plan carefully, coder!"
       }[l];
-      return what+"<br>Tap a tile in your program to remove it, or use <b>⌫ Undo</b> and <b>🗑 Clear</b>. No sound needed — just look! 👀"+
-        "<br>Finish the level to earn <b>+3 🎟️ play passes</b> — playing a fun level costs 1 pass, and unlocking a new one and playing it costs 2!";
+      return what+"<br>Tap a tile in your program to remove it, or use <b>⌫ Undo</b> and <b>🗑 Clear</b>. No sound needed — just look! 👀";
     }},
   water:{title:"Water Works",color:"#2f9be8",labels:["Stars","Puzzle"],
     names:["Flower Garden","Thirsty Elephant","Duck Pond","Water Wheel","Rainbow Falls",
@@ -305,8 +337,7 @@ const GAMES={
         9:"<b>Rocket fuel!</b> 🚀 Fill the rocket — and help the astronaut 👨‍🚀 and the satellite 🛰️ too. Two targets, one stream!",
         10:"The <b>Grand Fountain</b> finale ⛲ — the biggest boards, two targets every time, and a cross pipe that splits four ways. You are the water master!"
       }[l];
-      return what+"<br>Water flows through connected pipes — follow the blue! 💧 Stuck? Tap <b>💡 Hint</b>. No sound needed — just look! 👀"+
-        "<br>Finish the level to earn <b>+3 🎟️ play passes</b> — playing a fun level costs 1 pass, and unlocking a new one and playing it costs 2!";
+      return what+"<br>Water flows through connected pipes — follow the blue! 💧 Stuck? Tap <b>💡 Hint</b>. No sound needed — just look! 👀";
     }},
   snake:{title:"Snake",color:"#5ee07f",labels:["Apples","Length"],
     names:["The Garden","Stone Path","Crossroads","The Maze","Serpent King"],
@@ -341,6 +372,78 @@ const GAMES={
         "A <b>fruit bonus</b> appears halfway through."+
         "<br>Arrow keys / WASD / swipe / d-pad to steer Chomp"+
         "<br>🌐 Tip: pick <b>2 players online</b> on the level screen to team up on two screens!";
+    }},
+  digger:{title:"Digger Classic",color:"#2fd66f",labels:["Emeralds","Lives"],
+    names:["The First Mine","Emerald Corner","The Long Shaft","The Letter V",
+           "Two Emerald Blocks","Little Room to Hide","Emerald Field",
+           "Five at Once"],
+    goal:l=>{
+      const what={
+        1:"Dig through the dirt and scoop up every <b>emerald 💎</b> — or bonk every monster! Two <b>money bags</b> hang over your tunnel: dig under one, run away, and let it drop and burst for <b>500</b>. Only <b>6 monsters</b>, never more than 3 at once.",
+        2:"The emeralds on the left are ringed by <b>four money bags</b>. <b>7 monsters</b> come this time — let them gather near the 🍒 cherry before you grab it!",
+        3:"A <b>long shaft</b> runs down the middle — great for shooting, easy to get caught in! The <b>pairs of bags</b> at the sides are worth 2,000 if you burst them all. <b>8 monsters</b>.",
+        4:"The open tunnel forms a <b>letter V</b> and the monsters come down its right arm. Dig beside it instead of walking in it, and lead them under a bag! <b>9 monsters</b>.",
+        5:"A tunnel runs <b>round the whole field</b> with one down the middle, and <b>77 emeralds</b> in two big blocks. Take them in long rows — <b>8 in a row = +250!</b> <b>10 monsters</b>.",
+        6:"Many tunnels are already open and there are only <b>52 emeralds</b> — the <b>gold</b> matters more here. <b>11 monsters</b>, and the cherry bonus is shorter!",
+        7:"A field full of emeralds — <b>92</b>, the most of all eight layouts! Take whole rows early, before the digging <b>Hobbins</b> eat them. <b>12 monsters</b>.",
+        8:"<b>Five monsters at once</b>, and many of them dig! Keep moving in a wide circle so they collect behind you, then lead the crowd to the 🍒. <b>13 monsters</b> — the last classic layout!"
+      }[l];
+      return what+"<br>🟢 <b>Nobbins</b> chase you through tunnels — then turn red into <b>Hobbins</b> who dig through dirt and eat emeralds! "+
+        "When the last monster has come in, a <b>🍒 cherry</b> appears top-right: grab it (+1000) and <b>eat them</b> for 200, 400, 800…"+
+        "<br>Hold <b>arrows / WASD</b> or the <b>d-pad</b> to dig · <b>Space / X</b> or <b>🔥 FIRE</b> shoots a fireball (it needs a moment to recharge) · push bags sideways, never stand under one!";
+    }},
+  chess:{title:"Chess Pals",color:"#57a64b",labels:["Caught","Move"],
+    names:["Robo Puppy 🐶","Robo Fox 🦊","Robo Owl 🦉",
+           "Robo Wizard 🧙","Robo Grandmaster 👑"],
+    goal:l=>{
+      const how="Tap a piece to see where it can go — dots are moves, "+
+        "red rings are catches! Tap 💡 for a hint (it naps every second turn). "+
+        "Catch the king's safety: <b>checkmate</b> wins!";
+      if(typeof BD!=="undefined"&&BD.play==="local")
+        return "🧑 <b>Together here!</b> You play <b>white</b> at the bottom, "+
+          "the grown-up plays <b>black</b> at the top. Take turns!<br>"+how;
+      if(typeof BD!=="undefined"&&BD.play==="online")
+        return "🌐 Playing online with <b>"+
+          escapeHtml(bdOtherName())+"</b> — "+
+          (BDNET.role==="guest"
+            ?"joining is <b>free</b>, the host picked the level. You play <b>black</b>."
+            :"you picked the level and paid the 🎟️. You play <b>white</b>.")+
+          "<br>"+how;
+      const robo={1:"<b>Robo Puppy</b> is sleepy and silly — a great first game!",
+        2:"<b>Robo Fox</b> is waking up and watches your pieces.",
+        3:"<b>Robo Owl</b> thinks ahead. Guard your queen!",
+        4:"<b>Robo Wizard</b> plans traps. Use the 💡 wisely!",
+        5:"<b>Robo Grandmaster</b>! The smartest Robo of all. You can do it!"}[l];
+      return "🤖 "+robo+" You play <b>white</b> and go first.<br>"+how+
+        "<br>🧑 Tip: pick <b>Grown-up here</b> or <b>🌐 Two screens</b> "+
+        "on the level screen to play a person!";
+    }},
+  checkers:{title:"Checkers Pals",color:"#e8392f",labels:["Caught","Move"],
+    names:["Robo Chick 🐣","Robo Fox 🦊","Robo Owl 🦉",
+           "Robo Wizard 🧙","Robo Champion 🏆"],
+    goal:l=>{
+      const how="Step forward on the slant. <b>Jump over</b> a piece to catch it — "+
+        "if you can catch, you <b>must</b> (glowing pieces!), and a jump can "+
+        "keep going! Reach the far side to become a <b>king 👑</b>. "+
+        "Tap 💡 for a hint (it naps every second turn).";
+      if(typeof BD!=="undefined"&&BD.play==="local")
+        return "🧑 <b>Together here!</b> You play <b>cream</b> at the bottom, "+
+          "the grown-up plays <b>red</b> at the top. Take turns!<br>"+how;
+      if(typeof BD!=="undefined"&&BD.play==="online")
+        return "🌐 Playing online with <b>"+
+          escapeHtml(bdOtherName())+"</b> — "+
+          (BDNET.role==="guest"
+            ?"joining is <b>free</b>, the host picked the level. You play <b>red</b>."
+            :"you picked the level and paid the 🎟️. You play <b>cream</b>.")+
+          "<br>"+how;
+      const robo={1:"<b>Robo Chick</b> hops around happily — a great first game!",
+        2:"<b>Robo Fox</b> starts guarding its pieces.",
+        3:"<b>Robo Owl</b> plans double jumps. Watch out!",
+        4:"<b>Robo Wizard</b> sets traps. Use the 💡 wisely!",
+        5:"<b>Robo Champion</b>! The smartest Robo of all. You can do it!"}[l];
+      return "🤖 "+robo+" You play <b>cream</b> and go first.<br>"+how+
+        "<br>🧑 Tip: pick <b>Grown-up here</b> or <b>🌐 Two screens</b> "+
+        "on the level screen to play a person!";
     }}
 };
 const SNAKE_TARGET=[5,8,11,14,18];
@@ -352,9 +455,13 @@ const MEM_PAIRS=[3,6,8,10,12];
 
    PLAY-PASS DEPENDENCY (one currency): educational games
    (EDU_GAMES — Web Hero Math, ABC Letters, Logic Lab,
-   Little Coder and Water Works) earn EDU_REWARD passes per
-   completed level,
-   replays included. In every fun game, level 1 is always open
+   Little Coder and Water Works) earn EDU_REWARD passes only
+   for finishing the FRONTIER level — the next uncompleted
+   one (see eduFrontier). Replays of completed levels are
+   practice: playable, stars can improve, but no tickets, so
+   moving forward is what pays. Once every level of a learning
+   game is completed, its highest level becomes the frontier
+   and keeps earning, so there is always a way to earn. In every fun game, level 1 is always open
    and each further level has TWO unlock dependencies: (a) the
    previous level passed — `unlocked[g]` is that frontier, the
    highest level whose previous level is passed — and (b) the
@@ -375,15 +482,15 @@ const MEM_PAIRS=[3,6,8,10,12];
 const EDU_GAMES=new Set(["math","letters","logic","coder","water"]);
 const EDU_ORDER=["math","letters","logic","coder","water"];
 const isEdu=g=>EDU_GAMES.has(g);
-const EDU_REWARD={passes:3};        /* per educational level finished */
+const EDU_REWARD={passes:3};        /* per frontier level finished */
 const PLAY_COST=1;                  /* starting an open fun level */
 const UNLOCK_PLAY_COST=2;           /* unblocking a new level + playing it */
 const STARTER_PASSES=3;             /* one-time grant on migration */
 const SAVE_KEY="goshas-games-progress-v1";
-const unlocked={platform:1,turbo:1,cube:1,powder:1,math:1,letters:1,logic:1,coder:1,water:1,snake:1,breakout:1,memory:1,maze:1};
-const stars={platform:{},turbo:{},cube:{},powder:{},math:{},letters:{},logic:{},coder:{},water:{},snake:{},breakout:{},memory:{},maze:{}};
+const unlocked={platform:1,turbo:1,cube:1,powder:1,math:1,letters:1,logic:1,coder:1,water:1,snake:1,breakout:1,memory:1,maze:1,digger:1};
+const stars={platform:{},turbo:{},cube:{},powder:{},math:{},letters:{},logic:{},coder:{},water:{},snake:{},breakout:{},memory:{},maze:{},digger:{}};
 let passBalance=STARTER_PASSES;
-const keyUnlocked={platform:[],turbo:[],cube:[],powder:[],math:[],letters:[],logic:[],coder:[],water:[],snake:[],breakout:[],memory:[],maze:[]};
+const keyUnlocked={platform:[],turbo:[],cube:[],powder:[],math:[],letters:[],logic:[],coder:[],water:[],snake:[],breakout:[],memory:[],maze:[],digger:[]};
 const grandfathered={platform:1,turbo:1,cube:1,powder:1,math:1,letters:1,logic:1,coder:1,water:1,snake:1,breakout:1,memory:1,maze:1};
 let migratedSave=false;
 
@@ -411,7 +518,8 @@ const PROFILES_KEY="goshas-games-profiles-v1";
 const CLOUD_QUEUE_KEY="goshas-games-cloud-queue-v1";
 const PROFILE_AVATARS=["🦸","🦁","🚀","🐼","🦊","🐸","🦄","🐙","⚽","🎸","🌈","🤖"];
 const GAME_ORDER=["platform","turbo","cube","powder","math","letters",
-                  "logic","coder","water","snake","breakout","memory","maze"];
+                  "logic","coder","water","snake","breakout","memory","maze",
+                  "chess","checkers","digger"];
 let profilesStore={version:1,activeId:null,profiles:[]};
 let syncState=(SUPABASE_URL&&SUPABASE_ANON_KEY)?"idle":"local";
 let cloudPushTimer=0,statsSaveAcc=0,selectedAvatar=PROFILE_AVATARS[0];
@@ -929,225 +1037,4 @@ function applyProgressData(data){
                saves: finishing level 5 before the underground
                levels existed readies level 6, finishing level 10
                readies the Moscow trip (11), finishing level 13
-               readies Tel Aviv (14), and finishing Miami (28)
-               readies the Underwater Reef (29, 2 passes to
-               unlock + play like every new fun level); the same
-               rule readies Jungle (30) after the Reef, and so on
-               through Candy Land, Rainbow Clouds, Dinosaur
-               Valley and the Volcano Core finale (34); the same
-               rule readies Water Works level 6 (Fire Truck) for
-               anyone who already finished Rainbow Falls (5), and
-               so on through the Grand Fountain (10) — existing
-               stars, unlocks, passes and profiles are untouched */
-            if(l<maxL)unlocked[g]=Math.max(unlocked[g],l+1);
-          }
-        }
-      }
-    }
-    /* saves from before ABC Letters / Logic Lab / Little Coder /
-       Water Works existed simply lack those games: they start
-       fresh (level 1,
-       no stars) while every existing star/unlock/pass above
-       is preserved exactly; mark migrated so the new shape of
-       the save is frozen right away */
-    if(EDU_ORDER.some(g=>g!=="math"&&
-       !(data.unlocked&&Number.isFinite(data.unlocked[g]))))
-      migratedSave=true;
-    /* saves from before Cube Builder existed simply lack it: it
-       starts fresh (level 1 open, no stars, nothing grandfathered
-       beyond level 1) while every existing star/unlock/pass is
-       preserved exactly; freeze the new save shape right away */
-    if(!(data.unlocked&&Number.isFinite(data.unlocked.cube)))
-      migratedSave=true;
-    /* saves from before Powder Ride 3D existed simply lack it: it
-       starts fresh (level 1 open, no stars, nothing grandfathered
-       beyond level 1) while every existing star/unlock/pass is
-       preserved exactly; freeze the new save shape right away */
-    if(!(data.unlocked&&Number.isFinite(data.unlocked.powder)))
-      migratedSave=true;
-    /* old key+pass saves: the key balance converts into play
-       passes 1:1 (added below, once passes are known) and the
-       keys field is dropped from the save — one currency now */
-    const legacyKeys=Number.isFinite(data.keys)
-      ?Math.max(0,Math.floor(data.keys)):0;
-    if(Number.isFinite(data.keys))migratedSave=true;
-    const hasKeyData=Number.isFinite(data.keys)||
-      (data.keyUnlocked&&typeof data.keyUnlocked==="object")||
-      (data.grandfathered&&typeof data.grandfathered==="object");
-    if(hasKeyData){
-      for(const g of Object.keys(GAMES)){
-        const maxL=gameLevels(g);
-        const list=data.keyUnlocked&&data.keyUnlocked[g];
-        if(Array.isArray(list))
-          keyUnlocked[g]=[...new Set(list
-            .filter(l=>Number.isInteger(l)&&l>=2&&l<=maxL))].sort((a,b)=>a-b);
-        const gf=data.grandfathered&&data.grandfathered[g];
-        if(Number.isFinite(gf))
-          grandfathered[g]=clamp(Math.floor(gf),1,maxL);
-      }
-    }else{
-      /* pre-dependency save: every level already unlocked stays
-         unlocked for free — unblocking is only needed beyond
-         this frontier */
-      for(const g of Object.keys(GAMES))grandfathered[g]=unlocked[g];
-      migratedSave=true;
-    }
-    if(Number.isFinite(data.passes))
-      passBalance=Math.max(0,Math.floor(data.passes));
-    else{
-      /* pre-pass save: starter passes, everything else preserved */
-      passBalance=STARTER_PASSES;
-      migratedSave=true;
-    }
-    if(legacyKeys>0)passBalance+=legacyKeys; /* keys → passes, 1:1 */
-}
-function loadProgress(){
-  try{
-    resetProgressGlobals();
-    const p=SHOT?null:activeProfile();
-    if(p){ /* the active profile's own stars/unlocks/tickets */
-      applyProgressData(cloneData(p.progress||{}));
-      return;
-    }
-    /* no profile yet (or screenshot mode): the pre-profile save.
-       It stays in the globals until the first profile is
-       created, which then inherits it exactly (migration). */
-    const raw=localStorage.getItem(SAVE_KEY);
-    if(!raw){migratedSave=true;return;} /* fresh: keep starter passes */
-    const data=JSON.parse(raw);
-    if(!data||typeof data!=="object"){migratedSave=true;return;}
-    applyProgressData(data);
-  }catch(e){/* corrupted or blocked storage: start fresh */
-    resetProgressGlobals();}
-}
-function saveProgress(){
-  if(SHOT)return; /* screenshot mode never touches progress or passes */
-  const snap=snapshotProgress();
-  const p=activeProfile();
-  if(p){
-    p.progress=snap;
-    p.updatedAt=Date.now();
-    ensureStats(p);
-    persistProfilesStore();
-  }
-  try{
-    /* legacy mirror of the active profile (or of the
-       not-yet-migrated save): older builds still read it */
-    localStorage.setItem(SAVE_KEY,JSON.stringify(snap));
-  }catch(e){/* storage blocked: progress lasts for this session */}
-  scheduleCloudPush();
-}
-loadProfilesStore();
-loadProgress();
-if(migratedSave)saveProgress(); /* freeze grandfathering + starter passes */
-/* ---- profile picker UI ---- */
-function refreshProfileButton(){
-  const p=activeProfile();
-  $("profileAvatar").textContent=p?p.avatar:"👤";
-  $("profileName").textContent=p?p.name:"Who's playing?";
-  $("profileBtn").setAttribute("aria-label",p
-    ?"Playing as "+p.name+" — tap to switch player"
-    :"Choose who is playing");
-  updateSyncBadge();
-}
-function renderProfileGrid(){
-  const grid=$("profileGrid");grid.innerHTML="";
-  for(const p of profilesStore.profiles){
-    const t=profileTotals(p);
-    const b=document.createElement("button");
-    b.type="button";
-    b.className="profile-card"+(p.id===profilesStore.activeId?" current":"");
-    b.setAttribute("aria-label","Play as "+p.name+
-      (p.pinHash?", PIN protected":""));
-    const av=document.createElement("span");av.className="pc-avatar";
-    av.textContent=p.avatar;
-    const nm=document.createElement("span");nm.className="pc-name";
-    nm.textContent=p.name+(p.pinHash?" 🔒":"");
-    const sub=document.createElement("span");sub.className="pc-sub";
-    sub.textContent="★ "+t.stars+" · 🎟️ ×"+t.passes;
-    b.append(av,nm,sub);
-    b.addEventListener("click",()=>{sfx.pop();chooseProfile(p);});
-    grid.appendChild(b);
-  }
-  $("profileIntro").textContent=profilesStore.profiles.length
-    ?"Tap your name — your stars, levels and 🎟️ tickets are saved just for you."
-    :"Let's make your player! Your stars, levels and 🎟️ tickets will be saved just for you.";
-  $("profileCloseBtn").style.display=activeProfile()?"":"none";
-}
-function showProfileSection(which){
-  $("profileMain").style.display=which==="main"?"":"none";
-  $("profileCreate").style.display=which==="create"?"":"none";
-  $("pinForm").style.display=which==="pin"?"":"none";
-}
-function showProfileSheet(){
-  if(SHOT)return;
-  renderProfileGrid();
-  if(profilesStore.profiles.length)showProfileSection("main");
-  else openCreateForm();
-  $("profileSheet").classList.add("show");
-}
-function hideProfileSheet(){$("profileSheet").classList.remove("show");}
-function openCreateForm(){
-  const first=!profilesStore.profiles.length;
-  $("profileCreateNote").textContent=first
-    ?"All the stars and tickets already earned on this device will belong to this player. 🎉"
-    :"A new player starts fresh — their own stars, levels and 🎟️ tickets.";
-  const nameInput=$("profileNameInput");
-  nameInput.value=first?"Simon":"";
-  $("profilePinInput").value="";
-  $("profileCreateError").textContent="";
-  selectedAvatar=PROFILE_AVATARS[0];
-  renderAvatarRow();
-  $("profileCreateBack").style.display=first?"none":"";
-  showProfileSection("create");
-  /* no autofocus on touch: the keyboard would cover the avatars */
-  if(window.matchMedia&&matchMedia("(pointer:fine)").matches)
-    setTimeout(()=>{try{nameInput.focus();nameInput.select();}catch(e){}},60);
-}
-function renderAvatarRow(){
-  const row=$("avatarRow");row.innerHTML="";
-  for(const av of PROFILE_AVATARS){
-    const b=document.createElement("button");
-    b.type="button";
-    b.className="avatar-pick"+(av===selectedAvatar?" sel":"");
-    b.textContent=av;
-    b.setAttribute("aria-label","Avatar "+av);
-    b.setAttribute("aria-pressed",av===selectedAvatar?"true":"false");
-    b.addEventListener("click",()=>{sfx.pop();selectedAvatar=av;renderAvatarRow();});
-    row.appendChild(b);
-  }
-}
-function openPinForm(profile,title,note,onSuccess){
-  pinTarget=profile;pinSuccess=onSuccess;
-  $("pinTitle").textContent=title;
-  $("pinNote").textContent=note;
-  $("pinInput").value="";$("pinError").textContent="";
-  showProfileSection("pin");
-  $("profileSheet").classList.add("show");
-  setTimeout(()=>{try{$("pinInput").focus();}catch(e){}},60);
-}
-async function chooseProfile(p){
-  if(p.id===profilesStore.activeId){hideProfileSheet();return;}
-  if(p.pinHash){
-    openPinForm(p,"Hi "+p.name+"! 🔒","Enter your secret PIN to play as "+p.name+".",
-      ()=>activateProfile(p));
-    return;
-  }
-  await activateProfile(p);
-}
-async function activateProfile(p){
-  flushStats(); /* save the outgoing player's time first */
-  profilesStore.activeId=p.id;
-  ensureStats(p);
-  resetProgressGlobals();
-  applyProgressData(cloneData(p.progress||{}));
-  persistProfilesStore();
-  saveProgress();
-  hideProfileSheet();hideStatsSheet();
-  refreshProfileButton();refreshHome();
-  if(view!=="home")goHome();
-  /* cloud pull on select (merge-safe, never downgrades);
-     the picker is already closed, merged gains refresh home */
-  pullProfileCloud(p);
-  /* opened from a Maze Muncher join link? join the room now */
-  if(typeof mazeAutoJoinFromLink==="function")mazeAuto
+               readies Te

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#10131f">
-<meta name="description" content="Thirteen games with levels: Super Pip Adventure (34 levels, from Green Hills to Paris, the Norway fjords, the Moon, Mars, a winter Ski Mountain, London, Egypt, Tokyo, Australia, a Florida tour — Sarasota manatees, Orlando theme parks and Miami — a swim through the Underwater Reef, then the Jungle, Candy Land, Rainbow Clouds, Dinosaur Valley and the Volcano Core; bonk ? blocks and secret spots for mushroom bonuses — red grows Pip big with a shield heart, green gives +1 heart, blue zooms, gold is invincible star power, bubble mushrooms float in the reef), Turbo Dash, Cube Builder (mine blocks, build bridges, collect crystals), Powder Ride 3D (downhill skiing and snowboarding in 3D), Web Hero Math, ABC Letters, Logic Lab (odd one out, sorting, patterns and mazes — no sound needed), Little Coder (tap arrows to guide a robot to the star), Water Works (10 levels — turn the pipes to guide the water stream to the flowers, the thirsty elephant, the duck pond, a fire truck, a pirate ship, an ice rink, a rocket and the grand fountain, with two targets at once in the later levels), Snake, Brick Breaker, Memory Match and Maze Muncher (guide Chomp through five classic arcade mazes solo, or team up online with a teal second Chomp — scan the QR code, open the join link, or tap the animal code; munch every dot, grab power pellets to chase the ghosts and find the fruit bonus).">
-<meta name="app-version" content="v50-4e19569584">
+<meta name="description" content="Sixteen games with levels: Super Pip Adventure (37 levels, from Green Hills to Paris, the Norway fjords, the Moon, Mars, a winter Ski Mountain, London, Egypt, Tokyo, Australia, a Florida tour — Sarasota manatees, Orlando theme parks and Miami — a swim through the Underwater Reef, then the Jungle, Candy Land, Rainbow Clouds, Dinosaur Valley and the Volcano Core, and finally a sky trilogy: ride and steer friendly drones over the city rooftops, pilot the rocket through an asteroid field to the Moon, and bounce around the Moon base in low gravity with the rover, the lander and a flag to plant; bonk ? blocks and secret spots for mushroom bonuses — red grows Pip big with a shield heart, green gives +1 heart, blue zooms, gold is invincible star power, bubble mushrooms float in the reef), Turbo Dash, Cube Builder (10 levels — mine blocks, build bridges, collect crystals and diamonds, climb vines in the Jungle Temple, swim the Ocean Monument, bridge the lava of the Ember Fortress, hop the Void Islands and climb Diamond Mountain), Powder Ride 3D (downhill skiing and snowboarding in 3D), Web Hero Math, ABC Letters, Logic Lab (odd one out, sorting, patterns and mazes — no sound needed), Little Coder (10 levels — tap arrows to guide a robot to the star: longer paths, two gems, repeat loops, two robots at once and big mazes), Water Works (10 levels — turn the pipes to guide the water stream to the flowers, the thirsty elephant, the duck pond, a fire truck, a pirate ship, an ice rink, a rocket and the grand fountain, with two targets at once in the later levels), Snake, Brick Breaker, Memory Match and Maze Muncher (guide Chomp through five classic arcade mazes solo, or team up online with a teal second Chomp — scan the QR code, open the join link, or tap the animal code; munch every dot, grab power pellets to chase the ghosts and find the fruit bonus), Digger Classic (the eight original 15x10 digging layouts, exactly as in the classic game — carve tunnels through the dirt, scoop up emeralds, drop money bags on the green Nobbins before they turn into red digging Hobbins, shoot fireballs, and grab the cherry to chase them back), Chess Pals and Checkers Pals (friendly pieces with faces, a hint light bulb, play Robo the robot through five strengths, a grown-up on the same screen, or two screens online with a QR code, join link or animal code — the guest joins free).">
+<meta name="app-version" content="v58-ca659b66c1">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -30,7 +30,7 @@
       <button type="button" class="icon-btn" id="statsBtn" aria-label="Parent stats dashboard">📊</button>
       <span class="keys-pill passes-pill" id="homePasses" aria-label="Play passes — earn passes in the learning games; playing a fun level costs 1 pass, unlocking a new level and playing it costs 2">🎟️ ×3</span>
       <span class="stars-total" id="homeStars" aria-label="Total stars"></span>
-      <button class="icon-btn sound-btn" aria-label="Toggle sound">🔊</button>
+      <button class="icon-btn sound-btn" aria-label="Sound off — tap to turn sound on" aria-pressed="false">🔇</button>
     </div>
     <nav class="shelf" aria-label="Games">
       <button class="card" data-game="platform" aria-label="Super Pip Adventure — choose a level">
@@ -40,7 +40,7 @@
           <span class="mountain"></span><span class="hill"></span><span class="hill h2"></span><span class="tree"></span>
           <span class="coin"></span><span class="qblock">?</span><span class="pipe"></span><span class="hero-dot"></span>
         </span>
-        <span class="name">Super Pip Adventure <span class="got" data-got="platform"></span><span class="lv">34 levels</span></span>
+        <span class="name">Super Pip Adventure <span class="got" data-got="platform"></span><span class="lv">37 levels</span></span>
       </button>
       <button class="card" data-game="turbo" aria-label="Turbo Dash — choose a level">
         <span class="art art-turbo" aria-hidden="true">
@@ -69,7 +69,7 @@
           <span class="cb-hero"></span>
           <span class="cb-ground"></span>
         </span>
-        <span class="name">Cube Builder <span class="got" data-got="cube"></span><span class="lv">5 levels</span></span>
+        <span class="name">Cube Builder <span class="got" data-got="cube"></span><span class="lv">10 levels</span></span>
       </button>
       <button class="card" data-game="powder" aria-label="Powder Ride 3D — choose a level">
         <span class="art art-powder" aria-hidden="true">
@@ -136,7 +136,7 @@
           <span class="cd-arrow" style="left:52%;bottom:44%;background:linear-gradient(160deg,#c9a6ff,#8a4ae0)">↑</span>
           <span class="cd-robot">🤖</span>
         </span>
-        <span class="name">Little Coder <span class="got" data-got="coder"></span><span class="lv">5 levels</span></span>
+        <span class="name">Little Coder <span class="got" data-got="coder"></span><span class="lv">10 levels</span></span>
       </button>
       <button class="card" data-game="water" aria-label="Water Works — choose a level">
         <span class="art art-water" aria-hidden="true">
@@ -202,6 +202,43 @@
         </span>
         <span class="name">Maze Muncher <span class="got" data-got="maze"></span><span class="lv">5 levels · 2P online</span></span>
       </button>
+      <button class="card" data-game="digger" aria-label="Digger Classic — choose a level">
+        <span class="art art-digger" aria-hidden="true">
+          <span class="dg-badge">8 CLASSIC LEVELS</span>
+          <span class="dg-tunnel" style="left:6%;top:56%;width:62%;height:15%"></span>
+          <span class="dg-tunnel" style="left:56%;top:14%;width:13%;height:56%"></span>
+          <span class="dg-em" style="left:8%;top:10%"></span>
+          <span class="dg-em" style="left:17%;top:10%"></span>
+          <span class="dg-em" style="left:8%;top:27%"></span>
+          <span class="dg-em" style="left:17%;top:27%"></span>
+          <span class="dg-em" style="left:80%;top:58%"></span>
+          <span class="dg-em" style="left:89%;top:58%"></span>
+          <span class="dg-bag" style="left:34%;top:8%"></span>
+          <span class="dg-mobile" style="left:20%;top:50%"></span>
+          <span class="dg-nib" style="right:7%;top:16%"></span>
+        </span>
+        <span class="name">Digger Classic <span class="got" data-got="digger"></span><span class="lv">8 levels</span></span>
+      </button>
+      <button class="card" data-game="chess" aria-label="Chess Pals — choose a level">
+        <span class="art art-chess" aria-hidden="true">
+          <span class="bd-2p-badge">🌐 2P online</span>
+          <span class="cp bulb">💡</span>
+          <span class="cp queen">♛</span>
+          <span class="cp knight">♞</span>
+          <span class="cp pawn">♟</span>
+        </span>
+        <span class="name">Chess Pals <span class="got" data-got="chess"></span><span class="lv">5 levels · 2P online</span></span>
+      </button>
+      <button class="card" data-game="checkers" aria-label="Checkers Pals — choose a level">
+        <span class="art art-checkers" aria-hidden="true">
+          <span class="bd-2p-badge">🌐 2P online</span>
+          <span class="disc cream" style="left:12%;bottom:12%"></span>
+          <span class="disc red" style="left:40%;bottom:34%"><span class="crown">👑</span></span>
+          <span class="disc cream" style="right:12%;bottom:12%"></span>
+          <span class="disc red" style="right:24%;top:10%;width:15%"></span>
+        </span>
+        <span class="name">Checkers Pals <span class="got" data-got="checkers"></span><span class="lv">5 levels · 2P online</span></span>
+      </button>
     </nav>
   </div>
   <div class="install-bar">
@@ -221,12 +258,18 @@
       <div class="titles"><h2 id="levelGameTitle"></h2><div class="sub" id="levelSub">Choose a level</div></div>
       <span class="keys-pill passes-pill" id="levelPasses" aria-label="Play passes — playing a fun level costs 1 pass, unlocking a new level and playing it costs 2">🎟️ ×3</span>
       <span class="stars-total" id="levelStars"></span>
-      <button class="icon-btn sound-btn" aria-label="Toggle sound">🔊</button>
+      <button class="icon-btn sound-btn" aria-label="Sound off — tap to turn sound on" aria-pressed="false">🔇</button>
     </div>
     <div id="mazeModeBar" aria-label="Maze Muncher players">
       <button type="button" class="mz-mode-btn" id="mazeSoloBtn" aria-pressed="true">🟡 1 player</button>
       <button type="button" class="mz-mode-btn online" id="mazeOnlineBtn" aria-pressed="false">🌐 2 players online</button>
       <div id="mazeModeNote" aria-live="polite"></div>
+    </div>
+    <div id="boardModeBar" aria-label="Chess and checkers players">
+      <button type="button" class="mz-mode-btn" id="boardRoboBtn" aria-pressed="true">🤖 Play Robo</button>
+      <button type="button" class="mz-mode-btn" id="boardLocalBtn" aria-pressed="false">🧑 Grown-up here</button>
+      <button type="button" class="mz-mode-btn online" id="boardOnlineBtn" aria-pressed="false">🌐 Two screens</button>
+      <div id="boardModeNote" aria-live="polite"></div>
     </div>
     <div class="levels" id="levelGrid"></div>
   </div>
@@ -240,7 +283,7 @@
       <div class="titles" id="gameTitles"><h2 id="gameTitle"></h2><div class="sub" id="gameSub"></div></div>
       <button class="icon-btn" id="pauseBtn" aria-label="Pause">⏸</button>
       <button class="icon-btn" id="restartBtn" aria-label="Restart level">↻</button>
-      <button class="icon-btn sound-btn" aria-label="Toggle sound">🔊</button>
+      <button class="icon-btn sound-btn" aria-label="Sound off — tap to turn sound on" aria-pressed="false">🔇</button>
     </div>
     <div class="hud" aria-live="polite">
       <div class="chip" id="hudScoreChip"><small>Score</small><b id="hudScore">0</b></div>
@@ -249,6 +292,7 @@
       <div class="chip" id="hudChipB"><small id="hudLabelB">Lives</small><b id="hudB">♥♥♥</b></div>
       <div class="chip" id="hudFxChip" aria-label="Mushroom power-ups"></div>
       <div class="chip" id="hudTimeChip"><small>Time</small><b id="hudTime">0:00</b></div>
+      <div class="chip" id="hudPowerChip" aria-label="Power time left"><span class="pw-dot" aria-hidden="true"></span><b>Power</b><span class="pw-bar" aria-hidden="true"><i id="hudPowerFill"></i></span></div>
       <div class="hud-progress" id="hudProgress" role="progressbar" aria-label="Level progress"
            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="hudProgressFill"></i></div>
     </div>
@@ -331,6 +375,34 @@
         <div class="water-board" id="waterBoard" aria-label="Pipe board — tap a pipe to turn it"></div>
         <div class="water-feedback" id="waterFeedback" aria-live="polite"></div>
       </div>
+      <div id="boardGame" aria-label="Chess and checkers board">
+        <div class="bd-wrap">
+          <div class="bd-pcard" id="bdCardTop">
+            <span class="bd-av" id="bdAvTop">🤖</span>
+            <div class="bd-who"><div class="bd-name" id="bdNameTop"></div>
+              <div class="bd-cap" id="bdCapTop"></div></div>
+            <span class="bd-think" id="bdThink" hidden>🤔</span>
+          </div>
+          <div class="bd-board" id="bdBoard" role="grid" aria-label="Game board — tap a piece, then tap where it goes"></div>
+          <div class="bd-bottom">
+            <div class="bd-pcard" id="bdCardBot">
+              <span class="bd-av" id="bdAvBot">🧒</span>
+              <div class="bd-who"><div class="bd-name" id="bdNameBot"></div>
+                <div class="bd-cap" id="bdCapBot"></div></div>
+            </div>
+            <button type="button" class="bd-undo" id="bdUndo" aria-label="Take back the last move">↩</button>
+            <button type="button" class="bd-hint" id="bdHint" aria-label="Hint — show me a good move">💡<span class="bd-zz" id="bdHintZz" hidden>💤</span></button>
+          </div>
+          <div class="bd-status" id="bdStatus" aria-live="polite"></div>
+        </div>
+        <div class="bd-promo" id="bdPromo" role="dialog" aria-modal="true" aria-labelledby="bdPromoTitle">
+          <div class="bd-promo-card">
+            <h3 id="bdPromoTitle">Your pawn made it! 🎉</h3>
+            <p>Pick what it becomes:</p>
+            <div class="bd-promo-row" id="bdPromoRow"></div>
+          </div>
+        </div>
+      </div>
       <div class="overlay" id="overlay">
         <div>
           <h3 id="ovTitle">Ready?</h3>
@@ -354,7 +426,10 @@
         <button data-hold="right" aria-label="Move right">▶</button>
       </div>
       <button id="enterBtn" aria-label="Go down the pipe">▼</button>
-      <button class="jump" data-hold="jump" aria-label="Jump">▲</button>
+      <div class="cluster">
+        <button class="down-btn" data-hold="down" aria-label="Fly down">▼</button>
+        <button class="jump" id="jumpBtn" data-hold="jump" aria-label="Jump">▲</button>
+      </div>
     </div>
     <div class="pad" id="padTurbo" aria-label="Turbo Dash touch controls">
       <div class="cluster">
@@ -369,6 +444,7 @@
     <div class="pad" id="padCube" aria-label="Cube Builder touch controls">
       <div class="cluster">
         <button data-hold="left" aria-label="Move left">◀</button>
+        <button data-hold="down" aria-label="Dive or climb down">▼</button>
         <button data-hold="right" aria-label="Move right">▶</button>
       </div>
       <div class="cluster">
@@ -403,6 +479,13 @@
           <button data-mdir="left" aria-label="Move left">◀</button><span class="mz-center" id="mzPadCenter1" aria-hidden="true">🟡</span><button data-mdir="right" aria-label="Move right">▶</button>
           <span></span><button data-mdir="down" aria-label="Move down">▼</button><span></span>
         </div>
+      </div>
+    </div>
+    <div class="pad" id="padDigger" aria-label="Digger Classic touch controls">
+      <div class="dpad" aria-label="Digging controls — hold an arrow to dig, tap FIRE to shoot">
+        <span></span><button data-ddir="up" aria-label="Dig up">▲</button><span></span>
+        <button data-ddir="left" aria-label="Dig left">◀</button><button class="dg-fire" id="dgFireBtn" aria-label="Shoot fireball">🔥<br>FIRE</button><button data-ddir="right" aria-label="Dig right">▶</button>
+        <span></span><button data-ddir="down" aria-label="Dig down">▼</button><span></span>
       </div>
     </div>
   </div>
@@ -446,6 +529,10 @@
 
 <div class="sheet maze-lobby-sheet" id="mazeLobbySheet" role="dialog" aria-modal="true" aria-labelledby="mazeLobbyTitle">
   <div class="sheet-card" id="mazeLobbyCard"></div>
+</div>
+
+<div class="sheet maze-lobby-sheet" id="boardLobbySheet" role="dialog" aria-modal="true" aria-labelledby="boardLobbyTitle">
+  <div class="sheet-card" id="boardLobbyCard"></div>
 </div>
 
 <div class="sheet profile-sheet" id="profileSheet" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
@@ -514,6 +601,6 @@
 </div>
 
 <!--three-loader-->
-<script>Promise.all(['code/style-part1.txt','code/style-part2.txt','code/style-part3.txt','code/style-part4.txt','code/style-part5.txt','code/style-part6.txt','code/style-part7.txt','code/style-part8.txt','code/style-part9.txt','code/three-part1.txt','code/three-part2.txt','code/three-part3.txt','code/three-part4.txt','code/three-part5.txt','code/three-part6.txt','code/three-part7.txt','code/three-part8.txt','code/three-part9.txt','code/three-part10.txt','code/three-part11.txt','code/three-part12.txt','code/three-part13.txt','code/three-part14.txt','code/app-part1.txt','code/app-part2.txt','code/app-part3.txt','code/app-part4.txt','code/app-part5.txt','code/app-part6.txt','code/app-part7.txt','code/app-part8.txt','code/app-part9.txt','code/app-part10.txt','code/app-part11.txt','code/app-part12.txt','code/app-part13.txt','code/app-part14.txt','code/app-part15.txt','code/app-part16.txt','code/app-part17.txt','code/app-part18.txt','code/app-part19.txt','code/app-part20.txt','code/app-part21.txt','code/app-part22.txt','code/app-part23.txt','code/app-part24.txt','code/app-part25.txt','code/app-part26.txt','code/app-part27.txt','code/app-part28.txt','code/app-part29.txt','code/app-part30.txt','code/app-part31.txt','code/app-part32.txt','code/app-part33.txt','code/app-part34.txt','code/app-part35.txt','code/app-part36.txt'].map(u=>fetch(u).then(r=>r.text()))).then(p=>{var st=document.createElement('style');st.textContent=p.slice(0,9).join('');document.head.appendChild(st);(0,eval)(p.slice(9).join(''));}).catch(e=>console.error(e));</script>
+<script>Promise.all(['code/style-part1.txt','code/style-part2.txt','code/style-part3.txt','code/style-part4.txt','code/style-part5.txt','code/style-part6.txt','code/style-part7.txt','code/style-part8.txt','code/style-part9.txt','code/style-part10.txt','code/three-part1.txt','code/three-part2.txt','code/three-part3.txt','code/three-part4.txt','code/three-part5.txt','code/three-part6.txt','code/three-part7.txt','code/three-part8.txt','code/three-part9.txt','code/three-part10.txt','code/three-part11.txt','code/three-part12.txt','code/three-part13.txt','code/three-part14.txt','code/app-part1.txt','code/app-part2.txt','code/app-part3.txt','code/app-part4.txt','code/app-part5.txt','code/app-part6.txt','code/app-part7.txt','code/app-part8.txt','code/app-part9.txt','code/app-part10.txt','code/app-part11.txt','code/app-part12.txt','code/app-part13.txt','code/app-part14.txt','code/app-part15.txt','code/app-part16.txt','code/app-part17.txt','code/app-part18.txt','code/app-part19.txt','code/app-part20.txt','code/app-part21.txt','code/app-part22.txt','code/app-part23.txt','code/app-part24.txt','code/app-part25.txt','code/app-part26.txt','code/app-part27.txt','code/app-part28.txt','code/app-part29.txt','code/app-part30.txt','code/app-part31.txt','code/app-part32.txt','code/app-part33.txt','code/app-part34.txt','code/app-part35.txt','code/app-part36.txt','code/app-part37.txt','code/app-part38.txt','code/app-part39.txt'].map(u=>fetch(u).then(r=>r.text()))).then(p=>{var st=document.createElement('style');st.textContent=p.slice(0,10).join('');document.head.appendChild(st);(0,eval)(p.slice(10).join(''));}).catch(e=>console.error(e));</script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script></body>
 </html>
