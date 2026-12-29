@@ -1,1249 +1,1330 @@
-6,y+16);ctx.lineTo(x+36,y+32);
-    ctx.moveTo(x+24,y+32);ctx.lineTo(x+24,y+CTS);
-    ctx.stroke();
-  }else if(ch==="O"){
-    for(let i=0;i<3;i++){
-      const gx=x+11+cubeHash(cx*5+i,cy*9)*26;
-      const gy=y+10+cubeHash(cx*9,cy*5+i)*26;
-      ctx.fillStyle="#7ae0ff";
-      ctx.beginPath();
-      ctx.moveTo(gx,gy-7);ctx.lineTo(gx+5,gy);ctx.lineTo(gx,gy+7);
-      ctx.lineTo(gx-5,gy);ctx.closePath();ctx.fill();
-      ctx.fillStyle="rgba(255,255,255,.85)";ctx.fillRect(gx-1.5,gy-4,3,3);
-    }
-  }else if(ch==="E"){
-    ctx.fillStyle=c.top;
-    for(let i=0;i<4;i++){
-      const px=x+5+cubeHash(cx*13+i,cy*7)*34;
-      const py=y+5+cubeHash(cx*7,cy*13+i)*34;
-      ctx.globalAlpha=.7;ctx.fillRect(px,py,8,8);ctx.globalAlpha=1;
-    }
-  }else if(ch==="I"){
-    ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=3;
-    ctx.beginPath();ctx.moveTo(x+8,y+CTS-8);ctx.lineTo(x+24,y+10);
-    ctx.moveTo(x+22,y+CTS-6);ctx.lineTo(x+38,y+14);ctx.stroke();
+    ell(gx,gy,4,4,"rgba(255,233,138,.9)");
+    ell(gx+44,gy+34,4,4,"rgba(124,198,247,.9)");
   }
-  /* bevel shading */
-  ctx.fillStyle="rgba(255,255,255,.20)";ctx.fillRect(x,y,CTS,3);
-  ctx.fillRect(x,y,3,CTS);
-  ctx.fillStyle="rgba(0,0,0,.20)";ctx.fillRect(x,y+CTS-3,CTS,3);
-  ctx.fillRect(x+CTS-3,y,3,CTS);
-  ctx.strokeStyle="rgba(20,16,10,.28)";ctx.lineWidth=1.5;
-  ctx.strokeRect(x+.75,y+.75,CTS-1.5,CTS-1.5);
-}
-function cubeDrawHero(t){
-  const x=CB.x-CB.cam,y=CB.y-CB.camY;
-  if(CB.invT>0&&Math.floor(t*14)%2===0&&!CB.won)ctx.globalAlpha=.45;
-  const f=CB.face;
-  const walk=CB.ground&&Math.abs(CB.vx)>20?Math.sin(CB.runPh*2)*7:0;
-  const bob=CB.ground&&Math.abs(CB.vx)>20?Math.abs(Math.sin(CB.runPh*2))*2.5:0;
-  ctx.save();ctx.translate(x+CB.w/2,y-bob);ctx.scale(f,1);
-  /* legs + boots */
-  ctx.fillStyle="#2f68d8";
-  ctx.fillRect(-13+walk*.6,28,11,13);ctx.fillRect(3-walk*.6,28,11,13);
-  ctx.fillStyle="#6e3b12";
-  ctx.fillRect(-14+walk*.6,39,13,6);ctx.fillRect(2-walk*.6,39,13,6);
-  /* body: red shirt, belt */
-  ctx.fillStyle="#e83a30";ctx.fillRect(-14,12,28,18);
-  ctx.fillStyle="rgba(255,255,255,.25)";ctx.fillRect(-14,12,28,4);
-  ctx.fillStyle="#ffc93c";ctx.fillRect(-14,26,28,4);
-  /* back arm */
-  ctx.fillStyle="#ffcf9e";ctx.fillRect(-19,14-walk*.5,7,15);
-  ctx.fillStyle="#c62820";ctx.fillRect(-19,12-walk*.5,7,7);
-  /* head: blocky, teal cap */
-  ctx.fillStyle="#ffcf9e";ctx.fillRect(-13,-16,27,27);
-  ctx.fillStyle="rgba(0,0,0,.10)";ctx.fillRect(8,-16,6,27);
-  ctx.fillStyle="#14b8a6";ctx.fillRect(-14,-21,29,9);
-  ctx.fillRect(2,-14,17,5); /* cap brim */
-  ctx.fillStyle="#0d9488";ctx.fillRect(-14,-21,29,3);
-  /* face */
-  ctx.fillStyle="#232946";
-  ctx.fillRect(3,-6,4.5,6.5);ctx.fillRect(-7,-6,4.5,6.5);
-  ctx.fillStyle="#fff";ctx.fillRect(4.5,-5,1.8,1.8);ctx.fillRect(-5.5,-5,1.8,1.8);
-  ctx.strokeStyle="#8a5527";ctx.lineWidth=2.4;ctx.lineCap="round";
-  ctx.beginPath();ctx.arc(1,2,5,.25,Math.PI-.6);ctx.stroke();
-  ctx.fillStyle="rgba(255,120,130,.55)";
-  ctx.beginPath();ctx.arc(10,2,3.4,0,6.29);ctx.fill();
-  /* front arm + pickaxe (swings while mining) */
-  const swing=CB.mining?Math.sin(t*22)*.9:(CB.ground?walk*.04:-.5);
-  ctx.save();ctx.translate(13,15);ctx.rotate(-.35+swing);
-  ctx.fillStyle="#ffcf9e";ctx.fillRect(-3,0,7,15);
-  ctx.fillStyle="#c62820";ctx.fillRect(-3,-2,7,7);
-  /* pickaxe */
-  ctx.save();ctx.translate(1,15);ctx.rotate(.7);
-  ctx.fillStyle="#96601f";ctx.fillRect(-2.5,-4,5,24);
-  ctx.strokeStyle="#8a929c";ctx.lineWidth=5;ctx.lineCap="round";
-  ctx.beginPath();ctx.arc(0,-6,13,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
-  ctx.restore();ctx.restore();
-  ctx.restore();
-  ctx.globalAlpha=1;
-}
-function cubeDrawEnemy(e,t){
-  const x=e.x-CB.cam,y=e.y-CB.camY;
-  if(x<-70||x>viewW+70)return;
-  if(e.dead){
-    if(e.squash>.45)return;
-    ctx.globalAlpha=1-e.squash*2;
-    ctx.fillStyle=e.type==="slime"?"#5ee07f":"#9b6bff";
-    ctx.fillRect(x-3,y+e.h-9,e.w+6,9);
-    ctx.globalAlpha=1;return;
+  /* ground + mission stepping stones */
+  const groundY=viewH*.86;
+  ctx.fillStyle=vgrad(groundY,0,viewH-groundY,[[0,"#2b3a8f"],[1,"#141b4d"]]);
+  ctx.fillRect(0,groundY,viewW,viewH-groundY);
+  for(let i=0;i<3;i++){
+    const px=viewW*(.3+.2*i);
+    ell(px,groundY+viewH*.05,30,9,
+      i<CD.done?"rgba(255,201,60,.95)":"rgba(255,255,255,.45)");
   }
-  const hop=e.type==="slime"&&!e.ground?1.08:1;
-  const squash=e.type==="slime"&&e.ground?.9:1;
-  ctx.save();ctx.translate(x+e.w/2,y+e.h);ctx.scale(1,squash*hop);
-  if(e.type==="slime"){
-    ctx.fillStyle="rgba(94,224,127,.88)";
-    ctx.beginPath();ctx.roundRect(-17,-34,34,34,9);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.4)";
-    ctx.beginPath();ctx.roundRect(-12,-31,13,9,5);ctx.fill();
-    ctx.fillStyle="#145c27";
-    ctx.fillRect(-9,-20,5,7);ctx.fillRect(5,-20,5,7);
-    ctx.strokeStyle="#145c27";ctx.lineWidth=2.4;ctx.lineCap="round";
-    ctx.beginPath();ctx.arc(0,-9,5,.3,Math.PI-.3);ctx.stroke();
-  }else{ /* grumb: grumpy purple cube critter */
-    ctx.fillStyle="#7a4ae0";ctx.fillRect(-17,-36,34,36);
-    ctx.fillStyle="#9b6bff";ctx.fillRect(-17,-36,34,8);
-    ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(10,-36,7,36);
-    ctx.fillStyle="#fff";ctx.fillRect(-11,-26,8,8);ctx.fillRect(4,-26,8,8);
-    ctx.fillStyle="#232946";
-    ctx.fillRect(-8+e.dir*2,-23,4,4);ctx.fillRect(7+e.dir*2,-23,4,4);
-    ctx.strokeStyle="#3a1d66";ctx.lineWidth=3;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(-12,-30);ctx.lineTo(-3,-27);
-    ctx.moveTo(12,-30);ctx.lineTo(3,-27);ctx.stroke();
-    ctx.fillStyle="#fff";
-    ctx.beginPath();ctx.moveTo(-7,-9);ctx.lineTo(-3,-9);ctx.lineTo(-5,-4);
-    ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(3,-9);ctx.lineTo(7,-9);ctx.lineTo(5,-4);
-    ctx.closePath();ctx.fill();
-    ctx.fillStyle="#4a2a8a"; /* little feet */
-    const step=Math.sin(t*10+e.x*.05)*3;
-    ctx.fillRect(-14+step,-3,11,4);ctx.fillRect(4-step,-3,11,4);
-  }
-  ctx.restore();
-}
-function drawCube(t){
-  const th=CUBE_THEMES[CB.theme];
-  ctx.setTransform(viewScale,0,0,viewScale,0,0);
-  /* sky */
-  const sky=ctx.createLinearGradient(0,0,0,viewH);
-  sky.addColorStop(0,th.sky[0]);sky.addColorStop(.55,th.sky[1]);
-  sky.addColorStop(1,th.sky[2]);
-  ctx.fillStyle=sky;ctx.fillRect(0,0,viewW,viewH);
-  /* blocky sun / moon + stars */
-  const sunX=viewW*.82-(CB.cam*.02)%60,sunY=viewH*.15;
-  ctx.fillStyle=th.sun;ctx.globalAlpha=.35;
-  ctx.fillRect(sunX-44,sunY-44,88,88);ctx.globalAlpha=1;
-  ctx.fillRect(sunX-30,sunY-30,60,60);
-  ctx.fillStyle="rgba(255,255,255,.5)";ctx.fillRect(sunX-30,sunY-30,60,10);
-  if(th.night){
-    ctx.fillStyle="#fff";
-    for(let i=0;i<46;i++){
-      const sx=(cubeHash(i,7)*2400-CB.cam*.12)%(viewW+40);
-      const sy=cubeHash(i,13)*viewH*.5;
-      ctx.globalAlpha=.4+cubeHash(i,3)*.6;
-      ctx.fillRect(sx<0?sx+viewW+40:sx,sy,3,3);
-    }
-    ctx.globalAlpha=1;
-  }
-  /* blocky clouds (parallax) */
-  ctx.fillStyle=th.cloud;
-  for(let i=0;i<7;i++){
-    const cw=90+cubeHash(i,21)*90;
-    let cx=(i*340+cubeHash(i,5)*160-CB.cam*.22+t*7)%(viewW+320);
-    if(cx<-320)cx+=viewW+320;
-    const cy=34+cubeHash(i,9)*viewH*.2;
-    ctx.globalAlpha=.92;
-    ctx.fillRect(cx,cy,cw,22);ctx.fillRect(cx+16,cy-15,cw*.55,17);
-    ctx.fillRect(cx+cw*.45,cy-9,cw*.4,12);
-    ctx.fillStyle="rgba(140,175,225,.35)";ctx.fillRect(cx,cy+17,cw,5);
-    ctx.fillStyle=th.cloud;
-  }
-  ctx.globalAlpha=1;
-  /* distant voxel hills */
-  const hillBase=viewH*.86-CB.camY*.25;
-  for(let layer=0;layer<2;layer++){
-    ctx.fillStyle=layer?th.far:th.farD;
-    ctx.globalAlpha=layer?.85:.55;
-    const par=layer?.38:.2,step=72-layer*14;
-    const off=-((CB.cam*par)%step);
-    for(let x=off-step;x<viewW+step;x+=step){
-      const idx=Math.floor((x+CB.cam*par)/step);
-      const hh=54+cubeHash(idx,layer*7+1)*(layer?95:140);
-      ctx.fillRect(x,hillBase-hh,step,hh+viewH*.2);
-      ctx.fillStyle="rgba(255,255,255,.20)";
-      ctx.fillRect(x,hillBase-hh,step,7);
-      ctx.fillStyle=layer?th.far:th.farD;
-    }
-  }
-  ctx.globalAlpha=1;
-  /* decor behind blocks */
-  for(const d of CB.decor){
-    const x=(d.col+.5)*CTS-CB.cam,y=d.row*CTS-CB.camY;
-    if(x<-220||x>viewW+220)continue;
-    if(d.kind==="tree"){
-      ctx.fillStyle="#7c5527";ctx.fillRect(x-9,y-104,18,104);
-      ctx.fillStyle="#96601f";ctx.fillRect(x-9,y-104,6,104);
-      ctx.fillStyle="#2f9440";
-      ctx.fillRect(x-52,y-168,104,62);ctx.fillRect(x-36,y-196,72,34);
-      ctx.fillStyle="#57c25e";
-      ctx.fillRect(x-52,y-168,104,14);ctx.fillRect(x-36,y-196,72,12);
-      ctx.fillStyle="#e83a30";
-      ctx.beginPath();ctx.arc(x-28,y-128,7,0,6.29);ctx.fill();
-      ctx.beginPath();ctx.arc(x+24,y-146,7,0,6.29);ctx.fill();
-      ctx.beginPath();ctx.arc(x+4,y-112,7,0,6.29);ctx.fill();
-    }else if(d.kind==="cactus"){
-      ctx.fillStyle="#2f9440";
-      ctx.fillRect(x-10,y-92,20,92);ctx.fillRect(x-30,y-66,12,34);
-      ctx.fillRect(x-30,y-66,22,11);ctx.fillRect(x+18,y-78,12,40);
-      ctx.fillRect(x+8,y-78,22,11);
-      ctx.fillStyle="#57c25e";ctx.fillRect(x-10,y-92,7,92);
-      ctx.fillStyle="#ff8ab0";ctx.beginPath();ctx.arc(x,y-96,7,0,6.29);ctx.fill();
-    }else if(d.kind==="pine"){
-      ctx.fillStyle="#6e451e";ctx.fillRect(x-6,y-34,12,34);
-      ctx.fillStyle="#256b4a";
-      for(let i=0;i<3;i++){
-        const w=76-i*17,yy=y-34-i*34;
-        ctx.beginPath();ctx.moveTo(x-w/2,yy);ctx.lineTo(x+w/2,yy);
-        ctx.lineTo(x,yy-52);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#fff";
-        ctx.beginPath();ctx.moveTo(x-13,yy-38);ctx.lineTo(x+13,yy-38);
-        ctx.lineTo(x,yy-52);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#256b4a";
-      }
-    }else if(d.kind==="igloo"){
-      ctx.fillStyle="#eef9ff";
-      ctx.beginPath();ctx.arc(x,y,72,Math.PI,0);ctx.closePath();ctx.fill();
-      ctx.strokeStyle="#b8d8ee";ctx.lineWidth=3;
-      for(let i=1;i<4;i++){ctx.beginPath();
-        ctx.arc(x,y,72-i*17,Math.PI,0);ctx.stroke();}
-      ctx.fillStyle="#7fa8c8";
-      ctx.beginPath();ctx.arc(x+34,y,20,Math.PI,0);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#3a5a78";
-      ctx.beginPath();ctx.arc(x+34,y,13,Math.PI,0);ctx.closePath();ctx.fill();
-    }else if(d.kind==="house"){
-      ctx.fillStyle="#f2e3c4";ctx.fillRect(x-62,y-92,124,92);
-      ctx.fillStyle="#c93a2e";
-      ctx.beginPath();ctx.moveTo(x-74,y-92);ctx.lineTo(x+74,y-92);
-      ctx.lineTo(x,y-148);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#fff";
-      ctx.beginPath();ctx.moveTo(x-30,y-124);ctx.lineTo(x+30,y-124);
-      ctx.lineTo(x,y-148);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#7c4c18";ctx.fillRect(x-15,y-56,30,56);
-      ctx.fillStyle="#ffe98a";ctx.fillRect(x-48,y-74,26,26);
-      ctx.fillRect(x+24,y-74,26,26);
-      ctx.strokeStyle="#7c4c18";ctx.lineWidth=3;
-      ctx.strokeRect(x-48,y-74,26,26);ctx.strokeRect(x+24,y-74,26,26);
-    }else if(d.kind==="tower"){
-      ctx.fillStyle="#5c4a52";ctx.fillRect(x-40,y-190,80,190);
-      ctx.fillStyle="#7c626e";ctx.fillRect(x-40,y-190,80,16);
-      for(let i=0;i<4;i++)ctx.fillRect(x-40+i*22,y-208,14,20);
-      ctx.fillStyle="#ffb35c";ctx.fillRect(x-11,y-150,22,30);
-      ctx.fillStyle="#3a2c34";ctx.fillRect(x-16,y-62,32,62);
-    }
-  }
-  /* blocks */
-  const c0=Math.max(0,Math.floor(CB.cam/CTS)-1);
-  const c1=Math.min(CB.cols-1,Math.ceil((CB.cam+viewW)/CTS)+1);
-  const r0=Math.max(0,Math.floor(CB.camY/CTS)-1);
-  const r1=Math.min(CROWS-1,Math.ceil((CB.camY+viewH)/CTS)+1);
-  for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){
-    const ch=CB.grid[cy][cx];
-    if(ch!==".")cubeDrawBlock(cx,cy,ch,t);
-  }
-  /* signs */
+  const mp={x:viewW*(.3+.2*Math.min(CD.done,2))+
+    (mathReduced()?0:Math.sin(t*1.6)*6),y:groundY-viewH*.015};
+  const hop=CD.celebrating&&!mathReduced()?Math.abs(Math.sin(t*7))*26:0;
   ctx.textAlign="center";ctx.textBaseline="middle";
-  for(const s of CB.signs){
-    const x=(s.col+.5)*CTS-CB.cam,y=s.row*CTS-CB.camY;
-    if(x<-200||x>viewW+200)continue;
-    ctx.fillStyle="#6e451e";ctx.fillRect(x-4,y-46,8,46);
-    ctx.font="900 16px ui-rounded,system-ui,sans-serif";
-    const w=ctx.measureText(s.text).width+30;
-    ctx.fillStyle="#a8662c";
-    ctx.beginPath();ctx.roundRect(x-w/2,y-88,w,44,9);ctx.fill();
-    ctx.fillStyle="#c98a4a";
-    ctx.beginPath();ctx.roundRect(x-w/2,y-88,w,15,9);ctx.fill();
-    ctx.strokeStyle="#6e451e";ctx.lineWidth=3;
-    ctx.beginPath();ctx.roundRect(x-w/2,y-88,w,44,9);ctx.stroke();
-    ctx.fillStyle="#fff7e0";ctx.fillText(s.text,x,y-65);
-  }
-  /* checkpoints */
-  for(const cp of CB.checkpoints){
-    if(cp.col<=2)continue;
-    const x=(cp.col+.5)*CTS-CB.cam;
-    const row=cubeGroundRowAt(cp.col),y=row*CTS-CB.camY;
-    if(x<-80||x>viewW+80)continue;
-    ctx.fillStyle="#8a929c";ctx.fillRect(x-2.5,y-92,5,92);
-    ctx.fillStyle=cp.on?"#35c759":"#a9b0c7";
-    const wave=Math.sin(t*6+cp.col)*3;
-    ctx.beginPath();ctx.moveTo(x+2,y-92);ctx.lineTo(x+38,y-80+wave);
-    ctx.lineTo(x+2,y-66);ctx.closePath();ctx.fill();
-  }
-  /* crystals */
-  for(const c of CB.crystalList){
-    if(c.got)continue;
-    const x=(c.cx+.5)*CTS-CB.cam;
-    const y=(c.cy+.5)*CTS-CB.camY+Math.sin(t*2.4+c.ph)*5;
-    if(x<-60||x>viewW+60)continue;
-    ctx.fillStyle="rgba(122,224,255,.30)";
-    ctx.beginPath();ctx.arc(x,y,27+Math.sin(t*3+c.ph)*3,0,6.29);ctx.fill();
-    ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(t*1.8+c.ph)*.18);
-    const g=ctx.createLinearGradient(0,-22,0,22);
-    g.addColorStop(0,"#c9f6ff");g.addColorStop(.5,"#3dc9f2");g.addColorStop(1,"#1760b8");
-    ctx.fillStyle=g;
-    ctx.beginPath();ctx.moveTo(0,-23);ctx.lineTo(14,-6);ctx.lineTo(9,20);
-    ctx.lineTo(-9,20);ctx.lineTo(-14,-6);ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=2;ctx.stroke();
-    ctx.fillStyle="rgba(255,255,255,.9)";
-    ctx.beginPath();ctx.moveTo(0,-23);ctx.lineTo(7,-6);ctx.lineTo(0,8);
-    ctx.lineTo(-7,-6);ctx.closePath();ctx.fill();
-    ctx.restore();
-  }
-  /* flag / portal */
-  {
-    const x=(CB.flag.col+.5)*CTS-CB.cam,y=CB.flag.row*CTS-CB.camY;
-    if(CB.flag.kind==="portal"){
-      const pulse=1+Math.sin(t*3)*.05;
-      ctx.save();ctx.translate(x,y-78);ctx.scale(pulse,pulse);
-      for(let i=3;i>=0;i--){
-        ctx.strokeStyle=["#c9a6ff","#9b6bff","#7ae0ff","#fff"][i];
-        ctx.lineWidth=7-i;
-        ctx.beginPath();ctx.ellipse(0,0,30+i*7,52+i*8,t*.7+i*.5,0,6.29);ctx.stroke();
-      }
-      ctx.fillStyle="rgba(155,107,255,.35)";
-      ctx.beginPath();ctx.ellipse(0,0,30,52,0,0,6.29);ctx.fill();
-      ctx.restore();
-      ctx.fillStyle="#ffe98a";ctx.font="900 26px ui-rounded,system-ui,sans-serif";
-      ctx.fillText("🌀",x,y-168);
-    }else{
-      ctx.fillStyle="#e8ecf0";ctx.fillRect(x-3,y-138,6,138);
-      ctx.fillStyle="#ffc93c";
-      ctx.beginPath();ctx.arc(x,y-143,8,0,6.29);ctx.fill();
-      const wave=Math.sin(t*7)*5;
-      ctx.fillStyle="#e83a30";
-      ctx.beginPath();ctx.moveTo(x+3,y-136);
-      ctx.quadraticCurveTo(x+34,y-128+wave,x+58,y-118+wave);
-      ctx.quadraticCurveTo(x+32,y-108+wave,x+3,y-100);
-      ctx.closePath();ctx.fill();
-      ctx.fillStyle="#fff";ctx.font="900 19px ui-rounded,system-ui,sans-serif";
-      ctx.fillText("★",x+24,y-117+wave*.6);
-    }
-    if(CB.crystals<CB.need){
-      /* lock bubble: how many crystals the flag wants */
-      const by=y-(CB.flag.kind==="portal"?196:176)+Math.sin(t*2.6)*4;
-      ctx.fillStyle="rgba(255,255,255,.96)";
-      ctx.beginPath();ctx.roundRect(x-52,by-21,104,42,21);ctx.fill();
-      ctx.fillStyle="#232946";ctx.font="900 20px ui-rounded,system-ui,sans-serif";
-      ctx.fillText("💎 "+CB.crystals+" / "+CB.need,x,by+1);
-    }
-  }
-  /* mining target highlight + cracks */
-  if(CB.mining){
-    const m=CB.mining,x=m.cx*CTS-CB.cam,y=m.cy*CTS-CB.camY;
-    const p=clamp(m.t/m.dur,0,1);
-    ctx.strokeStyle="#fff";ctx.lineWidth=3.5;
-    ctx.strokeRect(x+2,y+2,CTS-4,CTS-4);
-    ctx.strokeStyle="rgba(30,20,10,.85)";ctx.lineWidth=2.6;ctx.lineCap="round";
-    const cracks=[[24,6,18,20],[18,20,8,30],[18,20,30,32],[30,32,38,42],
-                  [24,6,34,16],[8,30,14,42],[30,32,24,44]];
-    const n=Math.ceil(p*cracks.length);
-    ctx.beginPath();
-    for(let i=0;i<n;i++){
-      ctx.moveTo(x+cracks[i][0],y+cracks[i][1]);
-      ctx.lineTo(x+cracks[i][2],y+cracks[i][3]);
-    }
-    ctx.stroke();
-  }
-  /* enemies, hero, particles */
-  for(const e of CB.enemies)cubeDrawEnemy(e,t);
-  cubeDrawHero(t);
-  for(const p of CB.particles){
-    ctx.globalAlpha=clamp(1-p.t/p.life,0,1);
-    ctx.fillStyle=p.color;
-    ctx.save();ctx.translate(p.x-CB.cam,p.y-CB.camY);
-    ctx.rotate(p.rot+p.t*4);ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size);
+  ell(mp.x,groundY+viewH*.055,34,9,"rgba(5,10,40,.35)");
+  ctx.font=Math.round(clamp(viewH*.13,52,96))+"px ui-rounded,system-ui,sans-serif";
+  ctx.fillText("🤖",mp.x,mp.y-hop);
+  for(const c of CD.confetti){
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
+    ctx.globalAlpha=clamp(1-c.t/c.life,0,1);
+    ctx.fillStyle=c.color;ctx.fillRect(-c.size/2,-c.size/3,c.size,c.size*.66);
     ctx.restore();
   }
   ctx.globalAlpha=1;
-  /* ambient motes */
-  ctx.fillStyle=th.amb==="ember"?"#ffb35c":th.amb==="snow"?"#ffffff":
-    th.amb==="sand"?"#ffe9c4":"rgba(255,255,255,.8)";
-  for(let i=0;i<26;i++){
-    const mx=(cubeHash(i,31)*2600-CB.cam*.55+t*(14+cubeHash(i,3)*22))%(viewW+30);
-    const my=(cubeHash(i,37)*viewH+t*(th.amb==="snow"?34:12))%(viewH+20);
-    ctx.globalAlpha=.35+cubeHash(i,41)*.45;
-    ctx.fillRect(mx<0?mx+viewW+30:mx,my-10,4,4);
-  }
-  ctx.globalAlpha=1;
-  /* objective pill (icon + counts) */
-  {
-    const label="💎 "+CB.crystals+" / "+CB.need+"   🧱 "+CB.inv+
-      (CB.flag.kind==="portal"?"   → 🌀":"   → 🚩");
-    ctx.font="900 19px ui-rounded,system-ui,sans-serif";
-    const w=ctx.measureText(label).width+38;
-    const px=viewW/2-w/2,py=(typeof SHOT!=="undefined"&&SHOT)?16:(viewW<700?168:64);
-    ctx.fillStyle="rgba(255,255,255,.95)";
-    ctx.beginPath();ctx.roundRect(px,py,w,40,20);ctx.fill();
-    ctx.strokeStyle="rgba(35,41,70,.16)";ctx.lineWidth=2;ctx.stroke();
-    ctx.fillStyle="#232946";ctx.fillText(label,viewW/2,py+21);
-  }
-  /* off-screen flag arrow */
-  {
-    const fx=(CB.flag.col+.5)*CTS-CB.cam;
-    if(fx>viewW-70||fx<70){
-      const ax=fx>viewW-70?viewW-52:52;
-      const ay=viewH*.42+Math.sin(t*3)*6;
-      ctx.fillStyle="rgba(255,255,255,.95)";
-      ctx.beginPath();ctx.arc(ax,ay,31,0,6.29);ctx.fill();
-      ctx.font="900 24px ui-rounded,system-ui,sans-serif";
-      ctx.fillText(CB.flag.kind==="portal"?"🌀":"🚩",ax,ay-6);
-      ctx.fillStyle="#232946";ctx.font="900 20px ui-rounded,system-ui,sans-serif";
-      ctx.fillText(fx>viewW-70?"→":"←",ax,ay+19);
-    }
-  }
-  /* toast */
-  if(CB.toast){
-    ctx.font="900 21px ui-rounded,system-ui,sans-serif";
-    const w=ctx.measureText(CB.toast.text).width+44;
-    const px=viewW/2-w/2,py=viewH*.2;
-    ctx.globalAlpha=clamp(CB.toast.t,0,1);
-    ctx.fillStyle="rgba(35,41,70,.92)";
-    ctx.beginPath();ctx.roundRect(px,py,w,46,23);ctx.fill();
-    ctx.fillStyle="#fff";ctx.fillText(CB.toast.text,viewW/2,py+24);
-    ctx.globalAlpha=1;
-  }
   ctx.setTransform(1,0,0,1,0,0);
 }
-/* Screenshot mode for Cube Builder: hero at the level start (or an
-   x= camera), clean frozen scene, progress never written. */
-function startShotCube(){
-  active="cube";level=SHOT.level;elapsed=0;mode="intro";
-  $("gameTitle").textContent=GAMES.cube.title;
+/* Screenshot mode for Little Coder: second mission, a part-built
+   program on the strip, first mission dot filled. No overlay, no
+   progress writes. */
+function startShotCoder(){
+  active="coder";level=SHOT.level;elapsed=0;mode="intro";
+  $("gameTitle").textContent=GAMES.coder.title;
   $("gameSub").textContent="Level "+level;
   cv.style.display="block";
   $("memory").classList.remove("show");
   $("math").classList.remove("show");
   $("edu").classList.remove("show");
+  $("coder").classList.add("show");
   $("padPlatform").classList.remove("show");
   $("padTurbo").classList.remove("show");
-  $("padCube").classList.remove("show");
   $("padSnake").classList.remove("show");
   $("enterBtn").classList.remove("show");
-  $("gameView").classList.add("immersive","cube");
+  $("gameView").classList.add("immersive","edu");
   hideOverlay();hideUpdatePop();
-  document.title="Cube Builder — Level "+level+" · "+
-    GAMES.cube.names[level-1]+" (screenshot)";
+  document.title=GAMES.coder.title+" — Level "+level+" · "+
+    GAMES.coder.names[level-1]+" (screenshot)";
   showView("game");
   resizeCanvas();
-  resetCube();
-  if(SHOT.x!=null){
-    CB.cam=clamp(SHOT.x,0,Math.max(0,CB.cols*CTS-viewW));
-    CB.x=clamp(CB.cam+viewW*.36,20,CB.cols*CTS-54);
-    const row=cubeGroundRowAt(Math.floor((CB.x+CB.w/2)/CTS));
-    CB.y=row*CTS-CB.h;
-    CB.camY=clamp(CB.y+CB.h-viewH*.72,CROWS*CTS-viewH,0);
-  }
-  CB.vx=0;CB.vy=0;CB.face=1;CB.ground=true;CB.invT=0;
-  CB.checkpoint={x:CB.x,y:CB.y};
+  resetCoder();
+  CD.done=1;CD.firstTry=1;
+  loadCoderMission(1);
+  CD.program=level===9?["right","right","right"]:
+    level>=5?["right","right","loop"]:["right","right","up"];
+  renderCoderProgram(-1);
   drawActive(performance.now()/1000);
 }
-/* touch: mine / build buttons + tap blocks on the canvas */
-if(typeof document!=="undefined"&&$("mineBtn")){
-  const hold=(id,set)=>{
-    const btn=$(id);
-    btn.addEventListener("pointerdown",e=>{
-      e.preventDefault();
-      try{btn.setPointerCapture(e.pointerId);}catch(err){}
-      set(true);
-    });
-    const off=e=>{e.preventDefault();set(false);};
-    btn.addEventListener("pointerup",off);
-    btn.addEventListener("pointercancel",off);
-    btn.addEventListener("lostpointercapture",off);
-    btn.addEventListener("contextmenu",e=>{e.preventDefault();set(false);});
-  };
-  hold("mineBtn",v=>{CB.mineHeld=v;if(v)cubeMineAction();});
-  hold("buildBtn",v=>{CB.buildHeld=v;if(v)cubeBuildAction();});
-  cv.addEventListener("pointerdown",e=>{
-    if(active==="cube"&&mode==="playing")cubeTap(e.clientX,e.clientY);
-  });
-}
-/* small hook so mine/build/pass behaviour can be exercised in tests */
-if(typeof window!=="undefined"){
-  window.__gamePortalCube={
-    state:()=>({game:active,level:level,mode:mode,x:CB.x,y:CB.y,
-      lives:CB.lives,inv:CB.inv,crystals:CB.crystals,need:CB.need,
-      totalCrystals:CB.totalCrystals,score:CB.score,won:CB.won,
-      flagCol:CB.flag.col,cols:CB.cols}),
-    mine:cubeMineAction,build:cubeBuildAction,
-    mineAt:cubeStartMine,placeAt:cubePlaceAt,CB:CB
-  };
-}
-/* CUBE-END */
+document.querySelectorAll(".coder-arrow[data-dir]").forEach(btn=>
+  btn.addEventListener("click",()=>coderAddStep(btn.dataset.dir)));
+$("coderLoop").addEventListener("click",()=>coderAddStep("loop"));
+$("coderGo").addEventListener("click",coderRun);
+$("coderUndo").addEventListener("click",coderUndo);
+$("coderClear").addEventListener("click",coderClear);
+window.addEventListener("resize",()=>{if(active==="coder")coderPlaceRobot();});
+/* small hook so missions can be solver-checked and bot-played */
+window.__gamePortalCoder={levels:CODER_LEVELS,expand:coderExpand,
+  state:()=>({game:active,level,qIndex:CD.qIndex,done:CD.done,
+    firstTry:CD.firstTry,mistakes:CD.mistakes,running:CD.running,
+    program:CD.program.slice(),
+    robot:CD.robot&&{...CD.robot},
+    robots:CD.robots?CD.robots.map(r=>({...r})):[] ,
+    gems:CD.mission?CD.mission.gems.size:0,
+    gotGems:CD.gotGems?CD.gotGems.size:0})};
+
 
 /* ================================================================
-   GAME — POWDER RIDE 3D (downhill ski / snowboard, three.js)
-   Third-person chase camera down low-poly snowy mountains:
-   carve, tuck, brake, jump, spin tricks, weave through gates,
-   hit checkpoints and finish at the lodge. Five original
-   mountains; same stars / play-pass rules as every fun game.
-   The course is analytic — centreline curve, height and width
-   are functions of distance s down the mountain — so physics,
-   terrain mesh and props all agree exactly.
+   GAME 12 — WATER WORKS (visual logic, no sound needed)
+   Tap a pipe tile to turn it and guide the water stream from the
+   faucet/spring to where it is needed: the flower garden, a
+   thirsty elephant, the duck pond, the water wheel, rainbow
+   falls, then (levels 6-10) a fire truck, a pirate ship, an
+   ice rink, a rocket and the grand fountain. From the last
+   ice-rink puzzle on, some puzzles have TWO targets and both
+   must get water — a tee (or the finale's four-way cross)
+   splits the stream; the puzzle finishes only when every
+   target is reached, and each target bounces as its water
+   arrives. Water flows live through every connected pipe, so Simon
+   sees exactly how far it gets; open ends leak little 💦 splashes
+   — gentle feedback, no timer, no failing. The 💡 Hint button
+   highlights the next pipe on the true path and ghosts the turn
+   it needs. Three puzzles per level; grids grow and new pipe
+   kinds join (straight/elbow, then tee, then cross, plus decoy
+   pipes and rocks). Stars by hints used across the level;
+   finishing earns the same +3 🎟️ as the other learning games,
+   replays included, always free to play.
+   Every puzzle was solver-checked before shipping: solvable,
+   never already solved at the start (no target reached), the
+   intended solution leaks nowhere, and (except the one-tile
+   tutorial) no one- or two-tile change can solve it. A puzzle
+   spec may add dst2:[x,y] + dst2Emoji + prompt/done overrides
+   for the two-target puzzles; branch tiles carry pathIndex
+   after the main path, so hints guide Simon to the first
+   target, then along the branch to the second.
+   Tile data: [x,y,type,startRot,requiredMask,pathIndex] —
+   type 0 straight · 1 elbow · 2 tee · 3 cross; directions
+   0 N · 1 E · 2 S · 3 W; requiredMask = the openings the true
+   path needs (0 = decoy pipe); pathIndex = order on the path.
    ================================================================ */
-const POWDER_LEVELS=[
-  {len:660,grade:.185,width:40,curveAmp:15,curveFreq:.0062,rollAmp:1.9,rollFreq:.04,
-   gates:9,ramps:3,stars:12,trees:300,rocks:0,par:40,snow:.25,ice:0,
-   skyTop:"#2f7fd0",skyHor:"#dff3ff",fog:"#b9d6ee",fogFar:560,sun:"#fff3d6",sunI:2.6,
-   hemiSky:"#bfe3ff",hemiGnd:"#e8f4fc",hemiI:1.15,night:false,aurora:false,
-   piste:"#ffffff",powder:"#d7e9f7",peak:"#6f97bd",peakD:"#42678c",pine:"#17573c"},
-  {len:760,grade:.205,width:36,curveAmp:20,curveFreq:.0072,rollAmp:2.3,rollFreq:.045,
-   gates:11,ramps:4,stars:14,trees:470,rocks:4,par:44,snow:.4,ice:0,
-   skyTop:"#2a6fc4",skyHor:"#d8f0e2",fog:"#aed2c6",fogFar:500,sun:"#fff0c9",sunI:2.5,
-   hemiSky:"#a8d8f0",hemiGnd:"#e8f2ee",hemiI:1.1,night:false,aurora:false,
-   piste:"#ffffff",powder:"#d9e9f2",peak:"#5f8a7a",peakD:"#37594c",pine:"#124e30"},
-  {len:860,grade:.225,width:37,curveAmp:23,curveFreq:.0068,rollAmp:3.2,rollFreq:.05,
-   gates:12,ramps:6,stars:14,trees:360,rocks:5,par:52,snow:.3,ice:0,
-   skyTop:"#4a3a8c",skyHor:"#ffb35c",fog:"#d9b4c2",fogFar:540,sun:"#ffe7c2",sunI:2.1,
-   hemiSky:"#b9c8ff",hemiGnd:"#f2e4ea",hemiI:1.18,night:false,aurora:false,
-   piste:"#ffffff",powder:"#e6e0f2",peak:"#7a5c8f",peakD:"#4c3862",pine:"#234d3a"},
-  {len:940,grade:.24,width:34,curveAmp:25,curveFreq:.0076,rollAmp:2.7,rollFreq:.046,
-   gates:13,ramps:5,stars:16,trees:420,rocks:6,par:50,snow:.55,ice:.55,
-   skyTop:"#070d2b",skyHor:"#26547d",fog:"#274a70",fogFar:460,sun:"#cfe6ff",sunI:2.0,
-   hemiSky:"#6d8cc4",hemiGnd:"#c8dcf2",hemiI:1.28,night:true,aurora:true,
-   piste:"#ffffff",powder:"#c3d6ee",peak:"#3d5a80",peakD:"#243a56",pine:"#14452f"},
-  {len:1040,grade:.27,width:32,curveAmp:28,curveFreq:.0082,rollAmp:3.6,rollFreq:.055,
-   gates:14,ramps:6,stars:16,trees:400,rocks:8,par:54,snow:1,ice:.25,
-   skyTop:"#5c7a9c",skyHor:"#eef6fd",fog:"#bfd4e6",fogFar:400,sun:"#ffffff",sunI:2.2,
-   hemiSky:"#cfe2f2",hemiGnd:"#ffffff",hemiI:1.2,night:false,aurora:false,
-   piste:"#ffffff",powder:"#d2e4f2",peak:"#7a99b5",peakD:"#4d6a86",pine:"#154e34"}
+const WATER_THEMES=[
+  {sky:["#43aef2","#8fd4f7","#d8f3ff"],hill:"#58c95c",hillD:"#3d9e42",
+   src:"🚰",dst:"🌻",prompt:"🚰 ➜ 🌻  Water the flowers!",
+   done:"🌻 The flowers are happy!"},
+  {sky:["#f7b267","#f4845f","#f27059"],hill:"#c98a4a",hillD:"#96601f",
+   src:"⛲",dst:"🐘",prompt:"⛲ ➜ 🐘  The elephant is thirsty!",
+   done:"🐘 Yum! Thank you!"},
+  {sky:["#2f9be8","#79c9f7","#d8f3ff"],hill:"#35c9a7",hillD:"#1d7a5c",
+   src:"🚰",dst:"🦆",prompt:"🚰 ➜ 🦆  Fill the duck pond!",
+   done:"🦆 Splash! Happy duck!"},
+  {sky:["#5b2a86","#e8604c","#ffb35c"],hill:"#7a4a16",hillD:"#4d2c0c",
+   src:"⛲",dst:"🎡",prompt:"⛲ ➜ 🎡  Spin the water wheel!",
+   done:"🎡 The wheel is spinning!"},
+  {sky:["#35427d","#8a4ae0","#ff8ab0"],hill:"#2b3a8f",hillD:"#141b4d",
+   src:"⛲",dst:"🌈",prompt:"⛲ ➜ 🌈  Make the rainbow falls!",
+   done:"🌈 Beautiful rainbow falls!"},
+  {sky:["#f27059","#ffb35c","#ffe9c4"],hill:"#7a4a3a",hillD:"#54301f",
+   src:"🚰",dst:"🚒",prompt:"🚰 ➜ 🚒  Fill the fire truck tank!",
+   done:"🚒 Tank full — ready to roll!"},
+  {sky:["#2f9be8","#79c9f7","#d8f3ff"],hill:"#1d7a8f",hillD:"#14586b",
+   src:"🏝️",dst:"⛵",prompt:"🏝️ ➜ ⛵  Fill the pirate ship barrels!",
+   done:"⛵ Barrels full — ahoy, matey!"},
+  {sky:["#7ab8e8","#bfe3f7","#eef9ff"],hill:"#d8f0ff",hillD:"#a8c8e0",
+   src:"🏔️",dst:"⛸️",prompt:"🏔️ ➜ ⛸️  Fill the ice rink!",
+   done:"⛸️ Smooth ice! The snowman approves ⛄"},
+  {sky:["#141b4d","#35427d","#8a4ae0"],hill:"#2b3a8f",hillD:"#1a2456",
+   src:"🛢️",dst:"🚀",prompt:"🛢️ ➜ 🚀  Fill the rocket tank!",
+   done:"🚀 Tank full — 3, 2, 1… blast off!"},
+  {sky:["#35427d","#e8604c","#ffb35c"],hill:"#2f7a4d",hillD:"#1d5c35",
+   src:"🏔️",dst:"⛲",prompt:"🏔️ ➜ ⛲  Fill the grand fountain!",
+   done:"⛲ The grand fountain sparkles!"}];
+const WATER_LEVELS=[
+  [ /* 1 Flower Garden */
+    {cols:3,rows:3,src:[0,1],dst:[2,0],rocks:[],
+     tiles:[[1,0,1,0,6,1],[1,1,1,3,9,0]]},
+    {cols:3,rows:3,src:[0,2],dst:[2,0],rocks:[],
+     tiles:[[1,0,1,3,6,2],[1,1,0,2,5,1],[1,2,1,2,9,0]]},
+    {cols:4,rows:3,src:[0,0],dst:[3,2],rocks:[[0,2]],
+     tiles:[[1,0,0,1,10,0],[2,0,1,3,12,1],[2,1,0,0,5,2],[2,2,1,3,3,3]]},
+  ],
+  [ /* 2 Thirsty Elephant */
+    {cols:4,rows:3,src:[0,0],dst:[3,2],rocks:[],
+     tiles:[[1,0,1,1,12,0],[2,0,0,0,0,-1],[1,1,1,2,3,1],[2,1,0,1,10,2],[3,1,1,3,12,3],[0,2,1,0,0,-1]]},
+    {cols:4,rows:4,src:[0,3],dst:[3,0],rocks:[[0,0]],
+     tiles:[[0,1,0,1,0,-1],[2,1,1,2,6,3],[3,1,1,1,9,4],[1,2,1,3,6,1],[2,2,1,0,9,2],[1,3,1,0,9,0],[3,3,1,1,0,-1]]},
+    {cols:4,rows:4,src:[0,1],dst:[2,3],rocks:[[0,3]],
+     tiles:[[3,0,0,3,0,-1],[1,1,0,3,10,0],[2,1,1,0,12,1],[1,2,1,0,6,3],[2,2,1,1,9,2],[3,2,2,3,0,-1],[1,3,1,3,3,4]]},
+  ],
+  [ /* 3 Duck Pond */
+    {cols:4,rows:4,src:[0,0],dst:[3,2],rocks:[[3,0]],
+     tiles:[[1,0,0,1,10,0],[2,0,2,0,12,1],[2,1,0,2,5,2],[0,2,0,3,0,-1],[1,2,1,2,0,-1],[2,2,1,3,3,3]]},
+    {cols:5,rows:4,src:[0,2],dst:[4,3],rocks:[[0,0]],
+     tiles:[[1,1,1,3,6,1],[2,1,2,1,10,2],[3,1,1,0,12,3],[4,1,1,3,0,-1],[1,2,1,2,9,0],[3,2,0,0,5,4],[2,3,0,1,0,-1],[3,3,1,3,3,5]]},
+    {cols:5,rows:4,src:[0,0],dst:[3,3],rocks:[[4,3],[3,0]],
+     tiles:[[1,0,1,3,12,0],[1,1,1,3,3,1],[2,1,1,1,12,2],[4,1,1,2,0,-1],[2,2,2,2,5,3],[0,3,0,1,0,-1],[2,3,1,2,3,4]]},
+  ],
+  [ /* 4 Water Wheel */
+    {cols:5,rows:4,src:[0,1],dst:[4,3],rocks:[[0,3]],
+     tiles:[[4,0,1,2,0,-1],[1,1,0,1,10,0],[2,1,3,0,10,1],[3,1,1,3,12,2],[3,2,0,0,5,3],[1,3,2,0,0,-1],[3,3,1,3,3,4]]},
+    {cols:5,rows:5,src:[0,4],dst:[4,0],rocks:[[0,0]],
+     tiles:[[0,1,1,3,0,-1],[2,1,1,3,6,4],[3,1,0,1,10,5],[4,1,1,2,9,6],[2,2,2,2,5,3],[1,3,1,3,6,1],[2,3,1,1,9,2],[3,3,3,0,0,-1],[4,3,0,3,0,-1],[1,4,1,1,9,0]]},
+    {cols:5,rows:5,src:[0,0],dst:[4,4],rocks:[[4,0]],
+     tiles:[[1,0,0,1,10,0],[2,0,1,0,12,1],[1,1,1,0,6,3],[2,1,1,0,9,2],[4,1,0,0,0,-1],[1,2,1,2,3,4],[2,2,2,1,10,5],[3,2,1,0,12,6],[3,3,1,2,3,7],[4,3,1,3,12,8],[0,4,1,1,0,-1]]},
+  ],
+  [ /* 5 Rainbow Falls */
+    {cols:6,rows:4,src:[0,3],dst:[5,0],rocks:[[4,3]],
+     tiles:[[2,0,3,0,0,-1],[0,1,0,0,0,-1],[3,1,1,2,6,4],[4,1,0,3,10,5],[5,1,1,2,9,6],[1,2,1,0,6,1],[2,2,0,3,10,2],[3,2,2,2,9,3],[1,3,1,2,9,0],[5,3,1,3,0,-1]]},
+    {cols:6,rows:5,src:[0,0],dst:[5,4],rocks:[[5,0]],
+     tiles:[[1,0,0,1,10,0],[2,0,1,3,12,1],[2,1,0,0,5,2],[5,1,0,0,0,-1],[2,2,3,0,3,3],[3,2,1,3,12,4],[0,3,1,2,0,-1],[1,3,2,2,0,-1],[3,3,1,2,3,5],[4,3,1,0,12,6],[4,4,1,3,3,7]]},
+    {cols:6,rows:5,src:[0,2],dst:[5,4],rocks:[[2,3],[0,0]],
+     tiles:[[4,0,0,0,0,-1],[1,1,1,3,6,1],[2,1,0,3,10,2],[3,1,2,0,12,3],[5,1,3,0,0,-1],[1,2,1,0,9,0],[3,2,0,0,5,4],[3,3,1,3,3,5],[4,3,0,1,10,6],[5,3,1,3,12,7],[0,4,1,3,0,-1],[1,4,2,3,0,-1]]},
+  ],
+  [ /* 6 Fire Truck */
+    {cols:5,rows:4,src:[0,1],dst:[4,1],rocks:[[2,0]],
+     tiles:[[4,0,1,0,0,-1],[1,1,0,0,10,0],[2,1,1,1,12,1],[3,1,1,0,6,4],[2,2,1,1,3,2],[3,2,1,2,9,3],[0,3,1,2,0,-1],[1,3,2,2,0,-1],[4,3,0,2,0,-1]]},
+    {cols:6,rows:4,src:[0,3],dst:[5,0],rocks:[[0,0]],
+     tiles:[[4,0,1,2,6,6],[0,1,0,1,0,-1],[1,1,2,1,0,-1],[3,1,1,2,6,4],[4,1,1,2,9,5],[2,2,1,0,6,2],[3,2,1,1,9,3],[5,2,1,1,0,-1],[1,3,0,1,10,0],[2,3,1,0,9,1],[3,3,2,2,0,-1],[5,3,0,0,0,-1]]},
+    {cols:6,rows:5,src:[0,0],dst:[5,4],rocks:[[5,0]],
+     tiles:[[1,0,0,0,10,0],[2,0,1,1,12,1],[2,1,0,2,5,2],[5,1,1,2,0,-1],[0,2,1,0,0,-1],[2,2,1,2,3,3],[3,2,0,3,10,4],[4,2,1,1,12,5],[1,3,2,0,0,-1],[4,3,0,0,5,6],[0,4,0,0,0,-1],[3,4,0,1,0,-1],[4,4,1,2,3,7]]},
+  ],
+  [ /* 7 Pirate Ship */
+    {cols:6,rows:5,src:[0,2],dst:[5,2],rocks:[[0,0]],
+     tiles:[[5,0,0,0,0,-1],[1,1,1,2,6,1],[2,1,0,1,10,2],[3,1,1,1,12,3],[1,2,1,3,9,0],[3,2,0,0,5,4],[4,2,1,0,6,7],[2,3,0,1,0,-1],[3,3,1,1,3,5],[4,3,1,1,9,6],[0,4,2,1,0,-1],[1,4,1,2,0,-1],[5,4,1,0,0,-1]]},
+    {cols:6,rows:5,src:[0,4],dst:[5,0],rocks:[[5,4],[0,0]],
+     tiles:[[2,0,2,1,0,-1],[4,0,1,0,6,9],[0,1,1,3,0,-1],[4,1,0,2,5,8],[1,2,1,2,6,2],[2,2,0,3,10,3],[3,2,1,1,12,4],[4,2,0,0,5,7],[1,3,0,0,5,1],[3,3,1,3,3,5],[4,3,1,2,9,6],[5,3,0,0,0,-1],[1,4,1,0,9,0],[2,4,1,1,0,-1]]},
+    {cols:7,rows:5,src:[0,0],dst:[6,4],rocks:[[4,0],[2,3]],
+     tiles:[[1,0,0,3,10,0],[2,0,1,0,12,1],[2,1,1,3,3,2],[3,1,1,1,12,3],[6,1,1,3,0,-1],[0,2,0,0,0,-1],[3,2,1,3,3,4],[4,2,1,0,12,5],[1,3,2,3,0,-1],[4,3,1,2,3,6],[5,3,1,1,12,7],[0,4,1,3,0,-1],[3,4,0,1,0,-1],[5,4,1,3,3,8]]},
+  ],
+  [ /* 8 Ice Rink */
+    {cols:6,rows:5,src:[0,1],dst:[5,3],rocks:[[5,4]],
+     tiles:[[3,0,0,0,0,-1],[1,1,0,0,10,0],[2,1,1,3,12,1],[4,1,2,1,0,-1],[5,1,1,3,0,-1],[2,2,0,2,5,2],[0,3,1,0,0,-1],[2,3,1,2,3,3],[3,3,1,3,12,4],[4,3,1,2,6,7],[1,4,0,1,0,-1],[3,4,1,3,3,5],[4,4,1,1,9,6]]},
+    {cols:7,rows:5,src:[0,4],dst:[6,1],rocks:[[3,0]],
+     tiles:[[6,0,0,0,0,-1],[1,1,0,0,0,-1],[5,1,1,2,6,7],[0,2,2,1,0,-1],[3,2,1,0,6,4],[4,2,0,1,10,5],[5,2,1,2,9,6],[2,3,1,3,6,2],[3,3,1,1,9,3],[6,3,1,3,0,-1],[1,4,0,1,10,0],[2,4,1,1,9,1],[4,4,1,3,0,-1],[5,4,2,1,0,-1]]},
+    {cols:7,rows:5,src:[0,2],dst:[6,0],dst2:[6,4],dst2Emoji:"⛄",prompt:"🏔️ ➜ ⛸️ + ⛄  Water for BOTH!",done:"⛸️⛄ Rink AND snowman — both happy!",rocks:[[0,0]],
+     tiles:[[1,0,0,0,0,-1],[5,0,1,0,6,6],[3,1,1,0,6,3],[4,1,0,3,10,4],[5,1,1,0,9,5],[1,2,0,3,10,0],[2,2,0,3,10,1],[3,2,2,0,13,2],[6,2,2,0,0,-1],[3,3,1,3,3,7],[4,3,0,1,10,8],[5,3,1,0,12,9],[0,4,1,2,0,-1],[2,4,1,3,0,-1],[5,4,1,1,3,10]]},
+  ],
+  [ /* 9 Rocket Fuel */
+    {cols:7,rows:5,src:[0,3],dst:[6,0],rocks:[[6,4]],
+     tiles:[[2,0,1,1,0,-1],[5,0,1,2,6,7],[0,1,0,3,0,-1],[3,1,1,3,6,4],[4,1,0,1,10,5],[5,1,1,1,9,6],[1,2,1,0,6,1],[2,2,0,1,10,2],[3,2,1,2,9,3],[1,3,1,3,9,0],[4,3,0,2,0,-1],[6,3,1,3,0,-1],[2,4,2,3,0,-1]]},
+    {cols:7,rows:6,src:[0,5],dst:[6,0],dst2:[0,0],dst2Emoji:"👨‍🚀",prompt:"🛢️ ➜ 🚀 + 👨‍🚀  Fuel for BOTH!",done:"🚀👨‍🚀 Rocket and astronaut ready!",rocks:[[4,5]],
+     tiles:[[1,0,1,0,12,14],[5,0,1,3,6,9],[1,1,1,1,3,13],[2,1,1,1,12,12],[5,1,0,0,5,8],[0,2,0,3,0,-1],[2,2,1,3,3,11],[3,2,1,3,12,10],[4,2,1,2,6,6],[5,2,1,0,9,7],[0,3,1,0,0,-1],[3,3,2,3,7,4],[4,3,1,2,9,5],[6,3,2,1,0,-1],[3,4,0,0,5,3],[5,4,0,1,0,-1],[1,5,0,3,10,0],[2,5,0,3,10,1],[3,5,1,2,9,2],[6,5,1,1,0,-1]]},
+    {cols:7,rows:6,src:[0,0],dst:[6,2],dst2:[6,5],dst2Emoji:"🛰️",prompt:"🛢️ ➜ 🚀 + 🛰️  Fuel for BOTH!",done:"🚀🛰️ Rocket and satellite ready!",rocks:[[0,5],[6,0]],
+     tiles:[[1,0,0,3,10,0],[2,0,1,3,12,1],[3,0,0,0,0,-1],[4,0,1,2,0,-1],[2,1,0,2,5,2],[2,2,2,0,7,3],[3,2,0,1,10,4],[4,2,0,3,10,5],[5,2,0,1,10,6],[0,3,2,0,0,-1],[2,3,0,0,5,7],[2,4,1,2,3,8],[3,4,0,1,10,9],[4,4,1,0,12,10],[6,4,0,3,0,-1],[1,5,1,0,0,-1],[4,5,1,3,3,11],[5,5,0,1,10,12]]},
+  ],
+  [ /* 10 Grand Fountain */
+    {cols:7,rows:6,src:[0,2],dst:[6,0],dst2:[6,5],dst2Emoji:"🌷",prompt:"🏔️ ➜ ⛲ + 🌷  Water for BOTH!",done:"⛲🌷 Fountain and flowers!",rocks:[[0,0]],
+     tiles:[[4,0,1,0,6,5],[5,0,0,1,10,6],[2,1,1,0,6,2],[3,1,0,3,10,3],[4,1,1,1,9,4],[1,2,0,0,10,0],[2,2,2,2,13,1],[6,2,1,1,0,-1],[2,3,1,3,3,7],[3,3,1,0,12,8],[6,3,0,0,0,-1],[1,4,2,3,0,-1],[3,4,1,2,3,9],[4,4,0,3,10,10],[5,4,1,3,12,11],[0,5,1,2,0,-1],[3,5,1,2,0,-1],[5,5,1,1,3,12]]},
+    {cols:7,rows:6,src:[0,5],dst:[6,1],dst2:[0,0],dst2Emoji:"🦢",prompt:"🏔️ ➜ ⛲ + 🦢  Water for BOTH!",done:"⛲🦢 Fountain and swan pond!",rocks:[[0,1]],
+     tiles:[[1,0,1,1,12,13],[2,0,0,1,0,-1],[6,0,1,3,0,-1],[1,1,1,3,3,12],[2,1,0,3,10,11],[3,1,1,1,12,10],[5,1,1,3,6,8],[3,2,0,0,5,9],[4,2,1,3,6,6],[5,2,1,2,9,7],[0,3,0,0,0,-1],[3,3,2,0,7,4],[4,3,1,2,9,5],[2,4,1,3,6,2],[3,4,1,1,9,3],[6,4,2,1,0,-1],[1,5,0,1,10,0],[2,5,1,2,9,1],[5,5,1,3,0,-1]]},
+    {cols:7,rows:6,src:[0,3],dst:[6,0],dst2:[6,5],dst2Emoji:"🦢",prompt:"🏔️ ➜ ⛲ + 🦢  The grand finale — water for BOTH!",done:"⛲🦢 GRAND FOUNTAIN MASTER!",rocks:[[0,0],[6,4]],
+     tiles:[[5,0,1,3,6,7],[0,1,1,0,0,-1],[1,1,0,0,0,-1],[3,1,1,0,6,13],[4,1,1,0,12,14],[5,1,0,0,5,6],[3,2,0,2,5,12],[4,2,1,1,3,15],[5,2,2,0,13,5],[1,3,0,0,10,0],[2,3,0,3,10,1],[3,3,3,0,15,2],[4,3,0,1,10,3],[5,3,1,2,9,4],[6,3,0,0,0,-1],[3,4,0,2,5,8],[1,5,2,1,0,-1],[3,5,1,2,3,9],[4,5,0,3,10,10],[5,5,0,1,10,11]]},
+  ],
 ];
-const PR={riderKind:"ski",ready:false,won:false,s:0,u:0,v:0,uVel:0,y:0,vy:0,
-  air:false,airT:0,trickT:0,trickKind:0,score:0,gatesHit:0,gatesTotal:0,
-  starsGot:0,tricks:0,crashes:0,topSpeed:0,invuln:0,tumble:0,jumpBuf:0,
-  dragSteer:0,dragTuck:false,dragBrake:false,lean:0,crouch:.35,shake:0,
-  gateList:[],starList:[],rampList:[],colliders:[],checkpoints:[],arches:[],
-  scene:null,camera:null,renderer:null,rider:null,leanG:null,bodyG:null,
-  parts:null,sun:null,camPos:null,camLook:null,lastDrawT:0,spray:null,snowfall:null,
-  chairs:[],clouds:[],aurora:[],smoke:[],cfg:POWDER_LEVELS[0],seed:1,
-  pixCap:1.25,frameEma:16,slowFrames:0,hudCache:""};
-function powderRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;
-  let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
-  return((t^t>>>14)>>>0)/4294967296;};}
-const powderCfg=()=>POWDER_LEVELS[level-1];
-function powderCenter(s){const c=PR.cfg;
-  return c.curveAmp*Math.sin(s*c.curveFreq)+c.curveAmp*.45*Math.sin(s*c.curveFreq*2.7+1.7);}
-function powderCenterD(s){const e=2;return(powderCenter(s+e)-powderCenter(s-e))/(2*e);}
-function powderWidth(s){const c=PR.cfg;
-  return c.width*(1+.2*Math.sin(s*.009+level*2.1)
-                  +.07*Math.sin(s*.023+level));}
-function powderBaseY(s){const c=PR.cfg;
-  return -c.grade*s+c.rollAmp*Math.sin(s*c.rollFreq+level*1.3)
-         -c.rollAmp*Math.sin(level*1.3);}
-function powderNoise(x,s){return Math.sin(x*.31+s*.17)*.5+Math.sin(x*.13-s*.29+2)*.35
-  +Math.sin((x+s)*.71)*.15;}
-function powderHeight(s,u){const c=PR.cfg,w=powderWidth(s),au=Math.abs(u);
-  let y=powderBaseY(s);
-  const over=Math.max(0,au-w/2),inBowl=Math.max(0,1-au/(w/2));
-  /* open bowl: broad rollers, a shallow fall-line channel and
-     banked turns (outside edge of each bend rides higher) */
-  y+=Math.sin(s*.075+u*.045+level)*.34*inBowl;
-  y+=Math.sin(s*.021-u*.06)*.5*inBowl;
-  y-=Math.exp(-(u*u)/180)*.22;                          /* fall-line channel */
-  y+=-u*Math.max(-.34,Math.min(.34,powderCenterD(s)))*.16;
-  /* mogul fields in patches: real bumps the rider rides over */
-  const mogulPatch=Math.max(0,Math.sin(s*.017+level*2.4))*
-                   Math.max(0,Math.sin(u*.11+s*.008));
-  y+=Math.pow(Math.max(0,Math.sin(s*.55+u*.42)),2)*.34*mogulPatch*inBowl;
-  y+=powderNoise(u*1.4,s*1.4)*.045;                     /* wind texture */
-  /* bowl walls: sculpted ridges, gullies and benches, not slabs */
-  y+=16*(1-Math.exp(-over/72))+over*.05;
-  const wallF=Math.min(1,over/30);
-  y+=(powderNoise(u*.32,s*.16)*2.1
-     +Math.sin(over*.16+s*.05+(u>0?0:2.2))*.9
-     +powderNoise(u*.09+4,s*.05)*2.6)*wallF;
-  y+=Math.max(0,Math.sin(s*.11+u*.22))*Math.min(1,over/8)*.65; /* wind lip */
-  if(s<14)y=powderBaseY(0)+(y-powderBaseY(0))*Math.max(0,s/14); /* flat start */
-  if(s>c.len)y+=(s-c.len)*.16;                /* run-out flattens past finish */
-  return y;}
-function powderPos(s,u,lift){return new THREE.Vector3(
-  powderCenter(s)+u,powderHeight(s,u)+(lift||0),-s);}
-function powderToast(text){const el=$("powderToast");if(!el)return;
-  /* "BIG LINE|small line" renders a headline + points subline */
-  const parts=String(text).split("|");
-  el.innerHTML=parts[0]+(parts[1]?"<small>"+parts[1]+"</small>":"");
-  el.classList.remove("show");void el.offsetWidth;
-  el.classList.add("show");}
-function powderCanvasTex(w,h,draw){const c=document.createElement("canvas");
-  c.width=w;c.height=h;draw(c.getContext("2d"),w,h);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-function powderBannerTex(text,bg,fg,checker){return powderCanvasTex(1024,128,(g,w,h)=>{
-  g.fillStyle=bg;g.fillRect(0,0,w,h);
-  if(!checker){g.fillStyle="#ff5a1a";g.beginPath();
-    g.moveTo(0,h);g.lineTo(w*.34,0);g.lineTo(w*.46,0);g.lineTo(w*.12,h);g.fill();
-    g.beginPath();g.moveTo(w*.88,h);g.lineTo(w,0);g.lineTo(w,h);g.fill();
-    g.fillStyle="rgba(255,255,255,.9)";g.fillRect(0,0,w,7);g.fillRect(0,h-7,w,7);}
-  if(checker){const s=32;for(let x=0;x<w/s;x++)for(let y=0;y<h/s;y++)
-    if((x+y)%2===0){g.fillStyle="#171a2b";g.fillRect(x*s,y*s,s,s);}
-    g.fillStyle="rgba(255,255,255,.92)";g.fillRect(w*.18,h*.14,w*.64,h*.72);}
-  g.fillStyle=fg;g.font="italic 900 72px system-ui,sans-serif";
-  g.textAlign="center";g.textBaseline="middle";g.fillText(text,w/2,h/2+4);});}
-function powderMat(color,opts){return new THREE.MeshStandardMaterial(
-  Object.assign({color:color,roughness:.85,metalness:0,flatShading:true},opts||{}));}
-function powderBox(parent,w,h,d,color,x,y,z,rx,ry,rz){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
-    typeof color==="object"?color:powderMat(color));
-  m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;
-  m.castShadow=true;parent.add(m);return m;}
-function powderCapsule(parent,r,len,color,x,y,z,rx,ry,rz){
-  const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,3,8),powderMat(color));
-  m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;
-  m.castShadow=true;parent.add(m);return m;}
-
-/* ---- the rider: skier or snowboarder, snowsuit + helmet + gloves ---- */
-function buildPowderRider(kind){
-  const g=new THREE.Group(),lean=new THREE.Group(),body=new THREE.Group();
-  g.add(lean);lean.add(body);
-  const jacket=kind==="ski"?0xf5510a:0x0d9488,
-        jacketD=kind==="ski"?0xc23c06:0x0a7268,pants=0x26365e,
-        helmet=kind==="ski"?0x171a2b:0xf6f3e8,glove=0x171a2b,skin=0xf2c49b;
-  const parts={lean:lean,body:body,scarf:null,armL:null,armR:null,
-    foreL:null,foreR:null,legL:null,legR:null,skiL:null,skiR:null,
-    torso:null,head:null,hips:null};
-  /* legs pivot at the hips so knees can bend and absorb rollers;
-     skis/board stay planted on the snow in their own groups */
-  const leg=(side,hipX,hipZ,bootZ)=>{
-    const hip=new THREE.Group();hip.position.set(hipX,1.04,hipZ);body.add(hip);
-    powderCapsule(hip,.145,.4,pants,0,-.24,.1,-.62);          /* thigh */
-    powderCapsule(hip,.115,.38,pants,0,-.62,.24,.42);        /* shin */
-    powderBox(hip,.21,.24,.54,0x171a2b,0,-.86,bootZ);        /* boot */
-    powderBox(hip,.22,.09,.24,0xff8a2a,0,-.76,bootZ+.09);    /* buckle */
-    if(side<0)parts.legL=hip;else parts.legR=hip;
-    return hip;};
-  if(kind==="ski"){
-    for(const side of[-1,1]){
-      const ski=new THREE.Group();ski.position.set(side*.27,0,0);body.add(ski);
-      powderBox(ski,.19,.05,2.5,0xe83a10,0,.04,.08);         /* ski */
-      powderBox(ski,.06,.058,2.05,0xffffff,0,.045,.02);      /* stripe */
-      powderBox(ski,.17,.05,.48,0xff8a2a,0,.15,1.42,-.62);   /* tip */
-      powderBox(ski,.17,.05,.3,0xff8a2a,0,.08,-1.2,.38);     /* tail */
-      powderBox(ski,.24,.1,.38,0x3a4356,0,.11,-.02);         /* binding */
-      if(side<0)parts.skiL=ski;else parts.skiR=ski;
-      leg(side,side*.25,-.02,0);
+const WATER_DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
+const WATER_BASE=[[1,3],[0,1],[0,1,3],[0,1,2,3]]; /* openings at rot 0 */
+const waterOpen=(type,rot)=>WATER_BASE[type].map(d=>(d+rot)%4);
+const WT={token:0,qIndex:0,done:0,hints:0,taps:0,celebrating:false,
+  solved:false,confetti:[],puzzle:null,tiles:[],byKey:{},
+  flow:new Set(),leaks:[],maxFlow:0,hintKey:null,reached:new Set()};
+function waterDirBetween(a,b){
+  return WATER_DIRS.findIndex(([dx,dy])=>a[0]+dx===b[0]&&a[1]+dy===b[1]);
+}
+function waterTileCorrect(tile){
+  if(!tile.requiredMask)return false;
+  const open=waterOpen(tile.type,tile.rot);
+  return [0,1,2,3].every(d=>!(tile.requiredMask&(1<<d))||open.includes(d));
+}
+/* BFS the stream from the source through connected openings.
+   Open ends that meet nothing (empty grass, a rock, a pipe turned
+   away, the board edge) become gentle 💦 leaks. */
+function waterComputeFlow(){
+  const p=WT.puzzle,flow=new Set(),leaks=[],reached=new Set();
+  const first=WT.tiles.find(t=>t.pathIndex===0);
+  const d0=waterDirBetween(p.src,[first.x,first.y]);
+  const queue=[];
+  if(waterOpen(first.type,first.rot).includes((d0+2)%4)){
+    flow.add(first.key);queue.push(first);
+  }
+  while(queue.length){
+    const tile=queue.shift();
+    for(const d of waterOpen(tile.type,tile.rot)){
+      const nx=tile.x+WATER_DIRS[d][0],ny=tile.y+WATER_DIRS[d][1];
+      if(nx===p.dst[0]&&ny===p.dst[1]){reached.add("dst");continue;}
+      if(p.dst2&&nx===p.dst2[0]&&ny===p.dst2[1]){
+        reached.add("dst2");continue;}
+      if(nx===p.src[0]&&ny===p.src[1])continue; /* back to the faucet */
+      const next=WT.byKey[nx+","+ny];
+      if(next&&waterOpen(next.type,next.rot).includes((d+2)%4)){
+        if(!flow.has(next.key)){flow.add(next.key);queue.push(next);}
+      }else leaks.push([tile.key,d]);
     }
+  }
+  WT.flow=flow;WT.leaks=leaks;WT.reached=reached;
+  return reached.has("dst")&&(!p.dst2||reached.has("dst2"));
+}
+/* one pipe drawing, reused for the tile and the hint ghost.
+   Drawn at rotation 0; the wrapper span turns it. */
+function waterPipeSVG(type,ghost){
+  const mid={0:"M0 50 H100",1:"M50 0 V50 H100",
+             2:"M0 50 H100 M50 50 V0",3:"M0 50 H100 M50 0 V100"}[type];
+  if(ghost)
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">'+
+      '<path d="'+mid+'" fill="none" stroke="#f5a623" stroke-width="40"'+
+      ' stroke-dasharray="10 8" stroke-linecap="round"/>'+
+      '<path d="'+mid+'" fill="none" stroke="#ffe98a" stroke-width="24"'+
+      ' stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true">'+
+    '<path d="'+mid+'" fill="none" stroke="#7d93b5" stroke-width="40"/>'+
+    '<path d="'+mid+'" fill="none" stroke="#dbe7f5" stroke-width="31"/>'+
+    '<path class="wf" d="'+mid+'" fill="none" stroke="#2f9be8"'+
+    ' stroke-width="18" stroke-linecap="round"/>'+
+    '<path class="wf" d="'+mid+'" fill="none" stroke="#9bd4ff"'+
+    ' stroke-width="7" stroke-linecap="round" stroke-dasharray="3 14"/></svg>';
+}
+function renderWaterDots(){
+  const dots=$("waterDots");dots.innerHTML="";
+  for(let i=0;i<3;i++){
+    const d=document.createElement("i");
+    if(i<WT.done)d.className="done";
+    else if(i===WT.qIndex&&!WT.celebrating)d.className="now";
+    dots.appendChild(d);
+  }
+}
+function waterFeedback(text,tryAgain){
+  const fb=$("waterFeedback");
+  fb.textContent=text;
+  fb.className="water-feedback"+(tryAgain?" try":"");
+}
+function renderWaterBoard(){
+  const p=WT.puzzle,theme=WATER_THEMES[level-1],board=$("waterBoard");
+  board.style.gridTemplateColumns="repeat("+p.cols+",auto)";
+  board.style.setProperty("--wt",
+    "min(118px,22vmin,calc((100vw - "+(52+(p.cols-1)*5)+"px)/"+p.cols+
+    "),calc((100vh - "+(280+(p.rows-1)*5)+"px)/"+p.rows+"))");
+  board.innerHTML="";
+  const rockSet=new Set(p.rocks.map(r=>r.join(",")));
+  for(let y=0;y<p.rows;y++)for(let x=0;x<p.cols;x++){
+    const key=x+","+y,cell=document.createElement("div");
+    cell.className="water-cell"+((x+y)%2?" alt":"");
+    if(x===p.src[0]&&y===p.src[1]){
+      cell.classList.add("src");
+      cell.innerHTML='<span class="water-actor" aria-hidden="true">'+
+        theme.src+"</span>";
+      cell.setAttribute("aria-label","Water source");
+    }else if(x===p.dst[0]&&y===p.dst[1]){
+      cell.classList.add("dst");
+      if(level===4)cell.classList.add("wheel");
+      cell.id="waterDst";
+      cell.innerHTML='<span class="water-actor" aria-hidden="true">'+
+        theme.dst+"</span>";
+      cell.setAttribute("aria-label","Bring the water here");
+    }else if(p.dst2&&x===p.dst2[0]&&y===p.dst2[1]){
+      cell.classList.add("dst");
+      cell.id="waterDst2";
+      cell.innerHTML='<span class="water-actor" aria-hidden="true">'+
+        (p.dst2Emoji||"💧")+"</span>";
+      cell.setAttribute("aria-label","Bring the water here too");
+    }else if(rockSet.has(key)){
+      cell.innerHTML='<span class="water-actor" aria-hidden="true">🪨</span>';
+      cell.setAttribute("aria-hidden","true");
+    }else if(WT.byKey[key]){
+      const tile=WT.byKey[key];
+      const btn=document.createElement("button");
+      btn.type="button";btn.className="water-tile";
+      btn.dataset.key=key;
+      btn.setAttribute("aria-label","Pipe row "+(y+1)+" column "+(x+1)+
+        " — tap to turn it");
+      btn.innerHTML='<span class="water-pipe" style="transform:rotate('+
+        (tile.turns*90)+'deg)">'+waterPipeSVG(tile.type,false)+"</span>"+
+        [0,1,2,3].map(d=>'<span class="water-leak lk'+d+
+          '" aria-hidden="true">💦</span>').join("");
+      btn.addEventListener("click",()=>waterTap(key));
+      cell.appendChild(btn);
+    }else cell.setAttribute("aria-hidden","true");
+    board.appendChild(cell);
+  }
+  updateWaterFlowUI();
+}
+function updateWaterFlowUI(){
+  const leakSet=new Set(WT.leaks.map(([k,d])=>k+":"+d));
+  document.querySelectorAll("#waterBoard .water-tile").forEach(btn=>{
+    const key=btn.dataset.key;
+    btn.classList.toggle("flowing",WT.flow.has(key));
+    btn.classList.toggle("hint",WT.hintKey===key);
+    btn.querySelectorAll(".water-leak").forEach((lk,d)=>
+      lk.classList.toggle("on",leakSet.has(key+":"+d)));
+    if(WT.hintKey!==key){
+      const ghost=btn.querySelector(".water-ghost");
+      if(ghost)ghost.remove();
+    }
+  });
+  const dst=$("waterDst");
+  if(dst)dst.classList.toggle("reached",WT.reached.has("dst"));
+  const dst2=$("waterDst2");
+  if(dst2)dst2.classList.toggle("reached",WT.reached.has("dst2"));
+}
+function loadWaterPuzzle(idx){
+  WT.qIndex=idx;WT.solved=false;WT.hintKey=null;WT.maxFlow=0;
+  const spec=WATER_LEVELS[level-1][idx];
+  WT.puzzle=spec;
+  WT.tiles=spec.tiles.map(([x,y,type,startRot,requiredMask,pathIndex])=>({
+    x,y,type,rot:startRot,turns:startRot,requiredMask,pathIndex,
+    key:x+","+y}));
+  WT.byKey={};
+  WT.tiles.forEach(t=>WT.byKey[t.key]=t);
+  $("waterPrompt").textContent=spec.prompt||WATER_THEMES[level-1].prompt;
+  waterFeedback(level===1&&idx===0
+    ?"👆 Tap the pipe to turn it — guide the water!"
+    :spec.dst2
+      ?"👆 Two places need water — split the stream!"
+      :"👆 Tap pipes to turn them — guide the water!");
+  renderWaterDots();renderWaterBoard();
+  waterComputeFlow();WT.maxFlow=WT.flow.size;updateWaterFlowUI();
+  setHUD(WT.done*100,(idx+1)+" / 3",WT.hints);
+}
+function resetWater(){
+  WT.done=0;WT.hints=0;WT.taps=0;WT.celebrating=false;
+  WT.confetti=[];WT.token++;
+  loadWaterPuzzle(0);
+}
+function waterEditable(){
+  return !SHOT&&active==="water"&&mode==="playing"&&
+    !WT.solved&&!WT.celebrating;
+}
+function spawnWaterConfetti(x,y,n,rain){
+  const cols=["#2f9be8","#9bd4ff","#ffc93c","#5ee07f","#ff8ab0","#ffffff"];
+  const count=mathReduced()?Math.ceil(n/3):n;
+  for(let i=0;i<count;i++)
+    WT.confetti.push({x:rain?Math.random()*viewW:x+(Math.random()-.5)*90,
+      y:rain?-20-Math.random()*viewH*.3:y+(Math.random()-.5)*40,
+      vx:(Math.random()-.5)*(rain?60:260),vy:rain?60+Math.random()*90:-160-Math.random()*190,
+      rot:Math.random()*6.3,vr:(Math.random()-.5)*9,
+      size:6+Math.random()*7,color:cols[i%cols.length],t:0,life:1.6+Math.random()});
+}
+function waterTap(key){
+  if(!waterEditable())return;
+  const tile=WT.byKey[key];
+  if(!tile)return;
+  if(tile.type===3){ /* cross pipes connect every way already */
+    sfx.pop();
+    waterFeedback("✚ This pipe connects every way — it never needs turning!");
+    return;
+  }
+  tile.turns++;tile.rot=tile.turns%4;WT.taps++;
+  const btn=document.querySelector(
+    '#waterBoard .water-tile[data-key="'+key+'"]');
+  if(btn)btn.querySelector(".water-pipe").style.transform=
+    "rotate("+(tile.turns*90)+"deg)";
+  if(WT.hintKey===key&&waterTileCorrect(tile))WT.hintKey=null;
+  const reachedBefore=WT.reached.size;
+  const solvedNow=waterComputeFlow();
+  updateWaterFlowUI();
+  if(solvedNow){waterPuzzleDone();return;}
+  if(WT.puzzle.dst2&&WT.reached.size>reachedBefore){
+    beep(880,.22,"triangle",.07,1319);
+    waterFeedback("🎉 One done! Now guide the water to the other one!");
+    return;
+  }
+  if(WT.flow.size>WT.maxFlow){
+    WT.maxFlow=WT.flow.size;
+    beep(620+WT.flow.size*45,.16,"triangle",.06,930+WT.flow.size*45);
+    waterFeedback("💧 The water is flowing! Keep going!");
+  }else if(WT.flow.size>0&&WT.leaks.length){
+    sfx.pop();
+    waterFeedback("💦 Splash! Water is leaking — turn a pipe!",true);
   }else{
-    const board=new THREE.Group();body.add(board);
-    powderBox(board,.5,.055,2.35,0x123a6e,0,.04,0);          /* board */
-    powderBox(board,.5,.062,.62,0xff5a1a,0,.045,.55);
-    powderBox(board,.5,.062,.3,0xffc93c,0,.045,-.42);
-    powderBox(board,.45,.055,.42,0xff8a2a,0,.15,1.24,-.55);  /* nose */
-    powderBox(board,.45,.055,.42,0xff8a2a,0,.15,-1.24,.55);  /* tail */
-    parts.skiL=parts.skiR=board;
-    for(const side of[-1,1]){
-      powderBox(body,.46,.1,.34,0x3a4356,0,.11,side*.42);    /* binding */
-      leg(side,side*.07,side*.34,side*.08);
+    sfx.pop();
+    waterFeedback("👆 Turn the pipes so the water can flow!",true);
+  }
+}
+function waterHint(){
+  if(!waterEditable())return;
+  const next=WT.tiles.filter(t=>t.pathIndex>=0)
+    .sort((a,b)=>a.pathIndex-b.pathIndex)
+    .find(t=>!waterTileCorrect(t));
+  if(!next){
+    waterFeedback("🌊 Every pipe on the path is right — almost there!");
+    return;
+  }
+  if(WT.hintKey!==next.key){WT.hints++;WT.hintKey=next.key;}
+  const correctRot=[0,1,2,3].find(r=>{
+    const open=waterOpen(next.type,r);
+    return [0,1,2,3].every(d=>
+      !(next.requiredMask&(1<<d))||open.includes(d));
+  });
+  const btn=document.querySelector(
+    '#waterBoard .water-tile[data-key="'+next.key+'"]');
+  if(btn&&!btn.querySelector(".water-ghost")){
+    const ghost=document.createElement("span");
+    ghost.className="water-ghost";
+    ghost.style.transform="rotate("+(correctRot*90)+"deg)";
+    ghost.innerHTML=waterPipeSVG(next.type,true);
+    btn.appendChild(ghost);
+  }
+  updateWaterFlowUI();
+  beep(1175,.18,"sine",.06,1568);
+  waterFeedback("💡 Turn the glowing pipe to match the golden ghost!");
+  setHUD(WT.done*100,(WT.qIndex+1)+" / 3",WT.hints);
+}
+function waterRestartPuzzle(){
+  if(!waterEditable())return;
+  sfx.pop();
+  loadWaterPuzzle(WT.qIndex); /* same puzzle, pipes back to the start */
+}
+function waterPuzzleDone(){
+  WT.solved=true;WT.hintKey=null;WT.done++;
+  updateWaterFlowUI();renderWaterDots();
+  waterFeedback((WT.puzzle.done||WATER_THEMES[level-1].done)+"  "+EDU_PRAISE[mathRand(0,EDU_PRAISE.length-1)]);
+  sfx.yay();
+  spawnWaterConfetti(viewW/2,viewH*.42,46,false);
+  setHUD(WT.done*100,(WT.qIndex+1)+" / 3",WT.hints);
+  const token=WT.token;
+  const advance=()=>{
+    if(token!==WT.token||view!=="game"||active!=="water")return;
+    if(mode==="paused"){setTimeout(advance,600);return;}
+    if(mode!=="playing")return;
+    if(WT.qIndex+1>=3)finishWater();
+    else loadWaterPuzzle(WT.qIndex+1);
+  };
+  setTimeout(advance,mathReduced()?700:1600);
+}
+function finishWater(){
+  WT.celebrating=true;
+  renderWaterDots();
+  $("waterPrompt").textContent="Water master! 🎉";
+  waterFeedback("You guided the water every time! 💧");
+  sfx.win();
+  spawnWaterConfetti(viewW/2,viewH*.3,70,true);
+  const starsEarned=WT.hints===0?3:WT.hints<=3?2:1;
+  const detail="You guided the water <b>3 times</b>! 💧"+
+    "<br>Hints used: <b>"+WT.hints+"</b>"+
+    (WT.hints===0?" — no hints at all, amazing! 🌟":"");
+  const token=WT.token;
+  setTimeout(()=>{
+    if(token!==WT.token||view!=="game")return;
+    levelCleared(starsEarned,detail);
+  },mathReduced()?700:1900);
+}
+function updateWater(dt){
+  if(WT.celebrating&&Math.random()<dt*7)
+    spawnWaterConfetti(viewW/2,0,10,true);
+  for(const c of WT.confetti){
+    c.t+=dt;c.vy+=430*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;
+    c.vx*=(1-dt*.7);
+  }
+  WT.confetti=WT.confetti.filter(c=>c.t<c.life&&c.y<viewH+40);
+}
+function drawWater(t){
+  const theme=WATER_THEMES[level-1];
+  ctx.setTransform(viewScale,0,0,viewScale,0,0);
+  ctx.fillStyle=vgrad(0,0,viewH,[[0,theme.sky[0]],[.55,theme.sky[1]],[1,theme.sky[2]]]);
+  ctx.fillRect(0,0,viewW,viewH);
+  /* sun + drifting clouds */
+  ell(viewW*.88,viewH*.13,34,34,"rgba(255,226,122,.95)");
+  ell(viewW*.88,viewH*.13,46,46,"rgba(255,226,122,.28)");
+  ctx.fillStyle="rgba(255,255,255,.88)";
+  for(let i=0;i<5;i++){
+    const cx=((h1(i*53+level)*1.3+(mathReduced()?0:t*.008*(1+i*.2)))%1.25-.12)*viewW;
+    const cy=viewH*(.07+.09*h1(i*71));
+    ell(cx,cy,52,17,"rgba(255,255,255,.88)");
+    ell(cx-34,cy+5,34,13,"rgba(255,255,255,.88)");
+    ell(cx+36,cy+5,38,14,"rgba(255,255,255,.88)");
+  }
+  /* snowflakes on the ice rink, stars over the rocket */
+  if(level===8||level===9){
+    for(let i=0;i<42;i++){
+      const sx=h1(i*67+level)*viewW;
+      const sy=(h1(i*41)*viewH+(level===8&&!mathReduced()?t*34*(1+h1(i*17)):0))%viewH;
+      ctx.globalAlpha=level===8?.85:.55+.45*h1(i*23);
+      ell(sx,sy,level===8?3.2:2.1,level===8?3.2:2.1,"#ffffff");
+    }
+    ctx.globalAlpha=1;
+  }
+  /* fountain jets on the finale */
+  if(level===10){
+    ctx.strokeStyle="rgba(155,212,255,.8)";ctx.lineWidth=4;ctx.lineCap="round";
+    for(const dir of[-1,-.55,0,.55,1]){
+      ctx.beginPath();
+      ctx.moveTo(viewW*.5,viewH*.94);
+      ctx.quadraticCurveTo(viewW*(.5+dir*.09),viewH*.55,
+        viewW*(.5+dir*.2),viewH*.94);
+      ctx.stroke();
     }
   }
-  const hips=powderBox(body,.5,.3,.38,pants,0,1.06,-.02);
-  parts.hips=hips;
-  const torsoG=new THREE.Group();torsoG.position.set(0,1.02,0);body.add(torsoG);
-  parts.torso=torsoG;
-  if(kind==="board")torsoG.rotation.y=Math.PI/3.3; /* sideways stance */
-  powderCapsule(torsoG,.32,.46,jacket,0,.36,0);              /* jacket */
-  powderBox(torsoG,.52,.15,.43,jacketD,0,.05,0);             /* jacket hem */
-  powderBox(torsoG,.07,.64,.03,0x171a2b,0,.4,.31);           /* zip */
-  powderBox(torsoG,.56,.07,.56,0xffffff,0,.55,0);            /* chest stripe */
-  powderBox(torsoG,.56,.06,.56,jacketD,0,.2,0);              /* waist stripe */
-  const collar=new THREE.Mesh(new THREE.CylinderGeometry(.21,.25,.17,10),
-    powderMat(jacketD));collar.position.y=.74;collar.castShadow=true;
-  torsoG.add(collar);
-  const hood=new THREE.Mesh(new THREE.SphereGeometry(.23,12,9,0,Math.PI*2,0,Math.PI*.62),
-    powderMat(jacketD));hood.position.set(0,.72,-.17);hood.rotation.x=.9;
-  hood.castShadow=true;torsoG.add(hood);                     /* hood */
-  /* backpack with straps, pocket and lid — what the chase cam sees */
-  powderBox(torsoG,.4,.52,.22,0x14586b,0,.37,-.39);
-  powderBox(torsoG,.31,.2,.05,0x0f4454,0,.22,-.52);          /* pocket */
-  powderBox(torsoG,.34,.09,.05,0xff8a2a,0,.58,-.52);         /* lid stripe */
-  powderBox(torsoG,.05,.4,.03,0xffc93c,0,.37,-.53);          /* centre zip */
-  for(const side of[-1,1]){
-    powderBox(torsoG,.09,.48,.04,0x0f4454,side*.16,.39,-.29,0,0,side*.1);
-    powderBox(torsoG,.07,.2,.16,0x0f4454,side*.24,.28,-.39);}/* side pockets */
-  const headG=new THREE.Group();headG.position.set(0,.95,.05);torsoG.add(headG);
-  parts.head=headG;
-  const face=new THREE.Mesh(new THREE.SphereGeometry(.23,14,12),powderMat(skin));
-  face.castShadow=true;headG.add(face);
-  const helm=new THREE.Mesh(new THREE.SphereGeometry(.265,14,10,0,Math.PI*2,0,Math.PI*.62),
-    powderMat(helmet,{roughness:.3}));
-  helm.position.y=.045;helm.castShadow=true;headG.add(helm);
-  for(const side of[-1,1])
-    powderBox(headG,.07,.2,.26,helmet,side*.235,-.04,0);     /* ear covers */
-  const strap=new THREE.Mesh(new THREE.CylinderGeometry(.258,.258,.08,14,1,true),
-    new THREE.MeshStandardMaterial({color:0x171a2b,roughness:.7,
-      side:THREE.DoubleSide,flatShading:true}));
-  strap.position.y=.065;headG.add(strap);                    /* goggle strap */
-  powderBox(headG,.43,.15,.13,0x171a2b,0,.02,.2);            /* goggles */
-  const lens=powderBox(headG,.37,.11,.03,
-    new THREE.MeshStandardMaterial({color:0xff8a2a,emissive:0x9c4a08,
-      emissiveIntensity:.7,roughness:.15,metalness:.35,flatShading:true}),0,.02,.275);
-  lens.castShadow=false;
-  for(let i=-1;i<=1;i++)powderBox(headG,.055,.035,.24,0x3a4356,i*.12,.28,0);
-  /* scarf: neck ring + two streaming tails that flutter with speed */
-  const ring=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,.14,10),
-    powderMat(0xffc93c));ring.position.set(0,.78,.02);ring.castShadow=true;
-  torsoG.add(ring);
-  const scarf=new THREE.Group();scarf.position.set(.08,.74,-.18);torsoG.add(scarf);
-  powderBox(scarf,.11,.04,.38,0xffc93c,0,-.03,-.22,.05);
-  powderBox(scarf,.1,.04,.3,0xf5a623,.02,-.09,-.52,.12);
-  powderBox(scarf,.085,.04,.22,0xffc93c,-.015,-.16,-.76,.2);
-  parts.scarf=scarf;
-  /* arms: shoulder group + elbow group, poles plant as you carve */
-  for(const side of[-1,1]){
-    const arm=new THREE.Group();arm.position.set(side*.34,.6,0);torsoG.add(arm);
-    powderCapsule(arm,.1,.32,jacket,side*.1,-.2,0,0,0,side*.42); /* upper arm */
-    const fore=new THREE.Group();fore.position.set(side*.2,-.4,.02);arm.add(fore);
-    powderCapsule(fore,.085,.28,jacketD,side*.05,-.17,.06,-.5,0,side*.14);
-    powderCapsule(fore,.095,.09,0xffffff,side*.08,-.3,.14,-.5,0,side*.14);
-    const mitt=new THREE.Mesh(new THREE.SphereGeometry(.115,10,8),powderMat(glove));
-    mitt.position.set(side*.1,-.4,.2);mitt.scale.set(1,1.18,1.1);
-    mitt.castShadow=true;fore.add(mitt);
-    if(kind==="ski"){
-      const pole=new THREE.Group();pole.position.set(side*.1,-.4,.2);
-      pole.rotation.z=side*.22;fore.add(pole);   /* baskets out, never crossed */
-      const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,1.45,6),
-        powderMat(0x2b3444,{roughness:.35}));
-      shaft.position.set(0,-.64,-.26);shaft.rotation.x=.42;pole.add(shaft);
-      powderCapsule(pole,.032,.14,0xf5510a,0,-.02,.02,.42);  /* grip */
-      const basket=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.025,8),
-        powderMat(0xf5510a));basket.position.set(0,-1.26,-.55);pole.add(basket);
-    }
-    if(side<0){parts.armL=arm;parts.foreL=fore;}
-    else{parts.armR=arm;parts.foreR=fore;}
+  /* rainbow arcs on the falls level and the finale */
+  if(level===5||level===10){
+    const cols=["#ff5d73","#ffb35c","#ffe98a","#5ee07f","#3d9bff","#9b6bff"];
+    ctx.lineWidth=13;
+    cols.forEach((c,i)=>{
+      ctx.strokeStyle=c;ctx.globalAlpha=.75;
+      ctx.beginPath();
+      ctx.arc(viewW*.5,viewH*.92,viewW*.34-i*14,Math.PI,0);
+      ctx.stroke();
+    });
+    ctx.globalAlpha=1;
   }
-  g.scale.setScalar(1.34);
-  PR.rider=g;PR.leanG=lean;PR.bodyG=body;PR.parts=parts;
-  return g;
+  /* rolling hills + pond strip along the bottom */
+  ell(viewW*.16,viewH*1.02,viewW*.42,viewH*.24,theme.hill);
+  ell(viewW*.86,viewH*1.04,viewW*.46,viewH*.26,theme.hillD);
+  ctx.fillStyle=vgrad(viewH*.9,0,viewH*.1,[[0,"#3d9bff"],[1,"#1760b8"]]);
+  ctx.fillRect(0,viewH*.93,viewW,viewH*.07);
+  ctx.strokeStyle="rgba(255,255,255,.65)";ctx.lineWidth=3;
+  for(let i=0;i<6;i++){
+    const wy=viewH*(.945+.018*(i%3));
+    const wx=((h1(i*37+level)+(mathReduced()?0:t*.03))%1.1-.05)*viewW;
+    ctx.beginPath();ctx.moveTo(wx,wy);
+    ctx.quadraticCurveTo(wx+26,wy-7,wx+52,wy);ctx.stroke();
+  }
+  /* rising bubbles */
+  for(let i=0;i<14;i++){
+    const bx=h1(i*91+level)*viewW;
+    const by=viewH-((h1(i*47)*viewH+(mathReduced()?0:t*26*(1+h1(i*13))))%viewH);
+    ctx.globalAlpha=.35;
+    ell(bx,by,3+h1(i*29)*4,3+h1(i*29)*4,"#ffffff");
+  }
+  ctx.globalAlpha=1;
+  for(const c of WT.confetti){
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
+    ctx.globalAlpha=clamp(1-c.t/c.life,0,1);
+    ctx.fillStyle=c.color;ctx.fillRect(-c.size/2,-c.size/3,c.size,c.size*.66);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  ctx.setTransform(1,0,0,1,0,0);
 }
-function refreshRiderChoice(){
-  const ski=PR.riderKind==="ski";
-  $("riderSki").classList.toggle("sel",ski);
-  $("riderBoard").classList.toggle("sel",!ski);
-  $("riderSki").setAttribute("aria-pressed",String(ski));
-  $("riderBoard").setAttribute("aria-pressed",String(!ski));
+/* Screenshot mode for Water Works: second puzzle with the first
+   pipes already turned right, so the stream is visibly flowing
+   partway. No overlay, no progress writes. */
+function startShotWater(){
+  active="water";level=SHOT.level;elapsed=0;mode="intro";
+  $("gameTitle").textContent=GAMES.water.title;
+  $("gameSub").textContent="Level "+level;
+  cv.style.display="block";
+  $("memory").classList.remove("show");
+  $("math").classList.remove("show");
+  $("edu").classList.remove("show");
+  $("coder").classList.remove("show");
+  $("water").classList.add("show");
+  $("padPlatform").classList.remove("show");
+  $("padTurbo").classList.remove("show");
+  $("padSnake").classList.remove("show");
+  $("enterBtn").classList.remove("show");
+  $("gameView").classList.add("immersive","edu");
+  hideOverlay();hideUpdatePop();
+  document.title=GAMES.water.title+" — Level "+level+" · "+
+    GAMES.water.names[level-1]+" (screenshot)";
+  showView("game");
+  resizeCanvas();
+  resetWater();
+  WT.done=1;
+  loadWaterPuzzle(1);
+  WT.tiles.filter(tile=>tile.pathIndex>=0&&tile.pathIndex<2)
+    .forEach(tile=>{
+      const correctRot=[0,1,2,3].find(r=>{
+        const open=waterOpen(tile.type,r);
+        return [0,1,2,3].every(d=>
+          !(tile.requiredMask&(1<<d))||open.includes(d));
+      });
+      tile.rot=correctRot;tile.turns=correctRot;
+    });
+  renderWaterBoard();
+  waterComputeFlow();updateWaterFlowUI();
+  waterFeedback("💧 The water is flowing! Keep going!");
+  drawActive(performance.now()/1000);
 }
-function setPowderRider(kind){
-  PR.riderKind=kind;refreshRiderChoice();
-  if(PR.scene&&PR.rider){const pos=PR.rider.position.clone(),
-      rot=PR.rider.rotation.clone();
-    PR.scene.remove(PR.rider);buildPowderRider(kind);
-    PR.rider.position.copy(pos);PR.rider.rotation.copy(rot);
-    PR.scene.add(PR.rider);powderPose(0);}
-}
-$("riderSki").addEventListener("click",()=>{sfx.pop();setPowderRider("ski");});
-$("riderBoard").addEventListener("click",()=>{sfx.pop();setPowderRider("board");});
+$("waterHint").addEventListener("click",waterHint);
+$("waterReset").addEventListener("click",waterRestartPuzzle);
+/* small hook so puzzles can be solver-checked and bot-played */
+window.__gamePortalWater={levels:WATER_LEVELS,
+  state:()=>({game:active,level,qIndex:WT.qIndex,done:WT.done,
+    hints:WT.hints,taps:WT.taps,solved:WT.solved,flow:WT.flow.size,
+    reached:WT.reached.size,
+    tiles:WT.tiles.map(t=>({key:t.key,type:t.type,rot:t.rot,
+      requiredMask:t.requiredMask,pathIndex:t.pathIndex}))})};
 
-/* ---- scene building ---- */
-function powderDisposeScene(){
-  if(!PR.scene)return;
-  PR.scene.traverse(o=>{
-    if(o.geometry)o.geometry.dispose();
-    if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];
-      ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});
-  PR.scene=null;
+
+/* ================================================================
+   GAME 10 — CUBE BUILDER (original voxel mine & build adventure)
+   A chunky 2.5D block world: mine blocks into your inventory,
+   build bridges and pillars to reach places jumping can't,
+   collect crystals and reach the flag / portal. Levels 6-10
+   add climbable vines (hold jump), swimmable water (hold jump
+   to swim up, down to dive), diamond ore and emerald ore to
+   mine (the diamond count gates the flag, so mining is
+   required, and every level needs building too), flying ember
+   sprites and pufferfish. Same play-pass
+   dependency as the other fun games (level 1 open, previous
+   level + 2 🎟️ unlock-and-play, 1 🎟️ per replay) — that all
+   lives in the shared progression code above; this section is
+   only the game itself. All art is original canvas drawing.
+   Screenshot mode: ?shot=1&game=cube&level=N (clean scene,
+   frozen, writes nothing).
+   ================================================================ */
+/* CUBE-BEGIN */
+const CTS=48,CROWS=14;
+const CB={x:0,y:0,w:34,h:44,vx:0,vy:0,face:1,ground:false,coyote:0,jumpBuf:0,
+  lives:3,score:0,inv:0,crystals:0,need:3,totalCrystals:0,par:90,
+  grid:[],cols:54,crystalList:[],enemies:[],signs:[],decor:[],
+  flag:{col:50,row:11,kind:"flag"},checkpoint:{x:0,y:0},checkCol:-1,
+  cam:0,camY:0,invT:0,time:0,particles:[],mining:null,mineHeld:false,
+  emeralds:0,swim:false,climb:false,wasWater:false,
+  buildHeld:false,buildCd:0,toast:null,toastCd:0,won:false,theme:0,
+  slippery:false,runPh:0,hudCache:"",flagHintCd:0};
+const CUBE_THEMES=[
+  {sky:["#3fa9e8","#8fd4f7","#dff6ff"],far:"#6fae7d",farD:"#4d8a5c",sun:"#ffe27a",
+   cloud:"#ffffff",night:false,amb:"leaf"},
+  {sky:["#f2a65a","#ffc98a","#ffe9c4"],far:"#d99a55",farD:"#b97635",sun:"#fff3c4",
+   cloud:"#fff1dc",night:false,amb:"sand"},
+  {sky:["#7ab8e8","#bfe3f7","#eef9ff"],far:"#a8c8e0",farD:"#7fa8c8",sun:"#fffbe0",
+   cloud:"#ffffff",night:false,amb:"snow"},
+  {sky:["#2b2140","#5c2e4a","#a84a3a"],far:"#4a2c3a",farD:"#331c28",sun:"#ffb35c",
+   cloud:"#6e4458",night:true,amb:"ember"},
+  {sky:["#4a6ae8","#8ab8f7","#d8f0ff"],far:"#7a9ae0",farD:"#5577c8",sun:"#ffe98a",
+   cloud:"#ffffff",night:false,amb:"star"},
+  {sky:["#2f9e6e","#7ed9a7","#e2f7d8"],far:"#2f7a4a",farD:"#1d5c35",sun:"#fff3c4",
+   cloud:"#eafff2",night:false,amb:"leaf"},              /* 6 jungle */
+  {sky:["#1d7ab8","#4ab8e0","#d8f6ff"],far:"#2f8f8a",farD:"#1d6660",sun:"#fffbe0",
+   cloud:"#ffffff",night:false,amb:"bubble"},            /* 7 ocean */
+  {sky:["#2b0f14","#6e1d24","#c94a2e"],far:"#4a1a16",farD:"#33100c",sun:"#ffb35c",
+   cloud:"#6e3a34",night:true,amb:"ember"},              /* 8 ember fortress */
+  {sky:["#14082b","#3a1d66","#7a3a9e"],far:"#2b1450",farD:"#1d0d38",sun:"#e8d8ff",
+   cloud:"#4a2a7a",night:true,amb:"star"},               /* 9 void islands */
+  {sky:["#3a6ae8","#a8c8f7","#ffe9f2"],far:"#7a9ac8",farD:"#5577a8",sun:"#ffe98a",
+   cloud:"#ffffff",night:false,amb:"snow"}               /* 10 diamond mountain */
+];
+/* J mossy temple stone · M sea stone · R ember rock ·
+   C twilight stem · Q glow block · Y diamond ore ·
+   F emerald ore · V vine (climb, not solid) · ~ water (swim) */
+const CUBE_SOLID=new Set(["G","D","S","W","P","A","T","N","I","B","X","E","O",
+  "J","M","R","C","Q","Y","F"]);
+const CUBE_MINEABLE=new Set(["G","D","S","W","P","A","T","N","I","B","E","O",
+  "J","M","R","C","Q","Y","F"]);
+const CUBE_HARD={G:.32,D:.32,A:.3,N:.3,E:.25,W:.45,P:.4,T:.5,I:.4,S:.65,B:.65,O:.7,
+  J:.55,M:.55,R:.5,C:.4,Q:.45,Y:.8,F:.8};
+const CUBE_COLORS={
+  G:{top:"#58c95c",topD:"#2f9440",body:"#96601f",bodyD:"#6e451e",dot:"#7c4c18"},
+  D:{top:"#a8662c",topD:"#7c4c18",body:"#96601f",bodyD:"#6e451e",dot:"#5d3410"},
+  S:{top:"#a8b0ba",topD:"#7d858f",body:"#8a929c",bodyD:"#646c76",dot:"#565e68"},
+  W:{top:"#c98a4a",topD:"#96601f",body:"#7c5527",bodyD:"#54320f",dot:"#4a2808"},
+  P:{top:"#e0aa5e",topD:"#b97635",body:"#c98a4a",bodyD:"#96601f",dot:"#7c5527"},
+  A:{top:"#ffe9a8",topD:"#e8c96e",body:"#f2d98a",bodyD:"#d9b95c",dot:"#c9a84a"},
+  T:{top:"#f2dc9e",topD:"#d9b95c",body:"#e8cc82",bodyD:"#c9a84a",dot:"#a8883a"},
+  N:{top:"#ffffff",topD:"#cfe8f7",body:"#e8f4fc",bodyD:"#b8d8ee",dot:"#9cc4e0"},
+  I:{top:"#c9f2ff",topD:"#7ad9f2",body:"#9ae6f7",bodyD:"#4ab8d9",dot:"#2f8ab8"},
+  B:{top:"#c95a4a",topD:"#9c3a2e",body:"#b04a3a",bodyD:"#7c2e24",dot:"#5c1f18"},
+  X:{top:"#565e68",topD:"#363c44",body:"#454c56",bodyD:"#2c3138",dot:"#1d2126"},
+  E:{top:"#57c25e",topD:"#2f7a35",body:"#3d9e42",bodyD:"#256b2c",dot:"#1d5c27"},
+  O:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#4a5058"},
+  L:{top:"#ffb35c",topD:"#f5760a",body:"#e85a06",bodyD:"#b83a06",dot:"#ffd76e"},
+  J:{top:"#57c25e",topD:"#2f7a35",body:"#7a7f6a",bodyD:"#565b47",dot:"#3d9e42"},
+  M:{top:"#7ae0d4",topD:"#35a7a0",body:"#2f8f8a",bodyD:"#1d6660",dot:"#a8f2e8"},
+  R:{top:"#8a3a2e",topD:"#66281f",body:"#6e2a24",bodyD:"#4a1a16",dot:"#ffb35c"},
+  C:{top:"#c95ad9",topD:"#9c35b0",body:"#7a3a8f",bodyD:"#552664",dot:"#e8a6f2"},
+  Q:{top:"#ffe98a",topD:"#f2c94a",body:"#e8a83c",bodyD:"#b8761d",dot:"#fff3c4"},
+  Y:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#3dc9f2"},
+  F:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#2fd66f"},
+  V:{top:"#57c25e",topD:"#2f7a35",body:"#3d9e42",bodyD:"#256b2c",dot:"#7ed957"},
+  "~":{top:"#7ad9f7",topD:"#3dc9f2",body:"#2f9be8",bodyD:"#1760b8",dot:"#c9f6ff"}
+};
+function cubeHash(x,y){let h=(x*73856093)^(y*19349663);h=(h^(h>>13))*1274126177;
+  return ((h^(h>>16))>>>0)/4294967295;}
+function cubeCell(cx,cy){
+  if(cy<0||cy>=CROWS)return "."; /* open sky below: falling hurts */
+  if(cx<0||cx>=CB.cols)return "X";
+  return CB.grid[cy][cx];
 }
-function powderEnsureRenderer(){
-  if(PR.renderer)return true;
-  if(typeof THREE==="undefined")return false;
-  PR.renderer=new THREE.WebGLRenderer({canvas:$("powderCv"),antialias:true,powerPreference:"high-performance"});
-  PR.renderer.shadowMap.enabled=true;
-  PR.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  PR.renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  PR.renderer.toneMappingExposure=1.13;
-  if(THREE.SRGBColorSpace)PR.renderer.outputColorSpace=THREE.SRGBColorSpace;
-  PR.camera=new THREE.PerspectiveCamera(62,16/9,.1,1600);
-  PR.camPos=new THREE.Vector3(0,8,14);PR.camLook=new THREE.Vector3(0,2,-10);
-  powderResize();
+function cubeSolidAtPx(px,py){
+  return CUBE_SOLID.has(cubeCell(Math.floor(px/CTS),Math.floor(py/CTS)));
+}
+/* is the hero's body overlapping a cell of this kind (water,
+   vines)? Shrunk box so brushing the edge doesn't count. */
+function cubeHeroIn(ch){
+  const x0=Math.floor((CB.x+6)/CTS),x1=Math.floor((CB.x+CB.w-6)/CTS);
+  const y0=Math.floor((CB.y+6)/CTS),y1=Math.floor((CB.y+CB.h-4)/CTS);
+  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
+    if(cubeCell(cx,cy)===ch)return true;
+  return false;
+}
+function cubeBuildLevel(l){
+  const defs=[null,
+    {cols:54,theme:0,need:3,par:90,startInv:5,startCol:2,flagCol:50,flagRow:11},
+    {cols:58,theme:1,need:3,par:110,startInv:11,startCol:2,flagCol:55,flagRow:11},
+    {cols:60,theme:2,need:3,par:110,startInv:5,startCol:2,flagCol:57,flagRow:11},
+    {cols:62,theme:3,need:4,par:130,startInv:14,startCol:2,flagCol:52,flagRow:6},
+    {cols:64,theme:4,need:4,par:140,startInv:16,startCol:2,flagCol:60,flagRow:8,portal:true},
+    {cols:66,theme:5,need:5,par:150,startInv:8,startCol:2,flagCol:63,flagRow:11},
+    {cols:68,theme:6,need:6,par:160,startInv:6,startCol:2,flagCol:65,flagRow:6},
+    {cols:68,theme:7,need:5,par:170,startInv:16,startCol:2,flagCol:64,flagRow:11},
+    {cols:70,theme:8,need:6,par:180,startInv:18,startCol:2,flagCol:66,flagRow:8,portal:true},
+    {cols:72,theme:9,need:6,par:200,startInv:6,startCol:2,flagCol:69,flagRow:5}
+  ];
+  const d=defs[l];
+  CB.cols=d.cols;CB.theme=d.theme;CB.need=d.need;CB.par=d.par;
+  CB.inv=d.startInv;CB.slippery=(l===3);
+  CB.grid=Array.from({length:CROWS},()=>Array(d.cols).fill("."));
+  CB.crystalList=[];CB.enemies=[];CB.signs=[];CB.decor=[];
+  const set=(x,y,ch)=>{if(x>=0&&x<d.cols&&y>=0&&y<CROWS)CB.grid[y][x]=ch;};
+  const rect=(x,y,w,h,ch)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,ch);};
+  const ground=(x0,x1,top,under)=>{rect(x0,11,x1-x0+1,1,top);rect(x0,12,x1-x0+1,2,under);};
+  const crystal=(x,y)=>CB.crystalList.push({cx:x,cy:y,got:false,ph:cubeHash(x,y)*6.28});
+  const enemy=(x,row,type)=>CB.enemies.push({x:x*CTS+7,y:row*CTS-36,w:34,h:36,
+    vx:0,vy:0,dir:-1,type:type||"slime",t:cubeHash(x,row)*2,dead:false,squash:0,
+    baseY:row*CTS-36});
+  const sign=(x,row,text)=>CB.signs.push({col:x,row:row,text:text});
+  const tree=(x,topRow)=>{CB.decor.push({kind:"tree",col:x,row:topRow});};
+  const island=(x0,x1,top,topCh,underCh)=>{rect(x0,top,x1-x0+1,1,topCh||"G");
+    rect(x0,top+1,x1-x0+1,2,underCh||"D");
+    set(x0,top+2,".");set(x1,top+2,".");};     /* tapered underside */
+  const vine=(x,y0,y1)=>{for(let y=y0;y<=y1;y++)set(x,y,"V");};
+  const water=(x0,x1,y0,y1)=>rect(x0,y0,x1-x0+1,y1-y0+1,"~");
+  /* a 3-high wall on a plateau (topRow+3) with ore at feet
+     height: mine through it for the diamond / emerald */
+  const oreWall=(x,topRow,oreCh,wallCh)=>{
+    rect(x,topRow,1,3,wallCh);set(x,topRow+2,oreCh);};
+  if(l===1){ /* Green Meadow — learn to mine, then build up the cliff */
+    ground(0,53,"G","D");
+    rect(8,10,3,1,"D");set(9,9,"O");            /* crystal ore on a dirt mound */
+    sign(4,11,"⛏️ Mine blocks!");
+    tree(14,11);
+    set(11,10,"W");crystal(17,10);
+    enemy(20,11,"slime");
+    sign(23,11,"🧱 Build up!");
+    CB.checkpointCol=25;
+    rect(27,8,16,6,"S");rect(29,9,12,5,"X");rect(27,7,16,1,"G"); /* cliff */
+    crystal(32,6);crystal(36,6);
+    enemy(38,7,"grumb");
+    rect(43,8,1,6,"D");set(43,8,"G");rect(44,9,1,5,"D");set(44,9,"G");
+    rect(45,10,1,4,"D");set(45,10,"G");
+    crystal(47,10);tree(49,11);
+  }else if(l===2){ /* Desert Pyramid — bridge the pit, pillar up the pyramid */
+    ground(0,57,"A","T");
+    sign(4,11,"⛏️ Mine sand!");
+    CB.decor.push({kind:"cactus",col:12,row:11},{kind:"cactus",col:52,row:11});
+    crystal(15,10);enemy(18,11,"slime");
+    rect(21,9,3,2,"T");set(22,9,"O");           /* treasure ore in a sandstone block */
+    sign(20,11,"💎 Treasure!");
+    sign(25,11,"🌉 Build a bridge!");
+    CB.checkpointCol=25;
+    rect(27,11,6,2,".");                        /* sand pit (floor stays at row 13) */
+    CB.checkpointCol2=35;
+    /* pyramid: steps up, then a 4-high wall to build over, steps down */
+    const tops={36:10,37:9,38:8,39:4,40:4,41:4,42:4,43:4,44:4,
+                45:5,46:6,47:7,48:8,49:9,50:10};
+    for(const cx in tops){const top=tops[cx];
+      rect(+cx,top,1,14-top,"T");set(+cx,top,"A");}
+    rect(40,7,7,7,"X");                         /* solid core — no tunnelling */
+    crystal(41,3);enemy(43,4,"grumb");crystal(48,7);
+    enemy(54,11,"slime");
+  }else if(l===3){ /* Snowy Village — slippery ice, igloo, snowy cliff */
+    ground(0,59,"N","D");
+    sign(4,11,"⛏️ Mine snow!");
+    crystal(10,10);
+    CB.decor.push({kind:"pine",col:13,row:11},{kind:"pine",col:37,row:11});
+    rect(16,11,14,1,"I");                       /* frozen lake */
+    sign(15,11,"🧊 Slippery ice!");
+    crystal(22,10);enemy(26,11,"slime");
+    CB.decor.push({kind:"igloo",col:33,row:11},{kind:"house",col:40,row:11});
+    CB.checkpointCol=32;
+    sign(42,11,"🧱 Build up!");
+    rect(44,8,9,6,"S");rect(46,9,5,5,"X");rect(44,7,9,1,"N"); /* snowy cliff */
+    crystal(47,6);enemy(50,7,"grumb");
+    rect(53,8,1,6,"D");set(53,8,"N");rect(54,9,1,5,"D");set(54,9,"N");
+    rect(55,10,1,4,"D");set(55,10,"N");
+    crystal(56,10);
+  }else if(l===4){ /* Lava Castle — bridge the lava, pillar up the castle */
+    ground(0,61,"B","S");
+    sign(4,11,"⛏️ Mine stone!");
+    crystal(10,10);enemy(14,11,"grumb");
+    CB.decor.push({kind:"tower",col:6,row:11});
+    sign(18,11,"🌉 Bridge over lava!");
+    CB.checkpointCol=19;
+    rect(21,11,8,2,"L");rect(21,13,8,1,"X");    /* lava pool */
+    crystal(32,10);enemy(34,11,"slime");
+    set(38,10,"O");                             /* crystal ore by the castle */
+    sign(37,11,"🧱 Build up!");
+    rect(40,7,15,7,"B");rect(42,8,11,6,"X");rect(40,6,15,1,"S"); /* castle */
+    crystal(45,5);enemy(48,6,"grumb");crystal(50,5);
+    CB.decor.push({kind:"tower",col:53,row:6});
+  }else if(l===5){ /* Sky Islands — build bridges between floating islands */
+    island(0,11,11);island(17,28,10);island(34,45,9);island(51,63,8);
+    sign(4,11,"🌉 Build bridges!");
+    crystal(6,10);tree(9,11);
+    CB.checkpointCol=18;CB.checkpointCol2=35;CB.checkpointCol3=52;
+    set(20,9,"W");crystal(22,9);enemy(25,10,"slime");
+    crystal(39,8);enemy(40,9,"grumb");set(42,8,"O");
+    crystal(55,7);enemy(57,8,"slime");
+    sign(53,8,"🌀 The portal!");
+  }else if(l===6){ /* Jungle Temple — mine the temple, climb vines, bridge the pit */
+    ground(0,53,"G","D");ground(60,65,"G","D");rect(54,13,6,1,"D");
+    sign(4,11,"🌿 Jungle Temple!");
+    crystal(8,10);enemy(13,11,"slime");
+    CB.decor.push({kind:"jungle",col:15,row:11},{kind:"jungle",col:33,row:11},
+      {kind:"statue",col:21,row:8},{kind:"statue",col:46,row:5},
+      {kind:"jungle",col:61,row:11});
+    sign(17,11,"⛏️ Mine the temple!");
+    rect(18,10,1,4,"J");rect(19,9,1,5,"J");            /* temple steps */
+    rect(20,8,11,6,"J");rect(22,9,7,5,"X");            /* plateau, solid core */
+    oreWall(24,5,"F","J");                              /* emerald in the wall */
+    crystal(26,6);
+    oreWall(28,5,"Y","J");                              /* diamond in the wall */
+    enemy(30,8,"grumb");
+    CB.checkpointCol=20;
+    sign(34,11,"🌿 Climb the vines!");
+    vine(37,5,10);
+    rect(38,5,11,9,"J");rect(40,6,7,8,"X");            /* vine tower */
+    set(42,4,"Y");crystal(45,3);enemy(47,5,"grumb");
+    CB.checkpointCol2=39;
+    rect(49,6,1,8,"J");rect(50,7,1,7,"J");rect(51,8,1,6,"J");
+    rect(52,9,1,5,"J");rect(53,10,1,4,"J");            /* steps down */
+    sign(51,8,"🌉 Bridge the pit!");
+    crystal(57,9);enemy(61,11,"slime");
+    CB.checkpointCol3=60;
+  }else if(l===7){ /* Ocean Monument — swim, dive for ore, build up the tower */
+    ground(0,13,"A","T");
+    sign(4,11,"🏊 Swim! Hold ▲");
+    crystal(7,10);enemy(11,11,"grumb");
+    CB.decor.push({kind:"palm",col:10,row:11},{kind:"kelp",col:17,row:11},
+      {kind:"coral",col:31,row:11},{kind:"kelp",col:53,row:11});
+    sign(12,11,"💎 Dive for diamonds!");
+    rect(14,11,20,1,"M");rect(14,12,20,2,"X");         /* sea floor */
+    water(14,33,8,10);
+    crystal(20,10);set(25,10,"Y");enemy(29,10,"puffer");
+    rect(34,10,1,4,"M");rect(35,9,1,5,"M");            /* monument steps */
+    rect(36,8,15,6,"M");rect(38,9,11,5,"X");
+    set(38,8,"Q");set(48,8,"Q");                       /* glow blocks */
+    sign(37,8,"⛏️ Sea-stone temple!");
+    oreWall(42,5,"Y","M");crystal(46,6);enemy(49,8,"grumb");
+    CB.checkpointCol=36;
+    rect(51,11,6,1,"M");rect(51,12,6,2,"X");           /* second pool */
+    water(51,56,9,10);crystal(53,9);
+    ground(57,58,"A","T");
+    sign(57,11,"🧱 Build up!");
+    CB.checkpointCol2=57;
+    rect(59,6,8,8,"M");rect(61,7,4,7,"X");             /* monument tower */
+    set(59,6,"Q");set(61,5,"Y");crystal(63,4);
+  }else if(l===8){ /* Ember Fortress — lava bridges, pillar up, ember sprites */
+    ground(0,17,"R","X");ground(26,67,"R","X");
+    rect(18,11,8,2,"L");rect(18,13,8,1,"X");           /* lava pool */
+    rect(54,11,6,2,"L");rect(54,13,6,1,"X");           /* second lava pool */
+    sign(4,11,"🔥 Ember Fortress!");
+    crystal(8,10);enemy(13,10,"ember");
+    sign(16,11,"🌉 Bridge the lava!");
+    crystal(21,9);
+    CB.checkpointCol=27;
+    sign(27,11,"🧱 Build up!");
+    rect(28,10,1,4,"B");rect(29,9,1,5,"B");            /* fortress steps */
+    rect(30,6,17,8,"B");rect(32,7,13,7,"X");           /* fortress, solid core */
+    set(32,6,"Q");set(44,6,"Q");
+    CB.checkpointCol2=31;
+    oreWall(36,3,"Y","B");crystal(40,4);enemy(43,5,"ember");
+    rect(47,7,1,7,"B");rect(48,8,1,6,"B");rect(49,9,1,5,"B");
+    rect(50,10,1,4,"B");                               /* steps down */
+    crystal(56,9);enemy(60,11,"grumb");set(62,10,"Y");
+    CB.checkpointCol3=60;
+  }else if(l===9){ /* Void Islands — long bridges, twilight trees, portal */
+    island(0,11,11,"C","S");island(18,29,10,"C","S");
+    island(36,47,9,"C","S");island(54,69,8,"C","S");
+    sign(4,11,"🌀 Void Islands!");
+    crystal(6,10);
+    CB.decor.push({kind:"chorus",col:9,row:11},{kind:"chorus",col:20,row:10},
+      {kind:"chorus",col:38,row:9},{kind:"chorus",col:56,row:8});
+    sign(10,11,"🌉 Build bridges!");
+    crystal(23,9);set(26,9,"Y");enemy(28,10,"grumb");
+    CB.checkpointCol=19;
+    crystal(41,8);set(44,8,"Y");
+    CB.checkpointCol2=37;
+    enemy(58,7,"ember");crystal(61,7);set(64,7,"Y");
+    CB.checkpointCol3=55;
+    sign(57,8,"🌀 The portal!");
+  }else{ /* Diamond Mountain — crevasse bridge, vine cliff, summit wall */
+    ground(0,16,"G","D");rect(17,13,6,1,"S");          /* crevasse */
+    sign(4,11,"💎 Diamond Mountain!");
+    crystal(8,10);set(11,10,"Y");enemy(13,11,"slime");
+    CB.decor.push({kind:"pine",col:15,row:11},{kind:"pine",col:28,row:6},
+      {kind:"spire",col:60,row:5},{kind:"spire",col:70,row:5});
+    sign(14,11,"🌉 Bridge the gap!");
+    crystal(19,9);
+    rect(23,10,1,4,"S");rect(24,9,1,5,"S");rect(25,8,1,6,"S");
+    rect(26,7,1,7,"S");                                /* mountain steps */
+    rect(27,6,10,8,"S");rect(29,7,6,7,"X");rect(27,6,10,1,"N");
+    crystal(31,4);enemy(34,6,"grumb");
+    CB.checkpointCol=27;
+    rect(37,7,1,7,"S");rect(38,8,1,6,"S");rect(39,9,1,5,"S");
+    ground(40,43,"G","D");
+    sign(41,11,"🌿 Climb the vines!");
+    vine(43,3,10);
+    rect(44,3,13,11,"S");rect(46,4,9,10,"X");rect(44,3,13,1,"N");
+    CB.checkpointCol2=45;
+    oreWall(50,0,"Y","S");crystal(53,1);enemy(55,2,"ember");
+    rect(57,4,1,10,"S");                               /* step to the summit */
+    rect(58,5,14,9,"S");rect(60,6,10,8,"X");rect(58,5,14,1,"N");
+    crystal(62,3);set(65,4,"Y");enemy(67,5,"grumb");
+    CB.checkpointCol3=59;
+  }
+  CB.totalCrystals=CB.crystalList.length+
+    CB.grid.flat().filter(c=>c==="O"||c==="Y").length;
+  CB.flag={col:d.flagCol,row:d.flagRow,kind:d.portal?"portal":"flag"};
+  CB.startX=d.startCol*CTS+7;
+  CB.startY=(l===5?11:11)*CTS-CB.h;
+  /* checkpoints: extra flag poles the hero activates by passing */
+  CB.checkpoints=[d.startCol,CB.checkpointCol,CB.checkpointCol2,CB.checkpointCol3]
+    .filter(c=>Number.isFinite(c)).map(c=>({col:c,on:false}));
+  CB.checkpointCol=CB.checkpointCol2=CB.checkpointCol3=undefined;
+}
+function cubeGroundRowAt(col){
+  for(let y=0;y<CROWS;y++)if(CUBE_SOLID.has(cubeCell(col,y)))return y;
+  return CROWS;
+}
+function resetCube(){
+  cubeBuildLevel(level);
+  CB.x=CB.startX;CB.y=CB.startY;CB.vx=0;CB.vy=0;CB.face=1;
+  CB.ground=false;CB.coyote=0;CB.jumpBuf=0;CB.lives=3;CB.score=0;
+  CB.crystals=0;CB.emeralds=0;CB.swim=false;CB.climb=false;CB.wasWater=false;
+  CB.invT=0;CB.time=0;CB.particles=[];CB.mining=null;
+  CB.mineHeld=false;CB.buildHeld=false;CB.buildCd=0;CB.toast=null;
+  CB.toastCd=0;CB.won=false;CB.flagHintCd=0;CB.runPh=0;CB.hudCache="";
+  CB.checkpoint={x:CB.x,y:CB.y};
+  CB.cam=clamp(CB.x-viewW*.38,0,Math.max(0,CB.cols*CTS-viewW));
+  CB.camY=clamp(CB.y+CB.h-viewH*.72,CROWS*CTS-viewH,0);
+  cubeHUD();
+}
+function cubeHUD(){
+  const key=CB.score+"|"+CB.crystals+"|"+CB.inv+"|"+CB.lives;
+  if(key===CB.hudCache)return;CB.hudCache=key;
+  setHUD(CB.score,"💎 "+CB.crystals+" / "+CB.need+" · 🧱 "+CB.inv,"");
+  let hearts="";
+  for(let i=0;i<3;i++)
+    hearts+='<span class="'+(i<CB.lives?"heart-on":"heart-off")+'">'+HEART+"</span>";
+  $("hudB").innerHTML=hearts;
+  $("hudChipB").setAttribute("aria-label","Lives: "+Math.max(0,CB.lives)+" of 3");
+}
+function cubeToast(text){
+  CB.toast={text:text,t:2.2};
+}
+function cubeParticles(x,y,n,color,sp){
+  for(let i=0;i<n;i++){
+    if(CB.particles.length>240)return;
+    const a=Math.random()*Math.PI*2,s=(sp||90)*(.35+Math.random());
+    CB.particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.7-40,
+      t:0,life:.5+Math.random()*.4,size:4+Math.random()*6,color:color,
+      rot:Math.random()*3});
+  }
+}
+/* ---- mining ---- */
+function cubeStartMine(cx,cy){
+  const ch=cubeCell(cx,cy);
+  if(!CUBE_MINEABLE.has(ch))return false;
+  const dx=(cx+.5)*CTS-(CB.x+CB.w/2),dy=(cy+.5)*CTS-(CB.y+CB.h/2);
+  if(Math.hypot(dx,dy)>CTS*3.4)return false;
+  if(CB.mining&&CB.mining.cx===cx&&CB.mining.cy===cy)return true;
+  CB.mining={cx:cx,cy:cy,t:0,dur:CUBE_HARD[ch]||.45};
+  sfx.mine();
   return true;
 }
-function powderResize(){
-  if(!PR.renderer)return;
-  const el=$("powderCv"),w=el.clientWidth||window.innerWidth,
-        h=el.clientHeight||window.innerHeight;
-  PR.renderer.setPixelRatio(Math.min(PR.pixCap,window.devicePixelRatio||1)); /* crisp but smooth on Mac/iPad retina; pixCap drops if frames run slow */
-  PR.renderer.setSize(w,h,false);
-  PR.camera.aspect=w/h;PR.camera.updateProjectionMatrix();
+function cubeMineAction(){
+  if(mode!=="playing"||CB.won)return false;
+  const hx=CB.x+CB.w/2,hy=CB.y+CB.h/2;
+  let best=null,bestScore=1e9;
+  const c0=Math.floor(hx/CTS),r0=Math.floor(hy/CTS);
+  for(let cy=r0-2;cy<=r0+2;cy++)for(let cx=c0-2;cx<=c0+2;cx++){
+    if(!CUBE_MINEABLE.has(cubeCell(cx,cy)))continue;
+    const dx=(cx+.5)*CTS-hx,dy=(cy+.5)*CTS-hy;
+    const dist=Math.hypot(dx,dy);
+    if(dist>CTS*2.6)continue;
+    /* prefer blocks in front of the hero, then nearest */
+    const score=dist-(Math.sign(dx)===CB.face?CTS*.9:0)+Math.abs(dy)*.25;
+    if(score<bestScore){bestScore=score;best={cx:cx,cy:cy};}
+  }
+  if(!best){cubeToast("Stand by a block to mine! ⛏️");return false;}
+  CB.face=(best.cx+.5)*CTS>=hx?1:-1;
+  return cubeStartMine(best.cx,best.cy);
 }
-function buildPowderScene(){
-  const cfg=PR.cfg,rng=powderRng(level*7919+13);
-  powderDisposeScene();
-  const scene=new THREE.Scene();
-  PR.scene=scene;PR.chairs=[];PR.clouds=[];PR.aurora=[];PR.smoke=[];PR.skyFollow=[];PR.arches=[];
-  scene.fog=new THREE.Fog(new THREE.Color(cfg.fog),260,cfg.fogFar+720);
-  /* sky dome with sun glow */
-  const sky=new THREE.Mesh(new THREE.SphereGeometry(1100,24,14),
-    new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-      uniforms:{top:{value:new THREE.Color(cfg.skyTop)},
-                hor:{value:new THREE.Color(cfg.skyHor)},
-                sunDir:{value:new THREE.Vector3(.45,.5,-.7).normalize()},
-                sunCol:{value:new THREE.Color(cfg.sun)}},
-      vertexShader:"varying vec3 vW;void main(){vW=normalize(position);"+
-        "gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader:"varying vec3 vW;uniform vec3 top,hor,sunDir,sunCol;"+
-        "void main(){float h=clamp(vW.y*1.55+.1,0.,1.);"+
-        "vec3 c=mix(hor,top,pow(h,.68));"+
-        "float s=max(dot(vW,sunDir),0.);"+
-        "c=mix(c,sunCol,pow(s,3.)*(1.-h)*.45);"+          /* warm glow near horizon */
-        "c+=sunCol*(smoothstep(.9993,.9997,s)*1.5+pow(s,180.)*.9+pow(s,7.)*.2);"+
-        "c=mix(c,hor,smoothstep(.1,-.06,vW.y)*.65);"+      /* haze band */
-        "gl_FragColor=vec4(c,1.);}"}));
-  sky.name="sky";scene.add(sky);PR.sky=sky;
-  scene.add(new THREE.HemisphereLight(cfg.hemiSky,cfg.hemiGnd,cfg.hemiI));
-  const fill=new THREE.DirectionalLight(cfg.hemiSky,.42);
-  fill.position.set(-60,50,80);scene.add(fill);
-  const rim=new THREE.DirectionalLight(cfg.night?0x8fb8e8:0xffc9a3,.55);
-  rim.position.set(40,36,90);scene.add(rim);   /* sunset rim on rider/trees */
-  const sun=new THREE.DirectionalLight(cfg.sun,cfg.sunI);
-  sun.castShadow=true;sun.shadow.mapSize.set(1280,1280);
-  sun.shadow.camera.left=-46;sun.shadow.camera.right=46;
-  sun.shadow.camera.top=46;sun.shadow.camera.bottom=-46;
-  sun.shadow.camera.near=1;sun.shadow.camera.far=260;
-  sun.shadow.bias=-.0004;sun.shadow.normalBias=.6;
-  sun.shadow.camera.updateProjectionMatrix();
-  scene.add(sun);scene.add(sun.target);PR.sun=sun;
-  if(cfg.night){const moon=new THREE.Mesh(new THREE.SphereGeometry(26,16,12),
-      new THREE.MeshBasicMaterial({color:0xf4f1d8,fog:false}));
-    moon.position.set(-260,300,-700);moon.name="moon";scene.add(moon);
-    PR.skyFollow.push(moon);
-    const n=700,pos=new Float32Array(n*3);
-    for(let i=0;i<n;i++){const a=rng()*Math.PI*2,e=rng()*.9+.12,r=1000;
-      pos[i*3]=Math.cos(a)*Math.cos(e)*r;pos[i*3+1]=Math.sin(e)*r;
-      pos[i*3+2]=Math.sin(a)*Math.cos(e)*r;}
-    const gg=new THREE.BufferGeometry();
-    gg.setAttribute("position",new THREE.BufferAttribute(pos,3));
-    const stars=new THREE.Points(gg,new THREE.PointsMaterial({color:0xffffff,
-      size:2.2,sizeAttenuation:false,fog:false,transparent:true,opacity:.9}));
-    stars.name="skyfollow";scene.add(stars);PR.skyFollow.push(stars);}
-  if(cfg.aurora){
-    const tex=powderCanvasTex(64,256,(g,w,h)=>{
-      const gr=g.createLinearGradient(0,0,0,h);
-      gr.addColorStop(0,"rgba(94,234,212,0)");gr.addColorStop(.35,"rgba(94,234,212,.75)");
-      gr.addColorStop(.7,"rgba(154,107,255,.45)");gr.addColorStop(1,"rgba(154,107,255,0)");
-      g.fillStyle=gr;g.fillRect(0,0,w,h);});
-    for(let i=0;i<3;i++){
-      const geo=new THREE.PlaneGeometry(900,120,64,1),pa=geo.attributes.position;
-      for(let v=0;v<pa.count;v++)pa.setZ(v,Math.sin(pa.getX(v)*.012+i*2)*46);
-      geo.computeVertexNormals();
-      const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tex,
-        transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false,
-        blending:THREE.AdditiveBlending,fog:false}));
-      m.position.set(-80+i*90,212+i*34,-640-i*60);m.rotation.z=.16-i*.09;
-      m.name="skyfollow";scene.add(m);PR.aurora.push(m);PR.skyFollow.push(m);}}
-  /* clouds: puffy clusters, pink-orange lit like a resort sunset */
-  const cloudMat=new THREE.MeshStandardMaterial({
-    color:cfg.night?0x54679c:0xfff4ea,
-    emissive:cfg.night?0x1c2a4a:0xff9a7a,
-    emissiveIntensity:cfg.night?.5:(level===3?.4:.16),
-    roughness:1,flatShading:false,transparent:true,opacity:.96,fog:false});
-  const cloudShadeMat=new THREE.MeshStandardMaterial({
-    color:cfg.night?0x3c4c78:0xc9d9ee,
-    emissive:cfg.night?0x141f3a:0x7a86c9,emissiveIntensity:.3,
-    roughness:1,flatShading:false,transparent:true,opacity:.94,fog:false});
-  for(let i=0;i<14;i++){
-    const cl=new THREE.Group(),n=6+Math.floor(rng()*5);
-    for(let j=0;j<n;j++){const r=7+rng()*12,
-        s=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),
-          j%3===2?cloudShadeMat:cloudMat);
-      s.position.set((j-n/2)*10+(rng()-.5)*7,rng()*5,(rng()-.5)*12);
-      s.scale.set(1.3,.72,1);cl.add(s);}
-    /* long sunset streak under each cluster */
-    const streak=new THREE.Mesh(new THREE.SphereGeometry(16,10,8),cloudMat);
-    streak.position.set(0,-4.5,0);streak.scale.set(1.9,.34,.8);cl.add(streak);
-    cl.position.set((rng()-.5)*640,175+rng()*105,-rng()*(cfg.len+260)+90);
-    cl.userData.baseX=cl.position.x;scene.add(cl);PR.clouds.push(cl);}
-  /* ---- terrain strip following the centreline ---- */
-  const s0=-40,s1=cfg.len+230,rows=360,cols=145,uMax=150;
-  const tPos=[],tCol=[],tIdx=[],tUv=[];
-  const cPiste=new THREE.Color(cfg.piste),cPow=new THREE.Color(cfg.powder),
-        cRock=new THREE.Color(0x7e8ea3),
-        cIce=new THREE.Color(0xbfe6f7),cShadow=new THREE.Color(0x7fa8d8),
-        cForest=new THREE.Color(0x557a86),tmpC=new THREE.Color();
-  for(let r=0;r<=rows;r++){
-    const s=s0+(s1-s0)*r/rows,w=powderWidth(s);
-    for(let cI=0;cI<=cols;cI++){
-      /* dense vertices in the bowl, sparse on the far walls */
-      const t=cI/cols*2-1,u=Math.sign(t)*Math.pow(Math.abs(t),1.55)*uMax,
-            p=powderPos(s,u);
-      tPos.push(p.x,p.y,p.z);tUv.push((u+uMax)/6.5,s/6.5);
-      const au=Math.abs(u),n=powderNoise(u*.5,s*.3),
-            n2=powderNoise(u*.16+7,s*.08),n3=powderNoise(u*1.7,s*1.3);
-      if(au<w/2){tmpC.copy(cPiste);
-        /* open-bowl snow: sunlit white with blue shadow drifts,
-           wind crust patches and a soft fall-line sheen */
-        tmpC.lerp(cShadow,.2*Math.max(0,n2)+.1*Math.max(0,n));
-        tmpC.multiplyScalar(.97+.03*n3);
-        tmpC.lerp(cShadow,Math.pow(au/(w/2),2)*.12);
-        if(cfg.ice&&powderNoise(u*2,s*.5)>.45)tmpC.lerp(cIce,cfg.ice*.6);
-      }else{tmpC.copy(cPow).lerp(cPiste,.42);
-        tmpC.multiplyScalar(.96+.04*n+.025*n3);
-        tmpC.lerp(cShadow,.15*Math.max(0,n2));            /* shadow drifts */
-        if(n>.74&&au>w/2+20)tmpC.lerp(cRock,.18);         /* rocky outcrops */
-        if(au>w/2+58&&n2<-.42)tmpC.lerp(cForest,.12);}    /* forest floor */
-      tCol.push(tmpC.r,tmpC.g,tmpC.b);
-    }}
-  for(let r=0;r<rows;r++)for(let cI=0;cI<cols;cI++){
-    /* winding must face UP (s runs toward -z): the reverse order
-       backface-culls the snow in front of the camera and lights
-       the rest from underneath */
-    const a=r*(cols+1)+cI,b=a+1,d=a+cols+1,e=d+1;tIdx.push(a,b,d,b,e,d);}
-  const tGeo=new THREE.BufferGeometry();
-  tGeo.setAttribute("position",new THREE.Float32BufferAttribute(tPos,3));
-  tGeo.setAttribute("color",new THREE.Float32BufferAttribute(tCol,3));
-  tGeo.setAttribute("uv",new THREE.Float32BufferAttribute(tUv,2));
-  tGeo.setIndex(tIdx);tGeo.computeVertexNormals();
-  /* realistic snow surface: wind-packed noise, sastrugi ripples,
-     old ski tracks and sparkle — no barcode corduroy */
-  const snowTex=powderCanvasTex(512,512,(g,w,h)=>{
-    g.fillStyle="#f7fbff";g.fillRect(0,0,w,h);
-    for(let i=0;i<260;i++){const x=Math.random()*w,y=Math.random()*h,
-        r=14+Math.random()*52;
-      const gr=g.createRadialGradient(x,y,0,x,y,r);
-      const blue=Math.random()<.62;
-      gr.addColorStop(0,blue?"rgba(115,165,225,.42)":"rgba(255,255,255,.6)");
-      gr.addColorStop(1,"rgba(255,255,255,0)");
-      g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
-    g.lineCap="round";
-    for(let i=0;i<130;i++){ /* sastrugi wind ripples */
-      g.strokeStyle="rgba(140,180,225,"+(.06+Math.random()*.1)+")";
-      g.lineWidth=1+Math.random()*2.4;
-      const x=Math.random()*w,y=Math.random()*h,len=18+Math.random()*46;
-      g.beginPath();g.moveTo(x,y);
-      g.quadraticCurveTo(x+len*.5,y-3-Math.random()*5,x+len,y);g.stroke();}
-    for(let i=0;i<26;i++){ /* old carved tracks */
-      g.strokeStyle="rgba(105,155,215,.26)";g.lineWidth=3;
-      const x=Math.random()*w,y=Math.random()*h;
-      g.beginPath();g.moveTo(x,y);
-      g.bezierCurveTo(x+26,y+44,x-30,y+92,x+8,y+150);g.stroke();
-      g.strokeStyle="rgba(255,255,255,.65)";g.lineWidth=1.4;
-      g.beginPath();g.moveTo(x+4,y);
-      g.bezierCurveTo(x+30,y+44,x-26,y+92,x+12,y+150);g.stroke();}
-    for(let i=0;i<2600;i++){g.fillStyle=Math.random()<.45?
-      "rgba(175,208,242,.55)":"rgba(255,255,255,.95)";
-      g.fillRect(Math.random()*w,Math.random()*h,2,2);}    /* sparkle */
-  });
-  snowTex.wrapS=snowTex.wrapT=THREE.RepeatWrapping;
-  snowTex.anisotropy=Math.min(8,PR.renderer.capabilities.getMaxAnisotropy());
-  const terrain=new THREE.Mesh(tGeo,new THREE.MeshStandardMaterial(
-    {vertexColors:true,map:snowTex,roughness:.93,metalness:0,flatShading:false,
-     emissive:0x9fc2e4,emissiveIntensity:cfg.night?.03:.085}));
-  terrain.receiveShadow=true;scene.add(terrain);
-  /* faint blue dye lines marking the run edges — open bowl,
-     sparse poles, no continuous netting corridor */
-  const edgePolePts=[];
-  for(const side of[-1,1]){
-    const lPos=[],lIdx=[],steps=220;
-    for(let i=0;i<=steps;i++){const s=-8+(cfg.len+56)*i/steps,
-        u=side*(powderWidth(s)/2);
-      const a=powderPos(s,u-.22,.07),b=powderPos(s,u+.22,.07);
-      lPos.push(a.x,a.y,a.z,b.x,b.y,b.z);
-      if(i<steps){const k=i*2;lIdx.push(k,k+2,k+1,k+1,k+2,k+3);}}
-    const lg=new THREE.BufferGeometry();
-    lg.setAttribute("position",new THREE.Float32BufferAttribute(lPos,3));
-    lg.setIndex(lIdx);lg.computeVertexNormals();
-    const line=new THREE.Mesh(lg,new THREE.MeshBasicMaterial({
-      color:0x2f7fe0,transparent:true,opacity:.26,depthWrite:false,
-      side:THREE.DoubleSide}));
-    line.renderOrder=1;scene.add(line);
-    for(let s=-4;s<cfg.len+44;s+=19)
-      edgePolePts.push({s:s,u:side*(powderWidth(s)/2+.4)});}
-  /* snow banks + mogul mounds scattered through the bowl */
-  const bankPts=[];
-  for(let i=0;i<90;i++){const s=-6+rng()*(cfg.len+70),side=rng()<.5?-1:1;
-    bankPts.push({s:s,u:side*(powderWidth(s)/2+1.5+rng()*7),
-      sc:.9+rng()*1.3,rot:rng()*3});}
-  for(let i=0;i<55;i++){const s=30+rng()*(cfg.len-40);
-    bankPts.push({s:s,u:(rng()-.5)*powderWidth(s)*.86,
-      sc:.4+rng()*.45,rot:rng()*3});}                     /* moguls */
-  const bankI=new THREE.InstancedMesh(
-    new THREE.SphereGeometry(1,10,7),
-    new THREE.MeshStandardMaterial({color:0xe4f0fa,roughness:.95,
-      emissive:0x9fc2e4,emissiveIntensity:.06,
-      flatShading:false}),bankPts.length);
-  {const d2=new THREE.Object3D();
-   bankPts.forEach((t,i)=>{const p=powderPos(t.s,t.u);
-     d2.position.set(p.x,p.y-.3*t.sc,p.z);
-     d2.rotation.set(0,t.rot,0);
-     d2.scale.set(t.sc*1.35,t.sc*.5,t.sc);d2.updateMatrix();
-     bankI.setMatrixAt(i,d2.matrix);});
-   bankI.instanceMatrix.needsUpdate=true;
-   bankI.receiveShadow=true;scene.add(bankI);}
-  /* ---- far peaks both sides + beyond the finish ---- */
-  const snowMat=powderMat(0xffffff,{roughness:.95});
-  const peakMat=new THREE.MeshStandardMaterial({vertexColors:true,
-    roughness:.94,flatShading:true});
-  const cPeak=new THREE.Color(cfg.peak).multiplyScalar(.92),
-        cPeakD=new THREE.Color(cfg.peakD).multiplyScalar(1.02),
-        cSnow=new THREE.Color(0xd6e6f6),cWarm=new THREE.Color(0xffb37a),
-        cForestP=new THREE.Color(cfg.pine).multiplyScalar(.8);
-  /* jagged peak: displaced cone, rock low / snow high, warm sun face */
-  const peak=(s,u,hgt,rad,keep)=>{
-    if(!keep)rad=Math.min(rad,Math.max(30,(Math.abs(u)-78)/1.42));
-    const p=powderPos(s,u),geo=new THREE.ConeGeometry(rad,hgt,22,10),
-          pa=geo.attributes.position,cols=[],seed=rng()*20;
-    for(let v=0;v<pa.count;v++){
-      const x=pa.getX(v),y=pa.getY(v),z=pa.getZ(v),f=(y+hgt/2)/hgt,
-            a=Math.atan2(z,x);
-      const jag=1+(Math.sin(a*3+seed)*.2+Math.sin(a*7+seed*2)*.13+Math.sin(a*13+f*11+seed)*.07)*(1-f*.5);
-      pa.setX(v,x*jag+Math.sin(seed*3)*rad*.14*f*f);
-      pa.setZ(v,z*jag*(0.82+0.3*Math.sin(seed))+Math.cos(seed*2)*rad*.1*f*f);
-      if(f<.97)pa.setY(v,y+Math.sin(a*5+seed+f*7)*hgt*.07*(1-f));
-      const snowF=THREE.MathUtils.clamp((f-.5+Math.sin(a*4+seed)*.16
-        +Math.sin(a*9+f*14)*.07)/.34,0,1);
-      tmpC.copy(cPeakD).lerp(cPeak,Math.min(1,f*1.25));
-      if(f<.34)tmpC.lerp(cForestP,(0.34-f)*.75);          /* forested base */
-      tmpC.lerp(cSnow,snowF);
-      tmpC.multiplyScalar(.82+.26*Math.max(0,Math.cos(a-.7))); /* ridge light/shade */
-      if(Math.cos(a-.7)>0.45&&snowF>.15)tmpC.lerp(cWarm,.22); /* sunset face */
-      cols.push(tmpC.r,tmpC.g,tmpC.b);}
-    geo.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));
-    geo.computeVertexNormals();
-    const m=new THREE.Mesh(geo,peakMat);
-    m.position.set(p.x,p.y+hgt/2-16,p.z);m.rotation.y=rng()*3;
-    scene.add(m);};
-  for(let s=-200;s<cfg.len+460;s+=96){
-    peak(s+rng()*46,-(300+rng()*170),190+rng()*150,140+rng()*95); /* far layer */
-    peak(s+44+rng()*46,300+rng()*170,190+rng()*150,140+rng()*95);
-    peak(s+20+rng()*40,-(228+rng()*70),118+rng()*84,92+rng()*58); /* mid layer */
-    peak(s+64+rng()*40,228+rng()*70,118+rng()*84,92+rng()*58);
-    if(rng()<.7)peak(s+38+rng()*36,-(208+rng()*42),60+rng()*42,54+rng()*32);
-    if(rng()<.7)peak(s+80+rng()*36,208+rng()*42,60+rng()*42,54+rng()*32);}
-  peak(cfg.len+420,-190,250,200,true);peak(cfg.len+500,215,290,225,true);
-  peak(cfg.len+640,-60,320,260,true);peak(cfg.len+700,230,350,280,true);
-  peak(-300,90,230,190,true);peak(-370,-190,265,220,true);
-  /* ---- pine forest (instanced) + rocks ---- */
-  const liftU=s=>-(powderWidth(s)/2+17);
-  const treePts=[];PR.colliders=[];
-  const clusters=[];for(let i=0;i<26;i++)
-    clusters.push({s:rng()*(cfg.len+90)-10,side:rng()<.5?-1:1});
-  const treeCount=Math.round(cfg.trees*1.5);
-  for(let i=0;i<treeCount;i++){
-    let s,side;
-    if(rng()<.58){const c=clusters[Math.floor(rng()*clusters.length)];
-      s=c.s+(rng()+rng()-1)*46;side=c.side;}          /* forest stands */
-    else{s=-15+rng()*(cfg.len+140);side=rng()<.5?-1:1;}
-    const u=side*(powderWidth(s)/2+4.5+Math.pow(rng(),1.25)*78);
-    if(Math.abs(u-liftU(s))<6.5)continue;
-    const hero=Math.abs(u)<powderWidth(s)/2+11&&rng()<.16;
-    treePts.push({s:s,u:u,sc:(hero?1.22:.72)+rng()*(hero?.5:1.0),
-      rot:rng()*Math.PI*2,tint:rng()});
-    if(Math.abs(u)<powderWidth(s)/2+13)
-      PR.colliders.push({s:s,u:u,r:1.1});}
-  const dummy=new THREE.Object3D();
-  const pineMat=new THREE.MeshStandardMaterial({color:0xffffff,
-    roughness:.92,flatShading:true,
-    emissive:0x14402a,emissiveIntensity:.42});
-  const trunkI=new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(.2,.36,1.9,6),powderMat(0x54331a),treePts.length);
-  /* four drooping tiers + snow dusting on two of them */
-  const tiers=[[2.55,3.6,2.5],[2.05,3.3,4.4],[1.5,3.0,6.1],[.95,2.6,7.7]];
-  const tierIs=tiers.map(t=>new THREE.InstancedMesh(
-    new THREE.ConeGeometry(t[0],t[1],9),pineMat,treePts.length));
-  const snowTierIs=[[0.62,.7,8.15]].map(t=>
-    new THREE.InstancedMesh(new THREE.ConeGeometry(t[0],t[1],8),
-      snowMat,treePts.length));
-  const cPineA=new THREE.Color(cfg.pine).offsetHSL(0,.02,-.01),
-        cPineB=new THREE.Color(cfg.pine).offsetHSL(.015,.05,.05),
-        cPineC=new THREE.Color(cfg.pine).offsetHSL(-.01,-.02,-.045);
-  treePts.forEach((t,i)=>{const p=powderPos(t.s,t.u);
-    const sy=t.sc*(.88+t.tint*.4);                 /* varied heights, slight lean */
-    dummy.rotation.set(Math.sin(t.rot*3)*.035,t.rot,Math.cos(t.rot*2)*.035);
-    dummy.scale.set(t.sc,sy,t.sc);
-    dummy.position.set(p.x,p.y+.8*sy,p.z);dummy.updateMatrix();
-    trunkI.setMatrixAt(i,dummy.matrix);
-    tmpC.copy(t.tint<.5?cPineA:t.tint<.82?cPineB:cPineC).multiplyScalar(1.14);
-    tiers.forEach((tier,k)=>{
-      dummy.position.y=p.y+tier[2]*sy;dummy.updateMatrix();
-      tierIs[k].setMatrixAt(i,dummy.matrix);
-      tierIs[k].setColorAt(i,tmpC);});
-    [[0.62,.7,8.15]].forEach((tier,k)=>{
-      dummy.position.y=p.y+tier[2]*sy;dummy.updateMatrix();
-      snowTierIs[k].setMatrixAt(i,dummy.matrix);});});
-  [trunkI].concat(tierIs,snowTierIs).forEach(m=>{
-    m.castShadow=true;m.instanceMatrix.needsUpdate=true;
-    if(m.instanceColor)m.instanceColor.needsUpdate=true;scene.add(m);});
-  const moundI=new THREE.InstancedMesh(
-    new THREE.SphereGeometry(.95,9,6),snowMat,treePts.length);
-  treePts.forEach((t,i)=>{const p=powderPos(t.s,t.u);
-    dummy.position.set(p.x,p.y-.42*t.sc,p.z);
-    dummy.rotation.set(0,t.rot,0);
-    dummy.scale.set(t.sc*1.05,t.sc*.34,t.sc*1.05);dummy.updateMatrix();
-    moundI.setMatrixAt(i,dummy.matrix);});
-  moundI.instanceMatrix.needsUpdate=true;
-  moundI.receiveShadow=true;scene.add(moundI);
-  /* distant forest silhouettes carpeting the far slopes */
-  const farN=760,farI=new THREE.InstancedMesh(
-    new THREE.ConeGeometry(2.6,9.5,6),
-    powderMat(new THREE.Color(cfg.pine).offsetHSL(0,-.06,.05).getHex()),farN);
-  for(let i=0;i<farN;i++){
-    const s=-30+rng()*(cfg.len+220),side=rng()<.5?-1:1,
-          u=side*(powderWidth(s)/2+46+rng()*88),p=powderPos(s,u),
-          fsc=.9+rng()*1.6;
-    dummy.position.set(p.x,p.y+4.55*fsc-.6,p.z);dummy.rotation.set(0,rng()*3,0);
-    dummy.scale.setScalar(fsc);dummy.updateMatrix();
-    farI.setMatrixAt(i,dummy.matrix);}
-  farI.instanceMatrix.needsUpdate=true;scene.add(farI);
-  /* orange piste-edge poles */
-  const edgeI=new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(.06,.06,1.35,6),
-    powderMat(0xff5a1a,{roughness:.55}),edgePolePts.length);
-  edgePolePts.forEach((t,i)=>{const p=powderPos(t.s,t.u);
-    dummy.position.set(p.x,p.y+.67,p.z);dummy.rotation.set(0,0,0);
-    dummy.scale.setScalar(1);dummy.updateMatrix();
-    edgeI.setMatrixAt(i,dummy.matrix);});
-  edgeI.castShadow=true;edgeI.instanceMatrix.needsUpdate=true;scene.add(edgeI);
-  /* rocks: a few on the piste to dodge, more in the powder */
-  const rockPts=[];
-  for(let i=0;i<cfg.rocks;i++){
-    const s=130+i*(cfg.len-240)/Math.max(1,cfg.rocks)+rng()*50,
-          u=(rng()-.5)*powderWidth(s)*.62;
-    rockPts.push({s:s,u:u,sc:.9+rng()*.7});
-    PR.colliders.push({s:s,u:u,r:1.5});}
-  for(let i=0;i<46;i++){const s=rng()*(cfg.len+80),side=rng()<.5?-1:1;
-    rockPts.push({s:s,u:side*(powderWidth(s)/2+4+rng()*38),sc:.6+rng()*1.5});}
-  const rockI=new THREE.InstancedMesh(
-    new THREE.DodecahedronGeometry(1.15,0),powderMat(0x5f6d82),rockPts.length);
-  rockPts.forEach((t,i)=>{const p=powderPos(t.s,t.u);
-    dummy.position.set(p.x,p.y+.28*t.sc,p.z);
-    dummy.rotation.set(rng()*3,rng()*3,rng()*3);
-    dummy.scale.set(t.sc,t.sc*.75,t.sc);dummy.updateMatrix();
-    rockI.setMatrixAt(i,dummy.matrix);});
-  rockI.castShadow=true;rockI.instanceMatrix.needsUpdate=true;scene.add(rockI);
-  const rockCapI=new THREE.InstancedMesh(
-    new THREE.DodecahedronGeometry(.62,0),snowMat,rockPts.length);
-  rockPts.forEach((t,i)=>{const p=powderPos(t.s,t.u);
-    dummy.position.set(p.x,p.y+.82*t.sc,p.z);
-    dummy.rotation.set(0,rng()*3,0);
-    dummy.scale.set(t.sc,t.sc*.42,t.sc);dummy.updateMatrix();
-    rockCapI.setMatrixAt(i,dummy.matrix);});
-  rockCapI.instanceMatrix.needsUpdate=true;scene.add(rockCapI);
-  /* ---- gates, stars, ramps, checkpoints ---- */
-  PR.gateList=[];PR.starList=[];PR.rampList=[];PR.checkpoints=[];
-  const poleGeo=new THREE.CylinderGeometry(.1,.1,3.3,7);
-  const flagGeo=new THREE.BufferGeometry();
-  flagGeo.setAttribute("position",new THREE.Float32BufferAttribute(
-    [0,0,0, 1.15,-.26,0, 0,-.52,0],3));
-  flagGeo.setIndex([0,1,2]);flagGeo.computeVertexNormals();
-  for(let i=0;i<cfg.gates;i++){
-    const s=90+(cfg.len-190)*(i+.5)/cfg.gates,
-          u=Math.sin(i*2.35+level)*powderWidth(s)*.3,
-          col=i%2?0x2f7fe0:0xe83a30,mat=powderMat(col,{roughness:.5});
-    for(const side of[-1,1]){const p=powderPos(s,u+side*4.7);
-      const pole=new THREE.Mesh(poleGeo,mat);
-      pole.position.set(p.x,p.y+1.65,p.z);pole.castShadow=true;scene.add(pole);
-      const base=new THREE.Mesh(new THREE.CylinderGeometry(.34,.42,.3,8),mat);
-      base.position.set(p.x,p.y+.14,p.z);scene.add(base);
-      const flag=new THREE.Mesh(flagGeo,new THREE.MeshStandardMaterial({
-        color:col,side:THREE.DoubleSide,roughness:.8,flatShading:true}));
-      flag.position.set(p.x,p.y+3.22,p.z);flag.scale.set(1.25,1.25,1);
-      flag.scale.x=-side*1.25;            /* pennants point into the gate */
-      flag.rotation.y=Math.atan2(powderCenterD(s),1);
-      scene.add(flag);
-      PR.colliders.push({s:s,u:u+side*4.7,r:.3});}
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(3.2,.07,8,30),
-      new THREE.MeshStandardMaterial({color:0xffc93c,emissive:0xa87408,
-        emissiveIntensity:.35,roughness:.4,flatShading:true,
-        transparent:true,opacity:.55}));
-    const rp=powderPos(s,u);ring.position.set(rp.x,rp.y+.16,rp.z);
-    ring.rotation.x=Math.PI/2;scene.add(ring);
-    PR.gateList.push({s:s,u:u,half:4.7,done:false,ring:ring});}
-  PR.gatesTotal=cfg.gates;
-  const starGeo=new THREE.OctahedronGeometry(.46,0);
-  const starMat=new THREE.MeshStandardMaterial({color:0xffc93c,
-    emissive:0xb97f06,emissiveIntensity:.8,roughness:.3,flatShading:true});
-  for(let i=0;i<cfg.stars;i++){
-    const s=70+(cfg.len-150)*(i+.5)/cfg.stars,
-          u=Math.sin(i*1.85+level*2)*powderWidth(s)*.34;
-    const m=new THREE.Mesh(starGeo,starMat),p=powderPos(s,u,1.35);
-    m.position.copy(p);m.castShadow=true;scene.add(m);
-    PR.starList.push({s:s,u:u,mesh:m,taken:false,baseY:p.y});}
-  const rampTex=powderCanvasTex(128,128,(g,w,h)=>{
-    g.fillStyle="#f2f8ff";g.fillRect(0,0,w,h);
-    g.fillStyle="#f5760a";g.fillRect(0,0,13,h);g.fillRect(w-13,0,13,h);
-    g.fillStyle="rgba(245,118,10,.8)";
-    for(let i=0;i<3;i++){const y=22+i*40;g.beginPath();
-      g.moveTo(34,y+16);g.lineTo(w/2,y);g.lineTo(w-34,y+16);
-      g.lineTo(w-34,y+27);g.lineTo(w/2,y+11);g.lineTo(34,y+27);g.fill();}});
-  const rampMat=new THREE.MeshStandardMaterial({map:rampTex,roughness:.8,
-    flatShading:true});
-  /* wedge prism: low entry edge uphill (+z), lip downhill (-z) */
-  const wedgeGeo=(()=>{const W=3.1,H=1.35,D=3.4;
-    const v=[[-W,0,D],[W,0,D],[W,0,-D],[-W,0,-D],[-W,H,-D],[W,H,-D]];
-    const faces=[[0,2,1],[0,3,2],           /* base */
-      [0,1,5],[0,5,4],                      /* riding slope */
-      [3,5,2],[3,4,5],                      /* lip face */
-      [0,4,3],[1,2,5]];                     /* sides */
-    const pos=[];faces.forEach(f=>f.forEach(k=>pos.push(v[k][0],v[k][1],v[k][2])));
-    const geo=new THREE.BufferGeometry();
-    geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
-    geo.computeVertexNormals();return geo;})();
-  const wedgeMat=powderMat(0xdcecf8,{roughness:.95});
-  for(let i=0;i<cfg.ramps;i++){
-    const s=180+(cfg.len-330)*(i+.5)/cfg.ramps,
-          u=Math.sin(i*2.9+level)*powderWidth(s)*.24;
-    const p=powderPos(s,u),grp=new THREE.Group();
-    grp.position.set(p.x,p.y-.06,p.z);
-    grp.rotation.y=Math.atan2(powderCenterD(s),1);
-    const wedge=new THREE.Mesh(wedgeGeo,wedgeMat);
-    wedge.castShadow=true;wedge.receiveShadow=true;grp.add(wedge);
-    const slopeLen=Math.hypot(6.8,1.35);
-    const skin=new THREE.Mesh(new THREE.PlaneGeometry(6.2,slopeLen),rampMat);
-    skin.position.set(0,1.35/2+.03,0);
-    skin.rotation.x=-Math.PI/2+Math.atan2(1.35,6.8);
-    skin.receiveShadow=true;grp.add(skin);
-    for(const side of[-1,1]){               /* orange lip markers */
-      const lp2=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.3,6),
-        powderMat(0xff5a1a,{roughness:.55}));
-      lp2.position.set(side*3.3,1.15,-3.4);lp2.castShadow=true;grp.add(lp2);}
-    scene.add(grp);
-    PR.rampList.push({s:s+3.4,u:u,used:false});}
-  const arch=(s,text,bg,fg,checker)=>{
-    const w=powderWidth(s),grp=new THREE.Group();
-    for(const side of[-1,1]){const p=powderPos(s,side*(w/2+1.4));
-      const towerMat=powderMat(0x2b3444,{roughness:.45});
-      for(const off of[-.55,.55]){
-        const leg=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,10.4,7),towerMat);
-        leg.position.set(p.x+off,p.y+5.2,p.z);leg.castShadow=true;grp.add(leg);}
-      for(let rI=0;rI<6;rI++)
-        powderBox(grp,1.35,.13,.13,0xff5a1a,p.x,p.y+1+rI*1.6,p.z,0,0,(rI%2?.5:-.5));
-      powderBox(grp,1.5,.5,1.1,side<0?0xe83a30:0x2f7fe0,p.x,p.y+10.55,p.z);
-      const pennant=powderBox(grp,1.5,.42,.04,0xffc93c,p.x+.78,p.y+11.15,p.z);
-      pennant.rotation.z=-.12;
-      const fpole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.6,6),towerMat);
-      fpole.position.set(p.x,p.y+11.3,p.z);grp.add(fpole);
-      PR.colliders.push({s:s,u:side*(w/2+1.4),r:1.1});}
-    const c=powderPos(s,0);
-    const texF=powderBannerTex(text,bg,fg,checker),texB=texF.clone();
-    texB.wrapS=THREE.RepeatWrapping;texB.repeat.x=-1;texB.needsUpdate=true;
-    const sideMat=powderMat(0x2b3444,{roughness:.6});
-    const faceMat=new THREE.MeshStandardMaterial({map:texF,roughness:.7,
-      flatShading:true,transparent:true});
-    const backMat=new THREE.MeshStandardMaterial({map:texB,roughness:.7,
-      flatShading:true,transparent:true});
-    const banner=new THREE.Mesh(new THREE.BoxGeometry(w+4.6,2.55,.35),
-      [sideMat,sideMat,sideMat,sideMat,faceMat,backMat]);
-    banner.position.set(c.x,c.y+9.15,c.z);
-    banner.rotation.y=Math.atan2(powderCenterD(s),1);
-    banner.castShadow=true;grp.add(banner);scene.add(grp);
-    PR.arches.push({s:s,mats:[faceMat,backMat]});
-    return grp;};
-  arch(0,GAMES.powder.names[level-1].toUpperCase(),"#0d2a4d","#ffffff",false);
-  [cfg.len/3,2*cfg.len/3].forEach(s=>{
-    arch(s,"CHECKPOINT ★","#0d3a4d","#ffffff",false);
-    PR.checkpoints.push({s:s,done:false});});
-  arch(cfg.len,"FINISH","#ffffff","#171a2b",true);
-  /* finish flags + lodge + snowmen */
-  for(let i=0;i<9;i++){const s=cfg.len+6+i*4.5;
-    for(const side of[-1,1]){const p=powderPos(s,side*(powderWidth(s)/2-1.6));
-      const pole=new THREE.Mesh(poleGeo,powderMat(0xffffff));
-      pole.position.set(p.x,p.y+1.35,p.z);scene.add(pole);
-      powderBox(scene,1.05,.6,.04,[0xe83a30,0xffc93c,0x2f7fe0,0x35c759][i%4],
-        p.x+side*.55,p.y+2.4,p.z);
-      PR.colliders.push({s:s,u:side*(powderWidth(s)/2-1.6),r:.5});}}
-  const lodge=new THREE.Group(),lp=powderPos(cfg.len+30,powderWi
+function cubeBreakBlock(cx,cy){
+  const ch=cubeCell(cx,cy);
+  if(!CUBE_MINEABLE.has(ch))return;
+  CB.grid[cy][cx]=".";
+  CB.inv++;CB.score+=10;
+  const col=(CUBE_COLORS[ch]||{}).body||"#96601f";
+  cubeParticles((cx+.5)*CTS,(cy+.5)*CTS,16,col,120);
+  sfx.mineBreak();
+  if(ch==="O"||ch==="Y"){
+    CB.crystals++;CB.score+=ch==="Y"?150:100;
+    cubeParticles((cx+.5)*CTS,(cy+.5)*CTS,22,"#7ae0ff",150);
+    cubeToast((ch==="Y"?"💎 Diamond! ":"💎 Crystal! ")+CB.crystals+" / "+CB.need);
+    sfx.crystal();
+  }else if(ch==="F"){
+    CB.emeralds++;CB.score+=250;
+    cubeParticles((cx+.5)*CTS,(cy+.5)*CTS,24,"#2fd66f",150);
+    cubeToast("💚 Emerald! +250");
+    sfx.crystal();
+  }else if(CB.inv===1||CB.inv%10===0){
+    cubeToast("🧱 Blocks: "+CB.inv);
+  }
+  cubeHUD();
+}
+/* ---- building ---- */
+function cubePlaceAt(cx,cy,pillar){
+  if(CB.inv<=0){cubeToast("Mine blocks first! ⛏️");sfx.bump();return false;}
+  const ch=cubeCell(cx,cy);
+  if(ch!=="."&&ch!=="L"&&ch!=="~")return false;
+  if(cx<0||cx>=CB.cols||cy<0||cy>=CROWS)return false;
+  const hx=CB.x+CB.w/2,hy=CB.y+CB.h/2;
+  if(Math.hypot((cx+.5)*CTS-hx,(cy+.5)*CTS-hy)>CTS*3.4)return false;
+  /* never bury the flag / portal */
+  if(cx===CB.flag.col&&(cy===CB.flag.row-1||cy===CB.flag.row-2))return false;
+  const box={x:cx*CTS,y:cy*CTS,w:CTS,h:CTS};
+  const heroBox={x:CB.x,y:CB.y,w:CB.w,h:CB.h};
+  if(!pillar&&overlap(box,heroBox))return false;
+  for(const e of CB.enemies)
+    if(!e.dead&&overlap(box,e))return false;
+  CB.grid[cy][cx]="P";
+  CB.inv--;CB.score+=5;
+  cubeParticles((cx+.5)*CTS,(cy+.5)*CTS,8,"#e0aa5e",70);
+  sfx.place();
+  cubeHUD();
+  return true;
+}
+function cubeBuildAction(){
+  if(mode!=="playing"||CB.won||CB.buildCd>0)return false;
+  CB.buildCd=.12;
+  if(CB.inv<=0){cubeToast("Mine blocks first! ⛏️");sfx.bump();return false;}
+  const feetRow=Math.floor((CB.y+CB.h-1)/CTS);
+  const heroCol=Math.floor((CB.x+CB.w/2)/CTS);
+  const frontCol=heroCol+CB.face;
+  const open=c=>c==="."||c==="L"||c==="~";
+  const frontCh=cubeCell(frontCol,feetRow);
+  if(open(frontCh)){
+    const belowCh=cubeCell(frontCol,feetRow+1);
+    if(open(belowCh)){
+      /* gap ahead: bridge flush with the ground so Simon can
+         just walk across (also fills the top of a lava pool) */
+      if(cubePlaceAt(frontCol,feetRow+1))return true;
+    }
+    /* stair step in front of the hero's feet */
+    if(cubePlaceAt(frontCol,feetRow))return true;
+  }
+  /* wall in front (or nowhere to step): pillar up — place a block
+     under the hero and lift them onto it, tap again to climb */
+  const headRow=Math.floor(CB.y/CTS)-1;
+  if(!CUBE_SOLID.has(cubeCell(heroCol,headRow))&&
+     !CUBE_SOLID.has(cubeCell(heroCol,feetRow))){
+    if(cubePlaceAt(heroCol,feetRow,true)){
+      CB.y=feetRow*CTS-CB.h;CB.vy=0;CB.ground=true;
+      return true;
+    }
+  }
+  cubeToast("No room to build here!");
+  return false;
+}
+/* tap a block to mine it, tap an empty cell to build there */
+function cubeTap(clientX,clientY){
+  if(active!=="cube"||mode!=="playing"||CB.won)return;
+  const r=cv.getBoundingClientRect();
+  const wx=CB.cam+(clientX-r.left)/r.width*viewW;
+  const wy=CB.camY+(clientY-r.top)/r.height*viewH;
+  const cx=Math.floor(wx/CTS),cy=Math.floor(wy/CTS);
+  const ch=cubeCell(cx,cy);
+  if(CUBE_MINEABLE.has(ch)){
+    CB.face=(cx+.5)*CTS>=CB.x+CB.w/2?1:-1;
+    if(!cubeStartMine(cx,cy))cubeToast("Too far — walk closer! ⛏️");
+  }else if(ch==="."||ch==="L"||ch==="~"){
+    if(!cubePlaceAt(cx,cy))cubeToast(CB.inv>0?"Too far — walk closer! 🧱":"Mine blocks first! ⛏️");
+  }
+}
+/* ---- hero physics: AABB against the tile grid ---- */
+function cubeMoveAxis(dt){
+  CB.x+=CB.vx*dt;
+  CB.x=clamp(CB.x,4,CB.cols*CTS-CB.w-4);
+  const y0=Math.floor(CB.y/CTS),y1=Math.floor((CB.y+CB.h-1)/CTS);
+  if(CB.vx>0){
+    const cx=Math.floor((CB.x+CB.w)/CTS);
+    for(let cy=y0;cy<=y1;cy++)if(CUBE_SOLID.has(cubeCell(cx,cy))){
+      CB.x=cx*CTS-CB.w-.01;CB.vx=0;break;}
+  }else if(CB.vx<0){
+    const cx=Math.floor(CB.x/CTS);
+    for(let cy=y0;cy<=y1;cy++)if(CUBE_SOLID.has(cubeCell(cx,cy))){
+      CB.x=(cx+1)*CTS+.01;CB.vx=0;break;}
+  }
+  CB.y+=CB.vy*dt;
+  const wasGround=CB.ground;
+  CB.ground=false;
+  const x0=Math.floor((CB.x+3)/CTS),x1=Math.floor((CB.x+CB.w-3)/CTS);
+  if(CB.vy>=0){
+    const cy=Math.floor((CB.y+CB.h)/CTS);
+    for(let cx=x0;cx<=x1;cx++)if(CUBE_SOLID.has(cubeCell(cx,cy))){
+      CB.y=cy*CTS-CB.h;CB.vy=0;CB.ground=true;break;}
+  }else{
+    const cy=Math.floor(CB.y/CTS);
+    for(let cx=x0;cx<=x1;cx++)if(CUBE_SOLID.has(cubeCell(cx,cy))){
+      CB.y=(cy+1)*CTS+.01;CB.vy=0;break;}
+  }
+  if(CB.ground&&!wasGround&&CB.vy===0)
+    cubeParticles(CB.x+CB.w/2,CB.y+CB.h,5,"rgba(255,240,215,.8)",45);
+}
+function cubeStandingOnIce(){
+  const cy=Math.floor((CB.y+CB.h+2)/CTS);
+  const cx=Math.floor((CB.x+CB.w/2)/CTS);
+  return cubeCell(cx,cy)==="I";
+}
+function cubeHurt(knockDir){
+  if(CB.invT>0||CB.won)return;
+  CB.lives--;sfx.hurt();cubeHUD();
+  cubeParticles(CB.x+CB.w/2,CB.y+20,14,"#ff8a76",110);
+  if(CB.lives<=0){
+    levelFailed("Out of hearts! 💔",
+      "The critters win this round. Score: <b>"+CB.score+"</b> · 💎 "+
+      CB.crystals+" / "+CB.need);
+    return;
+  }
+  CB.invT=1.6;CB.vy=-380;CB.vx=knockDir*250;
+}
+function cubeFallHurt(){
+  if(CB.won)return;
+  CB.lives--;sfx.hurt();cubeHUD();
+  if(CB.lives<=0){
+    levelFailed("Out of hearts! 💔",
+      "Careful with the drops! Score: <b>"+CB.score+"</b> · 💎 "+
+      CB.crystals+" / "+CB.need);
+    return;
+  }
+  cubeToast("Ouch! Back to the checkpoint 🚩");
+  CB.x=CB.checkpoint.x;CB.y=CB.checkpoint.y;
+  CB.vx=0;CB.vy=0;CB.invT=2;CB.mining=null;
+  CB.cam=clamp(CB.x-viewW*.38,0,Math.max(0,CB.cols*CTS-viewW));
+}
+function updateCube(dt){
+  CB.time+=dt;
+  if(CB.invT>0)CB.invT-=dt;
+  if(CB.buildCd>0)CB.buildCd-=dt;
+  if(CB.flagHintCd>0)CB.flagHintCd-=dt;
+  if(CB.toast){CB.toast.t-=dt;if(CB.toast.t<=0)CB.toast=null;}
+  if(CB.won){ /* celebration sparkles behind the overlay */
+    if(Math.random()<.3)
+      cubeParticles(CB.x+CB.w/2+(Math.random()-.5)*160,CB.y-30,3,"#ffe98a",60);
+    for(const p of CB.particles){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;}
+    CB.particles=CB.particles.filter(p=>p.t<p.life);
+    return;
+  }
+  /* held mine / build buttons (touch) and keys (X = mine, E = build) */
+  if((CB.mineHeld||keys.spin)&&!CB.mining)cubeMineAction();
+  if(CB.buildHeld||keys.board)cubeBuildAction();
+  /* mining progress with crack stages */
+  if(CB.mining){
+    const m=CB.mining;
+    const dx=(m.cx+.5)*CTS-(CB.x+CB.w/2),dy=(m.cy+.5)*CTS-(CB.y+CB.h/2);
+    if(Math.hypot(dx,dy)>CTS*3.6||!CUBE_MINEABLE.has(cubeCell(m.cx,m.cy))){
+      CB.mining=null;
+    }else{
+      m.t+=dt;
+      if(Math.random()<.35)
+        cubeParticles((m.cx+.5)*CTS,(m.cy+.5)*CTS,1,
+          (CUBE_COLORS[cubeCell(m.cx,m.cy)]||{}).body||"#96601f",60);
+      if(m.t>=m.dur){cubeBreakBlock(m.cx,m.cy);CB.mining=null;}
+    }
+  }
+  /* movement — plus swimming (hold jump up, down to dive,
+     gentle sink otherwise, leap out at the surface) and vine
+     climbing (hold jump to climb, down to slide back) */
+  const inWater=cubeHeroIn("~"),inVine=cubeHeroIn("V");
+  CB.swim=inWater;CB.climb=inVine;
+  if(inWater&&!CB.wasWater){
+    sfx.splash();
+    cubeParticles(CB.x+CB.w/2,CB.y+8,14,"#7ad9f7",110);
+  }
+  if(!inWater&&CB.wasWater&&keys.jump&&CB.vy>-170&&!inVine)
+    CB.vy=-470; /* leap out of the water onto the shore */
+  CB.wasWater=inWater;
+  const ice=CB.ground&&cubeStandingOnIce();
+  const accel=CB.ground?(ice?650:2400):1600;
+  const friction=CB.ground?(ice?320:2600):120;
+  const maxV=inWater?195:inVine?175:265;
+  if(keys.left){CB.vx=Math.max(-maxV,CB.vx-accel*dt);CB.face=-1;}
+  if(keys.right){CB.vx=Math.min(maxV,CB.vx+accel*dt);CB.face=1;}
+  if(!keys.left&&!keys.right){
+    const s=Math.sign(CB.vx);
+    CB.vx-=s*Math.min(Math.abs(CB.vx),friction*dt);
+  }
+  if(inWater)CB.vx*=Math.max(0,1-1.1*dt); /* water drag */
+  if(CB.ground)CB.coyote=.1;else if(CB.coyote>0)CB.coyote-=dt;
+  if(CB.jumpBuf>0)CB.jumpBuf-=dt;
+  if(inVine){
+    CB.jumpBuf=0;CB.coyote=0;
+    const targetVy=keys.jump?-210:keys.down?210:0;
+    CB.vy+=clamp(targetVy-CB.vy,-1500*dt,1500*dt);
+  }else if(inWater){
+    CB.jumpBuf=0;
+    if(keys.jump)CB.vy=Math.max(-250,CB.vy-1600*dt);
+    else if(keys.down)CB.vy=Math.min(290,CB.vy+1400*dt);
+    else CB.vy=Math.min(95,CB.vy+540*dt);
+    if(Math.random()<dt*7)
+      cubeParticles(CB.x+CB.w/2+(Math.random()-.5)*30,CB.y+6,1,
+        "rgba(201,246,255,.9)",26);
+  }else{
+    if(CB.jumpBuf>0&&(CB.ground||CB.coyote>0)){
+      CB.vy=-660;CB.ground=false;CB.coyote=0;CB.jumpBuf=0;sfx.jump();
+      cubeParticles(CB.x+CB.w/2,CB.y+CB.h,6,"rgba(255,240,215,.85)",55);
+    }
+    if(!keys.jump&&CB.vy<-300)CB.vy=-300; /* short hop on release */
+    CB.vy=Math.min(920,CB.vy+1800*dt);
+  }
+  cubeMoveAxis(dt);
+  if(Math.abs(CB.vx)>20&&CB.ground)CB.runPh+=dt*Math.abs(CB.vx)/26;
+  /* lava + falling */
+  const feetCx=Math.floor((CB.x+CB.w/2)/CTS);
+  const feetCy=Math.floor((CB.y+CB.h-6)/CTS);
+  if(cubeCell(feetCx,feetCy)==="L"||CB.y>CROWS*CTS+60){cubeFallHurt();return;}
+  /* crystals */
+  for(const c of CB.crystalList){
+    if(c.got)continue;
+    const cx=(c.cx+.5)*CTS,cy=(c.cy+.5)*CTS+Math.sin(CB.time*2.4+c.ph)*5;
+    if(Math.abs(cx-(CB.x+CB.w/2))<50&&Math.abs(cy-(CB.y+CB.h/2))<64){
+      c.got=true;CB.crystals++;CB.score+=100;
+      cubeParticles(cx,cy,18,"#7ae0ff",140);
+      cubeToast("💎 Crystal! "+CB.crystals+" / "+CB.need);
+      sfx.crystal();cubeHUD();
+    }
+  }
+  /* checkpoints */
+  for(const cp of CB.checkpoints){
+    if(cp.on)continue;
+    const row=cubeGroundRowAt(cp.col);
+    if(Math.abs(CB.x+CB.w/2-(cp.col+.5)*CTS)<44&&
+       Math.abs(CB.y+CB.h-row*CTS)<76){
+      cp.on=true;
+      CB.checkpoint={x:cp.col*CTS+7,y:row*CTS-CB.h};
+      if(cp.col>2){
+        CB.score+=50;sfx.check();
+        if(CB.lives<3){CB.lives++;cubeToast("🚩 Checkpoint! +1 ❤️");}
+        else cubeToast("🚩 Checkpoint!");
+        cubeHUD();
+      }
+    }
+  }
+  /* enemies: patrol, hop, stomp or bump */
+  for(const e of CB.enemies){
+    if(e.dead){e.squash+=dt;continue;}
+    e.t+=dt;
+    if(e.type==="ember"||e.type==="puffer"){
+      /* flying ember sprite / swimming pufferfish: hover-bob
+         patrol, turn at walls (puffer also at the water's edge) */
+      e.x+=e.dir*(e.type==="ember"?64:58)*dt;
+      e.y=e.baseY+Math.sin(e.t*3.2+e.baseY*.01)*13;
+      e.ground=false;
+      const aheadCol=Math.floor((e.dir>0?e.x+e.w+4:e.x-4)/CTS);
+      const midRow=Math.floor((e.y+e.h/2)/CTS);
+      if(CUBE_SOLID.has(cubeCell(aheadCol,midRow))||
+         (e.type==="puffer"&&cubeCell(aheadCol,midRow)!=="~")){
+        e.dir*=-1;e.x+=e.dir*6;
+      }
+    }else{
+    const speed=e.type==="slime"?52:72;
+    e.vx=e.dir*speed;
+    e.vy=Math.min(900,e.vy+1800*dt);
+    if(e.type==="slime"&&e.ground&&e.t>0.9){e.vy=-370;e.t=0;}
+    /* horizontal */
+    e.x+=e.vx*dt;
+    const ey0=Math.floor(e.y/CTS),ey1=Math.floor((e.y+e.h-1)/CTS);
+    if(e.vx>0){const cx=Math.floor((e.x+e.w)/CTS);
+      for(let cy=ey0;cy<=ey1;cy++)if(CUBE_SOLID.has(cubeCell(cx,cy))){
+        e.x=cx*CTS-e.w-.01;e.dir=-1;break;}}
+    else if(e.vx<0){const cx=Math.floor(e.x/CTS)

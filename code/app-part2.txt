@@ -1,4 +1,256 @@
-JoinFromLink();
+l Aviv (14), and finishing Miami (28)
+               readies the Underwater Reef (29, 2 passes to
+               unlock + play like every new fun level); the same
+               rule readies Jungle (30) after the Reef, and so on
+               through Candy Land, Rainbow Clouds, Dinosaur
+               Valley and the Volcano Core finale (34), and finishing
+               the Volcano Core readies the Drone Sky Ride (35),
+               then Rocket Launch (36) and Moon Landing 2 (37); the same
+               rule readies Water Works level 6 (Fire Truck) for
+               anyone who already finished Rainbow Falls (5), and
+               so on through the Grand Fountain (10); likewise
+               finishing Cube Builder level 5 (Sky Islands)
+               readies the Jungle Temple (6, 2 passes to unlock +
+               play like every new fun level) through Diamond
+               Mountain (10), and finishing Little Coder level 5
+               (Repeat Power) readies Longer Paths (6) — which
+               also becomes the frontier level that earns +3
+               tickets, since eduFrontier scans all 10 levels —
+               through Robot Maze (10); existing stars, unlocks,
+               passes and profiles are untouched */
+            if(l<maxL)unlocked[g]=Math.max(unlocked[g],l+1);
+          }
+        }
+      }
+    }
+    /* saves from before ABC Letters / Logic Lab / Little Coder /
+       Water Works existed simply lack those games: they start
+       fresh (level 1,
+       no stars) while every existing star/unlock/pass above
+       is preserved exactly; mark migrated so the new shape of
+       the save is frozen right away */
+    if(EDU_ORDER.some(g=>g!=="math"&&
+       !(data.unlocked&&Number.isFinite(data.unlocked[g]))))
+      migratedSave=true;
+    /* saves from before Cube Builder existed simply lack it: it
+       starts fresh (level 1 open, no stars, nothing grandfathered
+       beyond level 1) while every existing star/unlock/pass is
+       preserved exactly; freeze the new save shape right away */
+    if(!(data.unlocked&&Number.isFinite(data.unlocked.cube)))
+      migratedSave=true;
+    /* saves from before Powder Ride 3D existed simply lack it: it
+       starts fresh (level 1 open, no stars, nothing grandfathered
+       beyond level 1) while every existing star/unlock/pass is
+       preserved exactly; freeze the new save shape right away */
+    if(!(data.unlocked&&Number.isFinite(data.unlocked.powder)))
+      migratedSave=true;
+    /* old key+pass saves: the key balance converts into play
+       passes 1:1 (added below, once passes are known) and the
+       keys field is dropped from the save — one currency now */
+    const legacyKeys=Number.isFinite(data.keys)
+      ?Math.max(0,Math.floor(data.keys)):0;
+    if(Number.isFinite(data.keys))migratedSave=true;
+    const hasKeyData=Number.isFinite(data.keys)||
+      (data.keyUnlocked&&typeof data.keyUnlocked==="object")||
+      (data.grandfathered&&typeof data.grandfathered==="object");
+    if(hasKeyData){
+      for(const g of Object.keys(GAMES)){
+        const maxL=gameLevels(g);
+        const list=data.keyUnlocked&&data.keyUnlocked[g];
+        if(Array.isArray(list))
+          keyUnlocked[g]=[...new Set(list
+            .filter(l=>Number.isInteger(l)&&l>=2&&l<=maxL))].sort((a,b)=>a-b);
+        const gf=data.grandfathered&&data.grandfathered[g];
+        if(Number.isFinite(gf))
+          grandfathered[g]=clamp(Math.floor(gf),1,maxL);
+      }
+    }else{
+      /* pre-dependency save: every level already unlocked stays
+         unlocked for free — unblocking is only needed beyond
+         this frontier */
+      for(const g of Object.keys(GAMES))grandfathered[g]=unlocked[g];
+      migratedSave=true;
+    }
+    if(Number.isFinite(data.passes))
+      passBalance=Math.max(0,Math.floor(data.passes));
+    else{
+      /* pre-pass save: starter passes, everything else preserved */
+      passBalance=STARTER_PASSES;
+      migratedSave=true;
+    }
+    if(legacyKeys>0)passBalance+=legacyKeys; /* keys → passes, 1:1 */
+}
+function loadProgress(){
+  try{
+    resetProgressGlobals();
+    const p=SHOT?null:activeProfile();
+    if(p){ /* the active profile's own stars/unlocks/tickets */
+      applyProgressData(cloneData(p.progress||{}));
+      return;
+    }
+    /* no profile yet (or screenshot mode): the pre-profile save.
+       It stays in the globals until the first profile is
+       created, which then inherits it exactly (migration). */
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw){migratedSave=true;return;} /* fresh: keep starter passes */
+    const data=JSON.parse(raw);
+    if(!data||typeof data!=="object"){migratedSave=true;return;}
+    applyProgressData(data);
+  }catch(e){/* corrupted or blocked storage: start fresh */
+    resetProgressGlobals();}
+}
+function saveProgress(){
+  if(SHOT)return; /* screenshot mode never touches progress or passes */
+  const snap=snapshotProgress();
+  const p=activeProfile();
+  if(p){
+    p.progress=snap;
+    p.updatedAt=Date.now();
+    ensureStats(p);
+    persistProfilesStore();
+  }
+  try{
+    /* legacy mirror of the active profile (or of the
+       not-yet-migrated save): older builds still read it */
+    localStorage.setItem(SAVE_KEY,JSON.stringify(snap));
+  }catch(e){/* storage blocked: progress lasts for this session */}
+  scheduleCloudPush();
+}
+loadProfilesStore();
+loadProgress();
+if(migratedSave)saveProgress(); /* freeze grandfathering + starter passes */
+/* ---- profile picker UI ---- */
+function refreshProfileButton(){
+  const p=activeProfile();
+  $("profileAvatar").textContent=p?p.avatar:"👤";
+  $("profileName").textContent=p?p.name:"Who's playing?";
+  $("profileBtn").setAttribute("aria-label",p
+    ?"Playing as "+p.name+" — tap to switch player"
+    :"Choose who is playing");
+  updateSyncBadge();
+}
+function renderProfileGrid(){
+  const grid=$("profileGrid");grid.innerHTML="";
+  for(const p of profilesStore.profiles){
+    const t=profileTotals(p);
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="profile-card"+(p.id===profilesStore.activeId?" current":"");
+    b.setAttribute("aria-label","Play as "+p.name+
+      (p.pinHash?", PIN protected":""));
+    const av=document.createElement("span");av.className="pc-avatar";
+    av.textContent=p.avatar;
+    const nm=document.createElement("span");nm.className="pc-name";
+    nm.textContent=p.name+(p.pinHash?" 🔒":"");
+    const sub=document.createElement("span");sub.className="pc-sub";
+    sub.textContent="★ "+t.stars+" · 🎟️ ×"+t.passes;
+    b.append(av,nm,sub);
+    b.addEventListener("click",()=>{sfx.pop();chooseProfile(p);});
+    grid.appendChild(b);
+  }
+  $("profileIntro").textContent=profilesStore.profiles.length
+    ?"Tap your name — your stars, levels and 🎟️ tickets are saved just for you."
+    :"Let's make your player! Your stars, levels and 🎟️ tickets will be saved just for you.";
+  $("profileCloseBtn").style.display=activeProfile()?"":"none";
+}
+function showProfileSection(which){
+  $("profileMain").style.display=which==="main"?"":"none";
+  $("profileCreate").style.display=which==="create"?"":"none";
+  $("pinForm").style.display=which==="pin"?"":"none";
+}
+function showProfileSheet(){
+  if(SHOT)return;
+  renderProfileGrid();
+  if(profilesStore.profiles.length)showProfileSection("main");
+  else openCreateForm();
+  $("profileSheet").classList.add("show");
+}
+function hideProfileSheet(){$("profileSheet").classList.remove("show");}
+function openCreateForm(){
+  const first=!profilesStore.profiles.length;
+  $("profileCreateNote").textContent=first
+    ?"All the stars and tickets already earned on this device will belong to this player. 🎉"
+    :"A new player starts fresh — their own stars, levels and 🎟️ tickets.";
+  const nameInput=$("profileNameInput");
+  nameInput.value=first?"Simon":"";
+  $("profilePinInput").value="";
+  $("profileCreateError").textContent="";
+  selectedAvatar=PROFILE_AVATARS[0];
+  renderAvatarRow();
+  $("profileCreateBack").style.display=first?"none":"";
+  showProfileSection("create");
+  /* no autofocus on touch: the keyboard would cover the avatars */
+  if(window.matchMedia&&matchMedia("(pointer:fine)").matches)
+    setTimeout(()=>{try{nameInput.focus();nameInput.select();}catch(e){}},60);
+}
+function renderAvatarRow(){
+  const row=$("avatarRow");row.innerHTML="";
+  for(const av of PROFILE_AVATARS){
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="avatar-pick"+(av===selectedAvatar?" sel":"");
+    b.textContent=av;
+    b.setAttribute("aria-label","Avatar "+av);
+    b.setAttribute("aria-pressed",av===selectedAvatar?"true":"false");
+    b.addEventListener("click",()=>{sfx.pop();selectedAvatar=av;renderAvatarRow();});
+    row.appendChild(b);
+  }
+}
+let pinMode="enter"; /* "enter" an existing PIN | "set" a new one */
+function openPinForm(profile,title,note,onSuccess){
+  pinMode="enter";
+  pinTarget=profile;pinSuccess=onSuccess;
+  $("pinTitle").textContent=title;
+  $("pinNote").textContent=note;
+  $("pinInput").value="";$("pinError").textContent="";
+  showProfileSection("pin");
+  $("profileSheet").classList.add("show");
+  setTimeout(()=>{try{$("pinInput").focus();}catch(e){}},60);
+}
+/* Set a PIN on a profile that has none yet (used by the
+   Admin gate: Gosha must set a PIN before Admin opens).
+   The PIN is chosen here, hashed with a fresh salt and kept
+   only on this device — never hardcoded, never synced. */
+function openSetPinForm(profile,title,note,onSuccess){
+  pinMode="set";
+  pinTarget=profile;pinSuccess=onSuccess;
+  $("pinTitle").textContent=title;
+  $("pinNote").textContent=note;
+  $("pinInput").value="";$("pinError").textContent="";
+  showProfileSection("pin");
+  $("profileSheet").classList.add("show");
+  setTimeout(()=>{try{$("pinInput").focus();}catch(e){}},60);
+}
+async function chooseProfile(p){
+  if(p.id===profilesStore.activeId){hideProfileSheet();
+    if(typeof mazeAutoJoinFromLink==="function")mazeAutoJoinFromLink();
+    if(typeof boardAutoJoinFromLink==="function")boardAutoJoinFromLink();
+    return;}
+  if(p.pinHash){
+    openPinForm(p,"Hi "+p.name+"! 🔒","Enter your secret PIN to play as "+p.name+".",
+      ()=>activateProfile(p));
+    return;
+  }
+  await activateProfile(p);
+}
+async function activateProfile(p){
+  flushStats(); /* save the outgoing player's time first */
+  profilesStore.activeId=p.id;
+  adminUnlocked=false;statsView="player";
+  ensureStats(p);
+  resetProgressGlobals();
+  applyProgressData(cloneData(p.progress||{}));
+  persistProfilesStore();
+  saveProgress();
+  hideProfileSheet();hideStatsSheet();
+  refreshProfileButton();refreshHome();
+  if(view!=="home")goHome();
+  /* cloud pull on select (merge-safe, never downgrades);
+     the picker is already closed, merged gains refresh home */
+  pullProfileCloud(p);
+  /* opened from a Maze Muncher join link? join the room now */
+  if(typeof mazeAutoJoinFromLink==="function")mazeAutoJoinFromLink();
+  if(typeof boardAutoJoinFromLink==="function")boardAutoJoinFromLink();
 }
 async function submitCreateProfile(e){
   e.preventDefault();
@@ -83,13 +335,32 @@ function fmtLastPlayed(ts){
 }
 /* dashboard has two views: the active player's stats and
    "👑 Admin · All players" (every synced player from the
-   cloud). Both sit behind the same PIN gate when the active
-   profile has a PIN set. */
+   cloud).
+   ADMIN GATE: the Admin tab exists only for the profile
+   named Gosha (case-insensitive) — every other profile
+   never sees it. Even for Gosha it opens only when that
+   profile has a PIN set AND the PIN was entered correctly
+   for this dashboard visit (adminUnlocked, reset whenever
+   the dashboard closes or the player switches). If Gosha's
+   profile has no PIN yet, tapping Admin prompts to set one
+   first; the PIN is chosen there, never hardcoded. */
 let statsView="player"; /* "player" | "admin" */
+let adminUnlocked=false;
+const isAdminProfile=p=>
+  !!p&&String(p.name||"").trim().toLowerCase()==="gosha";
+const adminAllowed=()=>{
+  const p=activeProfile();
+  return isAdminProfile(p)&&!!p.pinHash&&adminUnlocked;
+};
 function openDashboard(){
   const p=activeProfile();
   if(!p){showProfileSheet();return;}
-  const show=()=>{hideProfileSheet();renderStatsView();
+  adminUnlocked=false;statsView="player";
+  const show=()=>{
+    /* reaching here through the PIN form means the PIN was
+       entered correctly for this dashboard visit */
+    adminUnlocked=isAdminProfile(p)&&!!p.pinHash;
+    hideProfileSheet();renderStatsView();
     $("statsSheet").classList.add("show");};
   if(p.pinHash){
     openPinForm(p,"Parent stats 🔒",
@@ -98,8 +369,37 @@ function openDashboard(){
   }
   show();
 }
-function hideStatsSheet(){$("statsSheet").classList.remove("show");}
+function openAdmin(){
+  const p=activeProfile();
+  if(!isAdminProfile(p))return; /* tab hidden for everyone else */
+  const showAdmin=()=>{
+    adminUnlocked=true;
+    hideProfileSheet();statsView="admin";adminState.selected=-1;
+    renderStatsView();$("statsSheet").classList.add("show");};
+  if(!p.pinHash){
+    hideStatsSheet();
+    openSetPinForm(p,"Set your PIN 🔒",
+      "Admin · All players needs a PIN on your profile, Gosha. "+
+      "Choose 4 numbers — you'll enter them each time you "+
+      "open the stats dashboard.",showAdmin);
+    return;
+  }
+  if(!adminUnlocked){
+    hideStatsSheet();
+    openPinForm(p,"Admin · All players 🔒",
+      "Enter your PIN to open Admin.",showAdmin);
+    return;
+  }
+  showAdmin();
+}
+function hideStatsSheet(){
+  $("statsSheet").classList.remove("show");
+  adminUnlocked=false;statsView="player";
+}
 function renderStatsView(){
+  if(statsView==="admin"&&!adminAllowed())statsView="player";
+  $("statsTabAdmin").style.display=
+    isAdminProfile(activeProfile())?"":"none";
   const admin=statsView==="admin";
   $("statsTabPlayer").classList.toggle("sel",!admin);
   $("statsTabAdmin").classList.toggle("sel",admin);
@@ -116,8 +416,83 @@ function renderDashboard(){
   $("statsTitle").textContent="📊 "+p.avatar+" "+p.name+"'s stats";
   $("cloudStatus").innerHTML=syncStatusText();
   $("statsBody").innerHTML=statsHtmlFor(p);
+  wireStatsSort();
   statsResetArmed=false;
   $("statsResetBtn").textContent="🗑 Reset stats";
+}
+/* ---- sortable stats tables ----
+   Tap a column header (or a player-list chip) to sort by it;
+   tap again to flip direction. Default is most time first, so
+   "where did the time go" is answered at a glance. The game
+   sort choice is shared by This player, an admin player's
+   detail and All players by game. */
+const gameSort={key:"seconds",dir:-1};
+const playerSort={key:"seenAt",dir:-1};
+const GAME_SORT_COLS=[
+  ["title","Game"],["seconds","Time"],["opens","Opens"],
+  ["completions","Finished"],["starsEarned","⭐ Stars"],
+  ["ticketsEarned","🎟️ Earned"],["ticketsSpent","🎟️ Spent"],
+  ["lastPlayed","Last played"]];
+const sortArrow=(state,key)=>state.key===key
+  ?' <span class="arrow">'+(state.dir<0?"\u25BC":"\u25B2")+"</span>":"";
+function gameSortHeadHtml(){
+  return '<div class="stats-row head">'+GAME_SORT_COLS.map(c=>
+    '<button type="button" class="sort-btn'+
+    (gameSort.key===c[0]?" sel":"")+'" data-game-sort="'+c[0]+
+    '" aria-label="Sort by '+c[1]+'">'+c[1]+
+    sortArrow(gameSort,c[0])+"</button>").join("")+"</div>";
+}
+/* a,b: {g, seconds, opens, completions, starsEarned,
+   ticketsEarned, ticketsSpent, lastPlayed} */
+function compareGames(a,b){
+  let d;
+  if(gameSort.key==="title")
+    d=GAMES[a.g].title.localeCompare(GAMES[b.g].title);
+  else d=(a[gameSort.key]||0)-(b[gameSort.key]||0);
+  if(d)return d*gameSort.dir;
+  /* tie-break: more time, then more opens, then A-Z */
+  return b.seconds-a.seconds||b.opens-a.opens||
+    GAMES[a.g].title.localeCompare(GAMES[b.g].title);
+}
+/* share-of-total-time bar under each game name */
+function timeShareHtml(seconds,totalSec,edu){
+  const pct=totalSec>0?seconds/totalSec*100:0;
+  const label=totalSec>0
+    ?(pct>0&&pct<1?"<1%":Math.round(pct)+"%"):"0%";
+  return '<span class="time-share" role="img" aria-label="'+
+    label+' of total play time"><span class="ts-track">'+
+    '<span class="ts-fill '+(edu?"edu":"fun")+
+    '" style="width:'+pct.toFixed(1)+'%"></span></span>'+
+    '<span class="ts-pct">'+label+"</span></span>";
+}
+function statsCell(label,val,sub){
+  return '<span class="g-cell"><span class="cl">'+label+
+    "</span>"+val+"<small>"+sub+"</small></span>";
+}
+function rerenderStatsKeepScroll(){
+  const card=$("statsSheet").querySelector(".sheet-card");
+  const top=card?card.scrollTop:0;
+  renderStatsView();
+  const card2=$("statsSheet").querySelector(".sheet-card");
+  if(card2)card2.scrollTop=top;
+}
+function wireStatsSort(){
+  document.querySelectorAll("[data-game-sort]").forEach(el=>
+    el.addEventListener("click",()=>{
+      sfx.pop();
+      const key=el.dataset.gameSort;
+      if(gameSort.key===key)gameSort.dir*=-1;
+      else{gameSort.key=key;gameSort.dir=key==="title"?1:-1;}
+      rerenderStatsKeepScroll();
+    }));
+  document.querySelectorAll("[data-player-sort]").forEach(el=>
+    el.addEventListener("click",()=>{
+      sfx.pop();
+      const key=el.dataset.playerSort;
+      if(playerSort.key===key)playerSort.dir*=-1;
+      else{playerSort.key=key;playerSort.dir=-1;}
+      rerenderStatsKeepScroll();
+    }));
 }
 /* cards + learning-vs-fun bar + per-game table for any
    profile-shaped object ({stats,...}) — the active player
@@ -154,26 +529,33 @@ function statsHtmlFor(p){
       fmtDuration(eduSec)+"</div>"+
     '<div class="fun-part" style="width:'+(100-eduPct)+'%">🎮 '+
       fmtDuration(funSec)+"</div></div></div>";
-  html+='<div class="stats-table"><div class="stats-row head">'+
-    "<span>Game</span><span>Time</span><span>Opens</span>"+
-    "<span>Finished</span><span>🎟️ +/−</span></div>";
-  for(const g of GAME_ORDER){
-    const b=s.games[g]||freshGameStats(),t=todayGames[g]||freshGameStats();
+  html+='<p class="profile-note" style="margin:14px 0 0">Tap a '+
+    "column to sort \u2014 tap again to flip. The bar under each game "+
+    "is its share of total play time.</p>";
+  const rows=GAME_ORDER.map(g=>{
+    const b=s.games[g]||freshGameStats(),
+          t=todayGames[g]||freshGameStats();
+    return Object.assign({g,t},b);
+  }).sort(compareGames);
+  html+='<div class="stats-table">'+gameSortHeadHtml();
+  for(const r of rows){
+    const t=r.t;
     html+='<div class="stats-row"><span class="g-name">'+
-      escapeHtml(GAMES[g].title)+
-      ' <span class="'+(isEdu(g)?"edu-tag":"fun-tag")+'">'+
-      (isEdu(g)?"📚 learning":"🎮 fun")+"</span>"+
-      "<small>Last played: "+fmtLastPlayed(b.lastPlayed)+
-      " · ★ earned "+b.starsEarned+"</small></span>"+
-      '<span class="g-cell">'+fmtDuration(b.seconds)+
-      "<small>today "+fmtDuration(t.seconds)+"</small></span>"+
-      '<span class="g-cell">'+b.opens+
-      "<small>today "+t.opens+"</small></span>"+
-      '<span class="g-cell">'+b.completions+
-      "<small>today "+t.completions+"</small></span>"+
-      '<span class="g-cell">+'+b.ticketsEarned+" / −"+b.ticketsSpent+
-      "<small>today +"+t.ticketsEarned+" / −"+t.ticketsSpent+
-      "</small></span></div>";
+      escapeHtml(GAMES[r.g].title)+
+      ' <span class="'+(isEdu(r.g)?"edu-tag":"fun-tag")+'">'+
+      (isEdu(r.g)?"📚 learning":"🎮 fun")+"</span>"+
+      timeShareHtml(r.seconds,totalSec,isEdu(r.g))+"</span>"+
+      statsCell("Time",fmtDuration(r.seconds),
+        "today "+fmtDuration(t.seconds))+
+      statsCell("Opens",r.opens,"today "+t.opens)+
+      statsCell("Finished",r.completions,"today "+t.completions)+
+      statsCell("⭐ Stars",r.starsEarned,"today "+t.starsEarned)+
+      statsCell("🎟️ Earned","+"+r.ticketsEarned,
+        "today +"+t.ticketsEarned)+
+      statsCell("🎟️ Spent","−"+r.ticketsSpent,
+        "today −"+t.ticketsSpent)+
+      '<span class="g-cell g-last"><span class="cl">Last played</span>'+
+      fmtLastPlayed(r.lastPlayed)+"</span></div>";
   }
   html+="</div>";
   if(s.cheatTickets>0)
@@ -432,9 +814,24 @@ function renderAdmin(){
        ["🎟️ Spent",tot("ticketsSpent")]].map(c=>
         '<div class="stat-card"><small>'+c[0]+"</small><b>"+
         c[1]+"</b></div>").join("")+"</div>";
+    const allSec=tot("totalSec");
+    const PLAYER_SORTS=[["seenAt","\uD83D\uDD50 Last seen"],
+      ["todaySec","Today"],["totalSec","Total time"],
+      ["done","\uD83C\uDFC1 Finished"],["stars","⭐ Stars"]];
     html+='<h4 class="admin-h">Players</h4>'+
-      '<div class="admin-players">'+players.map((p,i)=>{
-        const s=sums[i];
+      '<div class="sort-chips"><span class="sc-label">Sort:</span>'+
+      PLAYER_SORTS.map(c=>
+        '<button type="button" class="sort-chip'+
+        (playerSort.key===c[0]?" sel":"")+'" data-player-sort="'+c[0]+
+        '" aria-label="Sort players by '+c[1]+'">'+c[1]+
+        sortArrow(playerSort,c[0])+"</button>").join("")+"</div>";
+    const order=players.map((p,i)=>({p,i,s:sums[i]})).sort((a,b)=>{
+      const d=playerSort.key==="seenAt"
+        ?a.p.seenAt-b.p.seenAt
+        :(a.s[playerSort.key]||0)-(b.s[playerSort.key]||0);
+      return d*playerSort.dir||b.p.seenAt-a.p.seenAt;
+    });
+    html+='<div class="admin-players">'+order.map(({p,i,s})=>{
         const eduPct=(s.eduSec+s.funSec)>0
           ?Math.round(s.eduSec/(s.eduSec+s.funSec)*100):50;
         return '<button type="button" class="admin-player" '+
@@ -448,7 +845,9 @@ function renderAdmin(){
               :'<span class="ap-badge">☁️ synced</span>')+
           '</span><span class="ap-sub">🕐 Last seen '+
             fmtAgo(p.seenAt)+" · Today "+fmtDuration(s.todaySec)+
-            " · Total "+fmtDuration(s.totalSec)+"<br>"+
+            " · Total "+fmtDuration(s.totalSec)+
+            (allSec>0?" ("+Math.round(s.totalSec/allSec*100)+
+              "% of all time)":"")+"<br>"+
             "📚 "+fmtDuration(s.eduSec)+" · 🎮 "+
             fmtDuration(s.funSec)+" · ⭐ "+s.stars+
             " · 🎟️ "+s.passes+" (+"+s.ticketsEarned+"/−"+
@@ -463,41 +862,47 @@ function renderAdmin(){
             :"")+
           '</span><span class="ap-chev">›</span></button>';
       }).join("")+"</div>";
-    /* totals across every player, per game, most played first */
+    /* totals across every player, per game; same sortable
+       table as the per-player view, most time first by default */
     const gameTotals=GAME_ORDER.map(g=>{
-      const t={g,seconds:0,opens:0,completions:0,
-               ticketsEarned:0,ticketsSpent:0,players:0};
+      const t={g,seconds:0,opens:0,completions:0,starsEarned:0,
+               ticketsEarned:0,ticketsSpent:0,lastPlayed:0,players:0};
       for(const p of players){
         const b=p.stats.games[g];
         if(!b)continue;
         t.seconds+=b.seconds;t.opens+=b.opens;
-        t.completions+=b.completions;
+        t.completions+=b.completions;t.starsEarned+=b.starsEarned;
         t.ticketsEarned+=b.ticketsEarned;
         t.ticketsSpent+=b.ticketsSpent;
+        if(b.lastPlayed>t.lastPlayed)t.lastPlayed=b.lastPlayed;
         if(b.opens>0||b.seconds>0)t.players++;
       }
       return t;
-    }).filter(t=>t.opens>0||t.seconds>0)
-      .sort((a,b)=>b.seconds-a.seconds||b.opens-a.opens);
+    }).filter(t=>t.opens>0||t.seconds>0).sort(compareGames);
     html+='<h4 class="admin-h">All players by game</h4>';
     if(!gameTotals.length){
       html+='<p class="profile-note">No games played yet.</p>';
     }else{
-      html+='<div class="stats-table"><div class="stats-row head">'+
-        "<span>Game</span><span>Time</span><span>Opens</span>"+
-        "<span>Finished</span><span>🎟️ +/−</span></div>"+
+      html+='<p class="profile-note" style="margin:4px 0 0">Tap a '+
+        "column to sort \u2014 tap again to flip. The bar under each "+
+        "game is its share of everyone's play time.</p>";
+      html+='<div class="stats-table">'+gameSortHeadHtml()+
         gameTotals.map(t=>
           '<div class="stats-row"><span class="g-name">'+
           escapeHtml(GAMES[t.g].title)+
           ' <span class="'+(isEdu(t.g)?"edu-tag":"fun-tag")+'">'+
           (isEdu(t.g)?"📚 learning":"🎮 fun")+"</span>"+
           "<small>"+t.players+(t.players===1?" player":" players")+
-          "</small></span>"+
-          '<span class="g-cell">'+fmtDuration(t.seconds)+"</span>"+
-          '<span class="g-cell">'+t.opens+"</span>"+
-          '<span class="g-cell">'+t.completions+"</span>"+
-          '<span class="g-cell">+'+t.ticketsEarned+" / −"+
-          t.ticketsSpent+"</span></div>").join("")+"</div>";
+          "</small>"+
+          timeShareHtml(t.seconds,allSec,isEdu(t.g))+"</span>"+
+          statsCell("Time",fmtDuration(t.seconds),"")+
+          statsCell("Opens",t.opens,"")+
+          statsCell("Finished",t.completions,"")+
+          statsCell("⭐ Stars",t.starsEarned,"")+
+          statsCell("🎟️ Earned","+"+t.ticketsEarned,"")+
+          statsCell("🎟️ Spent","−"+t.ticketsSpent,"")+
+          '<span class="g-cell g-last"><span class="cl">Last played</span>'+
+          fmtLastPlayed(t.lastPlayed)+"</span></div>").join("")+"</div>";
     }
   }
   if(cloudConfigured())
@@ -512,6 +917,7 @@ function renderAdmin(){
   wireAdminButtons();
 }
 function wireAdminButtons(){
+  wireStatsSort();
   const rb=$("adminRefreshBtn");
   if(rb)rb.addEventListener("click",()=>{
     sfx.pop();adminState.fetchedAt=0;refreshAdmin();});
@@ -539,6 +945,21 @@ function initProfiles(){
   $("pinForm").addEventListener("submit",e=>{
     e.preventDefault();
     const pin=$("pinInput").value.trim();
+    if(pinMode==="set"&&pinTarget){
+      if(!/^\d{4}$/.test(pin)){
+        sfx.bump();
+        $("pinError").textContent="PIN must be exactly 4 numbers.";
+        $("pinInput").value="";
+        return;
+      }
+      const salt=Math.random().toString(36).slice(2,10);
+      pinTarget.pinHash=hashPin(pin,salt);
+      pinTarget.pinSalt=salt;
+      persistProfilesStore();
+      const cb=pinSuccess;pinTarget=null;pinSuccess=null;pinMode="enter";
+      sfx.pop();if(cb)cb();
+      return;
+    }
     if(pinTarget&&pinTarget.pinHash&&
        hashPin(pin,pinTarget.pinSalt||"")===pinTarget.pinHash){
       const cb=pinSuccess;pinTarget=null;pinSuccess=null;
@@ -557,8 +978,7 @@ function initProfiles(){
   $("statsTabPlayer").addEventListener("click",()=>{
     sfx.pop();statsView="player";renderStatsView();});
   $("statsTabAdmin").addEventListener("click",()=>{
-    sfx.pop();statsView="admin";adminState.selected=-1;
-    renderStatsView();});
+    sfx.pop();openAdmin();});
   $("statsCloseBtn").addEventListener("click",()=>{sfx.pop();hideStatsSheet();});
   $("statsSwitchBtn").addEventListener("click",()=>{
     sfx.pop();hideStatsSheet();showProfileSheet();});
@@ -645,7 +1065,18 @@ function spendUnlockAndPlay(g,l){
   refreshBalancePills();
   return true;
 }
-/* finishing any educational level earns the same reward */
+/* Educational ticket rule: only the FRONTIER level — the
+   next uncompleted level of that game — earns +3 tickets.
+   Replays of completed levels are practice (0 tickets). When
+   every level is completed, the highest level is the frontier
+   and keeps earning, so tickets are always earnable. */
+function eduFrontier(g){
+  const total=gameLevels(g);
+  for(let l=1;l<=total;l++)
+    if(!(stars[g]&&stars[g][l]>0))return {level:l,allDone:false};
+  return {level:total,allDone:true};
+}
+const eduEarnsTickets=(g,l)=>isEdu(g)&&eduFrontier(g).level===l;
 function earnEduReward(){
   passBalance+=EDU_REWARD.passes;
   recordTicketsEarned(active,EDU_REWARD.passes);
@@ -733,6 +1164,7 @@ function releaseButtonInputs(btn){
 }
 function clearAllInputs(){
   inputSources.clear();syncKeys();
+  if(typeof DG!=="undefined"&&DG){DG.held=null;DG.latch=null;}
   if(typeof CB!=="undefined"&&CB){CB.mineHeld=false;CB.buildHeld=false;}
   if(typeof PR!=="undefined"&&PR){
     PR.dragSteer=0;PR.dragTuck=false;PR.dragBrake=false;}
@@ -757,7 +1189,7 @@ function setHUD(score,a,b){
    the extra height becomes sky above the ground. */
 let viewW=960,viewH=540,viewScale=1,viewOffY=0,lastHudSec=-1;
 function resizeCanvas(){
-  if((active==="platform"||active==="turbo"||active==="cube"||active==="powder"||active==="maze"||isEdu(active))&&view==="game"){
+  if((active==="platform"||active==="turbo"||active==="cube"||active==="powder"||active==="maze"||active==="digger"||isEdu(active))&&view==="game"){
     const w=cv.clientWidth||window.innerWidth,h=cv.clientHeight||window.innerHeight;
     const dpr=Math.min(2,window.devicePixelRatio||1);
     cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
@@ -770,7 +1202,7 @@ function resizeCanvas(){
     const camY=isEdu(active)?0
       :active==="turbo"?(typeof T!=="undefined"?T.camY:null)
       :active==="cube"?(typeof CB!=="undefined"?CB.camY:null)
-      :active==="powder"||active==="maze"?0
+      :active==="powder"||active==="maze"||active==="digger"?0
       :(typeof P!=="undefined"?P.camY:null);
     viewOffY=camY!=null?-camY:viewH*.75-470;
   }else{
@@ -794,6 +1226,7 @@ function updatePlatformHud(){
   if(active==="cube"){updateCubeHud();return;}
   if(active==="powder"){updatePowderHud();return;}
   if(active==="maze"){updateMazeHud();return;}
+  if(active==="digger"){updateDiggerHud();return;}
   if(active!=="platform")return;
   const sec=Math.floor(elapsed);
   if(sec!==lastHudSec){lastHudSec=sec;$("hudTime").textContent=fmtTime(elapsed);}
@@ -837,10 +1270,11 @@ function refreshHome(){
   });
 }
 function goHome(){flushStats();if(typeof mazeNetStop==="function")mazeNetStop(true);
+  if(typeof boardNetStop==="function")boardNetStop(true);
   if(typeof mazeAutoReset==="function")mazeAutoReset();
   exitFullscreen();mode="idle";refreshHome();showView("home");
   if(typeof stopMathSpeech==="function")stopMathSpeech();
-  $("gameView").classList.remove("immersive","turbo","cube","powder","math","edu","maze");$("powderCv").classList.remove("show");$("padPowder").classList.remove("show");$("padMaze").classList.remove("show");resizeCanvas();
+  $("gameView").classList.remove("immersive","turbo","cube","powder","math","edu","maze","digger");$("powderCv").classList.remove("show");$("padPowder").classList.remove("show");$("padMaze").classList.remove("show");$("padDigger").classList.remove("show");$("boardGame").classList.remove("show");resizeCanvas();
   if(typeof maybeShowUpdate==="function")maybeShowUpdate(true);}
 /* ---------------- key dialog ---------------- */
 let keySheetYes=null,keySheetNo=null,justUnlocked=null;
@@ -908,15 +1342,17 @@ function promptUnlock(game,l,fromNext){
     showKeySheet("🎟️","You need 2 passes! 🎟️",
       "A <b>new level</b> costs <b>2 🎟️</b> — 1 to unlock it forever "+
       "and 1 to play. You have <b>🎟️ ×1</b>.<br>"+
-      "Play an open level for <b>1 🎟️</b>, or finish a learning level "+
-      "to earn <b>+3 🎟️</b> and unlock <b>Level "+l+" · "+name+"</b>. Pick one:",
+      "Play an open level for <b>1 🎟️</b>, or finish the glowing "+
+      "next learning level to earn <b>+3 🎟️</b> and unlock "+
+      "<b>Level "+l+" · "+name+"</b>. Pick one:",
       "Later",later,null,null,false,true);
   }else{
     sfx.bump();
     showKeySheet("🎟️","No play passes! 🎟️",
       "Play a <b>learning game</b> to earn passes! 🎟️<br>"+
-      "Finish any level and you get <b>+3 🎟️</b> — then come back "+
-      "and unlock <b>Level "+l+" · "+name+"</b> for 2. Pick one:",
+      "Finish the glowing next level and you get <b>+3 🎟️</b> — "+
+      "then come back and unlock <b>Level "+l+" · "+name+
+      "</b> for 2. Pick one:",
       "Later",later,null,null,false,true);
   }
 }
@@ -928,7 +1364,7 @@ function promptNoPasses(game,l){
   const later=()=>{hideKeySheet();if(view==="game")goLevels(game);};
   showKeySheet("🎟️","No play passes! 🎟️",
     "Play a <b>learning game</b> to earn more 🎟️<br>"+
-    "Finish any level and you get <b>+3 🎟️ play passes</b> — "+
+    "Finish the glowing next level and you get <b>+3 🎟️ play passes</b> — "+
     "then come back and play <b>Level "+l+" · "+name+"</b>! Pick one:",
     "Later",later,null,null,false,true);
 }
@@ -938,7 +1374,7 @@ function promptPrevLocked(game,l){
   const name=GAMES[game].names[l-1];
   const text=isEdu(game)
     ?"Finish <b>Level "+(l-1)+"</b> first, then <b>Level "+l+" · "+name+
-     "</b> opens.<br>Every learning level you finish earns <b>+3 🎟️ play passes</b>!"
+     "</b> opens.<br>Finish the glowing next level to earn <b>+3 🎟️ play passes</b> — replays are practice!"
     :"Finish <b>Level "+(l-1)+"</b> first. Then <b>Level "+l+" · "+name+
      "</b> costs <b>2 🎟️</b> to unlock and play (earn passes in a learning game). Open levels cost <b>1 🎟️</b> per play.";
   if(canPlay(game,l-1)){
@@ -958,14 +1394,22 @@ function goLevels(game){
   if(!SHOT&&!activeProfile()){showProfileSheet();return;}
   flushStats();
   if(game!=="maze"&&typeof mazeNetStop==="function")mazeNetStop(true);
+  if(!(typeof isBoardGame==="function"&&isBoardGame(game))&&
+     typeof boardNetStop==="function")boardNetStop(true);
   active=game;mode="idle";exitFullscreen();hideKeySheet();
   $("levelView").classList.toggle("powder-levels",game==="powder");
   if(typeof stopMathSpeech==="function")stopMathSpeech();
   $("levelGameTitle").textContent=GAMES[game].title;
+  const eduFront=isEdu(game)?eduFrontier(game):null;
   $("levelSub").textContent=game==="maze"&&typeof mazeLevelSub==="function"&&mazeLevelSub()
     ?mazeLevelSub()
+    :typeof isBoardGame==="function"&&isBoardGame(game)&&
+     typeof boardLevelSub==="function"&&boardLevelSub(game)
+    ?boardLevelSub(game)
     :isEdu(game)
-    ?"Earn 3 🎟️ per level!"
+    ?(eduFront.allDone
+      ?"🎟️ +3 on top level · replays practice"
+      :"🎟️ +3 on Level "+eduFront.level+" · replays practice")
     :passBalance>0
       ?"🎟️ 1 per play · 2 to unlock + play"
       :"No 🎟️ passes — play a learning game!";
@@ -976,15 +1420,20 @@ function goLevels(game){
   grid.classList.toggle("no-passes",!isEdu(game)&&passBalance<1);
   for(let l=1;l<=gameLevels(game);l++){
     const state=levelState(game,l),got=stars[game][l]||0;
+    const isFrontier=!!eduFront&&state==="open"&&l===eduFront.level;
+    const isPractice=!!eduFront&&state==="open"&&!isFrontier;
     const tile=document.createElement("button");
     tile.className="level-tile"+
       (state==="prev"?" locked":state==="key"?" needs-key":"")+
-      (got?" done":"")+
+      (got?" done":"")+(isFrontier?" edu-frontier":"")+
       (justUnlocked&&justUnlocked.game===game&&justUnlocked.level===l
         ?" just-unlocked":"");
     tile.setAttribute("aria-label",state==="open"
       ?"Play level "+l+", "+GAMES[game].names[l-1]+(got?", "+got+" of 3 stars":"")+
-        (isEdu(game)?"":passBalance>0?", costs 1 play pass":", no play passes left")
+        (isFrontier?", earns 3 play passes"
+         :isPractice?", practice, no tickets"
+         :isEdu(game)?""
+         :passBalance>0?", costs 1 play pass":", no play passes left")
       :state==="key"
         ?"Level "+l+", "+GAMES[game].names[l-1]+" — ready! Use 2 play passes to unlock and play"
         :"Level "+l+" locked — finish level "+(l-1)+" first");
@@ -993,399 +1442,13 @@ function goLevels(game){
       '<span class="lname">'+GAMES[game].names[l-1]+"</span>"+
       '<span class="lstars">'+(state==="open"?starRow(got)
         :state==="key"?'<span class="lkey">Unlock · 2 🎟️</span>'
-        :'<span class="llock">Finish level '+(l-1)+"</span>")+"</span>";
+        :'<span class="llock">Finish level '+(l-1)+"</span>")+"</span>"+
+      (isFrontier
+        ?'<span class="lticket">🎟️ +3 · '+
+          (eduFront.allDone?"Top level earns tickets"
+                           :"Next level earns tickets")+"</span>"
+        :isPractice
+          ?'<span class="lpractice">Practice · no tickets</span>'
+          :"");
     tile.addEventListener("click",()=>{
-      if(state==="open"){sfx.pop();startLevel(game,l);}
-      else if(state==="key")promptUnlock(game,l,false);
-      else promptPrevLocked(game,l);
-    });
-    grid.appendChild(tile);
-  }
-  justUnlocked=null;
-  if(typeof refreshMazeModeBar==="function")refreshMazeModeBar(game);
-  showView("levels");
-  $("gameView").classList.remove("immersive","turbo","cube","powder","math","edu","maze");$("powderCv").classList.remove("show");$("padPowder").classList.remove("show");$("padMaze").classList.remove("show");resizeCanvas();
-}
-document.querySelectorAll(".card").forEach(c=>
-  c.addEventListener("click",()=>{sfx.pop();goLevels(c.dataset.game);}));
-$("levelsHomeBtn").addEventListener("click",()=>{sfx.pop();goHome();});
-$("gameBackBtn").addEventListener("click",()=>{sfx.pop();
-  if(active==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
-  goLevels(active);});
-
-/* ---------------- start / finish a level ---------------- */
-function startLevel(game,l,opts){
-  if(!SHOT&&!activeProfile()){showProfileSheet();return;}
-  /* the pass gates guard every entry path (tiles, Next level,
-     Play again, number keys) — screenshot mode uses its own
-     entry and bypasses locks and passes entirely. opts.free is
-     only for in-level restart / Try again after losing, so a
-     hard level never charges twice; opts.prepaid is the play
-     already paid for by the 2-pass unlock-and-play prompt. */
-  const freeRestart=!!(opts&&(opts.free||opts.prepaid));
-  /* Maze online: the guest joins free (the host picked the level
-     and paid the ticket) and never records progress/stats; a
-     guest or still-connecting player tapping a tile just waits */
-  const mazeGuest=game==="maze"&&!!(opts&&opts.mazeGuest);
-  if(game==="maze"&&!mazeGuest&&typeof mazeStartBlocked==="function"&&
-     mazeStartBlocked())return;
-  if(!SHOT&&!mazeGuest&&!canPlay(game,l)){
-    if(levelState(game,l)==="key")promptUnlock(game,l,view==="game");
-    else promptPrevLocked(game,l);
-    return;
-  }
-  /* starting an open fun level costs exactly 1 🎟️ — first play,
-     replays of older levels and Next-level starts alike;
-     educational games are always free */
-  if(!SHOT&&!mazeGuest&&!isEdu(game)&&!freeRestart&&!spendPassForPlay(game)){
-    promptNoPasses(game,l);
-    return;
-  }
-  if(!SHOT&&!freeRestart&&!mazeGuest)recordOpen(game);
-  active=game;level=l;elapsed=0;mode="intro";
-  if(game==="maze"&&typeof prepareMazeStart==="function")
-    prepareMazeStart(opts||{});
-  const g=GAMES[game];
-  $("gameTitle").textContent=g.title;
-  $("gameSub").textContent=(game==="platform"||game==="turbo"||game==="cube"||game==="powder"||game==="maze"||isEdu(game))?"Level "+l:"Level "+l+" · "+g.names[l-1];
-  if(game==="maze"&&typeof mazeGameSub==="function")
-    $("gameSub").textContent=mazeGameSub(l);
-  $("hudLabelA").textContent=g.labels[0];
-  $("hudLabelB").textContent=g.labels[1];
-  $("pauseBtn").textContent="⏸";
-  const isMem=game==="memory";
-  cv.style.display=(isMem||game==="powder")?"none":"block";
-  $("powderCv").classList.toggle("show",game==="powder");
-  $("memory").classList.toggle("show",isMem);
-  $("math").classList.toggle("show",game==="math");
-  $("edu").classList.toggle("show",game==="letters"||game==="logic");
-  $("coder").classList.toggle("show",game==="coder");
-  $("water").classList.toggle("show",game==="water");
-  $("padPlatform").classList.toggle("show",game==="platform");
-  $("padTurbo").classList.toggle("show",game==="turbo");
-  $("padCube").classList.toggle("show",game==="cube");
-  $("padPowder").classList.toggle("show",game==="powder");
-  $("enterBtn").classList.remove("show");
-  $("padSnake").classList.toggle("show",game==="snake");
-  $("padMaze").classList.toggle("show",game==="maze");
-  /* Super Pip, Turbo Dash, Maze Muncher and the learning games play
-     edge-to-edge with overlay stats; other games keep their framed
-     layout. */
-  $("gameView").classList.toggle("immersive",
-    game==="platform"||game==="turbo"||game==="cube"||game==="powder"||game==="maze"||isEdu(game));
-  $("gameView").classList.toggle("turbo",game==="turbo");
-  $("gameView").classList.toggle("cube",game==="cube");
-  $("gameView").classList.toggle("powder",game==="powder");
-  $("gameView").classList.toggle("maze",game==="maze");
-  $("gameView").classList.toggle("math",game==="math");
-  $("gameView").classList.toggle("edu",
-    game==="letters"||game==="logic"||game==="coder"||game==="water");
-  lastHudSec=-1;$("hudTime").textContent="0:00";
-  showView("game");
-  resizeCanvas();
-  RESET[game]();
-  updatePlatformHud();
-  drawActive(performance.now()/1000);
-  showOverlay(game==="powder"?"Powder Ride":"Level "+l,g.goal(l),game==="powder"?"▶ Start Riding":"▶ Start",()=>{
-    if(game==="maze"&&typeof MZ!=="undefined"&&MZ.mode==="guest")return;
-    hideOverlay();mode="playing";
-    if(game==="maze"&&typeof mazeHostGo==="function")mazeHostGo();
-    if(game==="powder")powderGo();
-    if(game==="math")speakMath(mathSpokenPrompt());
-    else if(game==="letters")speakMath(eduSpokenPrompt());
-    /* Logic Lab / Little Coder / Water Works: visual-only, no speech */
-  },"Levels",()=>{
-    if(game==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
-    goLevels(game);});
-  if(game==="maze"&&typeof mazeIntroOverlay==="function")mazeIntroOverlay();
-  if(game==="powder"){$("powderChoice").classList.add("show");refreshRiderChoice();}
-  enterFullscreen(); /* full screen by default — this runs inside the tap */
-}
-/* Screenshot mode entry: build the level, park Pip idle in the
-   requested scene, and leave mode="intro" so frame() only draws
-   (ambient animation runs, gameplay/timer/enemies stay frozen).
-   No overlay, no fullscreen request, no progress writes. */
-function startShot(){
-  if(SHOT.game==="maze")return startShotMaze();
-  if(SHOT.game==="turbo")return startShotTurbo();
-  if(SHOT.game==="cube")return startShotCube();
-  if(SHOT.game==="powder")return startShotPowder();
-  if(SHOT.game==="math")return startShotMath();
-  if(SHOT.game==="coder")return startShotCoder();
-  if(SHOT.game==="water")return startShotWater();
-  if(SHOT.game==="letters"||SHOT.game==="logic")
-    return startShotEdu();
-  active="platform";level=SHOT.level;elapsed=0;mode="intro";
-  $("gameTitle").textContent=GAMES.platform.title;
-  $("gameSub").textContent="Level "+level;
-  cv.style.display="block";
-  $("memory").classList.remove("show");
-  $("math").classList.remove("show");
-  $("edu").classList.remove("show");
-  $("coder").classList.remove("show");
-  $("water").classList.remove("show");
-  $("padPlatform").classList.remove("show");
-  $("padCube").classList.remove("show");
-  $("padSnake").classList.remove("show");
-  $("enterBtn").classList.remove("show");
-  $("gameView").classList.add("immersive");
-  hideOverlay();hideUpdatePop();
-  document.title="Super Pip Adventure — Level "+level+" · "+
-    GAMES.platform.names[level-1]+" (screenshot)";
-  showView("game");
-  resizeCanvas();
-  resetPlatform();
-  const downPortal=P.portals.find(p=>p.dir==="down")||null;
-  const hasUnder=!!downPortal&&P.underY>0;
-  /* levels 6–10 live underground, so that is their main scene;
-     scene=start shows their surface start instead */
-  SHOT.under=hasUnder&&(SHOT.scene==="under"||
-    (SHOT.scene==="main"&&level>5&&level<=10));
-  /* destination framing for the travel levels: camera + Pip spot
-     in the arrival scene (sign, promenade, Old City...) */
-  const DEST={11:{cam:4600,x:4780},   /* snowy Moscow + landed plane */
-              12:{cam:60,x:300},      /* Moscow plaza */
-              13:{cam:4250,x:4450},   /* New York + landed plane */
-              14:{cam:4320,x:4430},   /* Tel Aviv beach promenade */
-              15:{cam:4580,x:4760},   /* Jerusalem Old City */
-              16:{cam:60,x:300},      /* Ashkelon marina */
-              17:{cam:5850,x:6120},   /* Paris rooftops + Eiffel Tower */
-              18:{cam:5760,x:6300},   /* aurora cabin shore */
-              19:{cam:4700,x:5300},   /* Moon surface + landed rocket */
-              20:{cam:5780,x:6400},   /* Mars dome + finale flag */
-              21:{cam:1980,x:2420},   /* cliff top, ski slope + gates ahead */
-              22:{cam:5560,x:5920},      /* Westminster: Big Ben + flag */
-              23:{cam:2380,x:2720},   /* pyramids + Sphinx */
-              24:{cam:4520,x:4880},   /* neon street + pagoda */
-              25:{cam:3520,x:3920},   /* harbour, opera sails + bridge */
-              26:{cam:2380,x:2920},   /* manatee bay + circus museum shore */
-              27:{cam:3080,x:3480},   /* midway: ferris wheel + rocket ride */
-              28:{cam:2520,x:3060},   /* speedboat bay + palm beach */
-              29:{cam:2560,x:2920,y:566}, /* coral garden, turtle ferry, Pip swimming */
-              30:{cam:3060,x:3420},      /* waterfall + monkeys */
-              31:{cam:2860,x:3260,y:420}, /* chocolate river boat */
-              32:{cam:4520,x:4920,y:238}, /* rainbow slide top + balloons */
-              33:{cam:2080,x:2460,y:398}, /* riding the dino ferry */
-              34:{cam:3080,x:3520}};     /* crystal cave + geyser */
-  let cam=0,pipX=240;
-  if(SHOT.under){
-    pipX=downPortal.destX;
-    cam=pipX-viewW*.38;
-  }else if(SHOT.scene==="shvat"){
-    cam=380;pipX=560; /* Shvat Street: sign, gate, tree, silver car */
-  }else if(SHOT.scene==="start"){
-    cam=0;pipX=170; /* departure: airport / station / surface */
-  }else if(DEST[level]){
-    cam=DEST[level].cam;pipX=DEST[level].x;
-    /* the ride is over: vehicle parked at its destination */
-    if(P.plane){P.plane.x=P.plane.stopX;P.plane.y=352;P.plane.vx=0;
-      P.plane.state="done";
-      P.plane.solid.x=P.plane.x+64;P.plane.solid.y=P.plane.y;}
-    if(P.train){P.train.x=P.train.stopX;P.train.vx=0;P.train.state="done";
-      P.train.solid.x=P.train.x+70;P.train.solid.y=P.train.y;}
-    if(P.rocket){P.rocket.x=P.rocket.stopX;P.rocket.y=306;P.rocket.vx=0;
-      P.rocket.vy=0;P.rocket.state="done";
-      P.rocket.solid.x=P.rocket.x-78;P.rocket.solid.y=P.rocket.y;}
-  }
-  if(SHOT.x!=null){ /* explicit camera offset frames the shot */
-    cam=SHOT.x;
-    pipX=cam+viewW*.38;
-  }
-  P.cam=clamp(cam,0,Math.max(0,P.levelW-viewW));
-  P.x=clamp(pipX,20,P.levelW-54);
-  if(SHOT.x!=null){
-    /* stand Pip on whatever surface is under the framed spot */
-    const cx=P.x+P.w/2;
-    let top=SHOT.under?U_FLOOR:470;
-    for(const s of P.solids)
-      if(s.type!=="plane"&&s.type!=="wall"&&cx>=s.x&&cx<=s.x+s.w&&
-         s.y<top&&s.y>(SHOT.under?U_CEIL:280))top=s.y;
-    P.y=top-P.h;
-  }else{
-    P.y=((DEST[level]&&DEST[level].y)||(SHOT.under?U_FLOOR:470))-P.h;
-  }
-  if(level===21&&SHOT.scene==="main"&&SHOT.x==null){
-    P.y=250-P.h;P.gear="ski"; /* posed on the cliff top in his snowsuit */
-  }
-  P.vx=0;P.vy=0;P.face=1;P.ground=true;P.inv=0;P.runPh=0;
-  P.checkpoint={x:P.x,y:P.y};
-  P.camY=SHOT.under?U_FLOOR-viewH*.72:surfaceCamY();
-  if(level===29&&P.swim&&P.x>P.swim.x1&&P.x<P.swim.x2&&
-     P.y+P.h>P.swim.surface+8){ /* posed mid-swim in the reef */
-    P.swimming=true;P.ground=false;
-    P.camY=Math.max(surfaceCamY(),P.swim.floor-viewH+24);
-  }
-  if(SHOT.scene==="mushroom"){ /* posed: big star Pip + every mushroom */
-    setBig(true);P.bigScale=1.34;P.y=470-P.h;P.starT=8;P.boostT=9;
-    P.mushrooms=["red","green","blue","gold"].map((kind,i)=>({
-      x:P.x+150+i*104,y:470-34,w:36,h:34,vx:0,vy:0,kind,
-      state:"walk",t:i*.7,dir:-1,dead:false}));
-    pipHUD();
-  }
-  drawActive(performance.now()/1000);
-}
-function levelCleared(starCount,detail){
-  if(SHOT||mode==="over")return;
-  mode="over";sfx.win();
-  /* best stars only — replaying a level never downgrades them */
-  stars[active][level]=Math.max(stars[active][level]||0,starCount);
-  /* passing satisfies the previous-level dependency for the next
-     level; in a fun game it still needs the 2 🎟️ unlock+play
-     (unless grandfathered or already unblocked) */
-  if(level<gameLevels(active))unlocked[active]=Math.max(unlocked[active],level+1);
-  /* educational games earn 3 passes per completion,
-     replays included — questions are randomized, so replaying
-     is real practice */
-  const earnedReward=isEdu(active);
-  if(earnedReward)earnEduReward();
-  recordCompletion(active,starCount);
-  saveProgress();
-  refreshHome();
-  const last=level>=gameLevels(active);
-  const next=level+1;
-  const nextState=last?"open":levelState(active,next);
-  let btnLabel,btnAction,hint="";
-  const passNote=passBalance>0
-    ?"Playing costs <b>1 🎟️</b> — you have <b>🎟️ ×"+passBalance+"</b>."
-    :"No 🎟️ passes left — finish a learning level to earn <b>3 🎟️</b>!";
-  if(last){
-    btnLabel="▶ Play again";
-    btnAction=()=>startLevel(active,level);
-    if(!isEdu(active))hint="<br>"+passNote;
-  }else if(nextState==="key"){
-    hint="<br>Level "+next+" is ready — <b>2 🎟️</b> unlocks it and plays it. "+
-      "You have <b>🎟️ ×"+passBalance+"</b>.";
-    btnLabel=passBalance>=UNLOCK_PLAY_COST
-      ?"🎟️ Unlock & play level "+next:"🎟️ Earn passes";
-    btnAction=()=>{hideOverlay();promptUnlock(active,next,true);};
-  }else{
-    btnLabel="▶ Next level";
-    btnAction=()=>startLevel(active,next);
-    if(!isEdu(active))hint="<br>"+passNote;
-  }
-  showOverlay(last?"🏆 You beat "+GAMES[active].title+"!":"Level "+level+" clear! 🎉",
-    detail+hint+"<br>Time: <b>"+fmtTime(elapsed)+"</b>",
-    btnLabel,btnAction,
-    "Levels",()=>{
-      if(active==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
-      goLevels(active);},starCount);
-  if(active==="maze"&&typeof mazeSendEnd==="function")
-    mazeSendEnd(true,starCount);
-  if(earnedReward){
-    const banner=$("ovKey");
-    banner.innerHTML="+3 🎟️ Play passes!"+
-      "<small>You have 🎟️ ×"+passBalance+
-      " — unlock a new level and play it for 2!</small>";
-    banner.classList.add("show");
-    setTimeout(()=>sfx.key(),350);
-  }
-}
-function levelFailed(title,detail){
-  if(SHOT||mode==="over")return;
-  mode="over";sfx.lose();
-  showOverlay(title,detail,"↻ Try again",()=>startLevel(active,level,{free:true}),
-    "Levels",()=>{
-      if(active==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
-      goLevels(active);});
-  if(active==="maze"&&typeof mazeSendEnd==="function")
-    mazeSendEnd(false,0);
-}
-function togglePause(){
-  if(active==="maze"&&typeof MZ!=="undefined"&&MZ.mode==="guest"){
-    if(typeof mazeBanner==="function")
-      mazeBanner("⏸ "+mazeOtherName()+" controls pause — hang tight!",2200);
-    return;
-  }
-  if(isEdu(active))stopMathSpeech();
-  if(mode==="playing"){
-    mode="paused";$("pauseBtn").textContent="▶";
-    if(active==="maze"&&typeof mazeSendPause==="function")mazeSendPause(true);
-    showOverlay("Paused","Take a breather — the game is waiting.","▶ Resume",()=>{
-      hideOverlay();mode="playing";$("pauseBtn").textContent="⏸";
-      if(active==="maze"&&typeof mazeSendPause==="function")mazeSendPause(false);
-      if((active==="letters"||active==="logic")&&ED.phase==="answering"&&!ED.answersReady)
-        unlockEduChoices();
-    },"Levels",()=>{
-      if(active==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
-      goLevels(active);});
-  }else if(mode==="paused"){
-    hideOverlay();mode="playing";$("pauseBtn").textContent="⏸";
-    if(active==="maze"&&typeof mazeSendPause==="function")mazeSendPause(false);
-    if((active==="letters"||active==="logic")&&ED.phase==="answering"&&!ED.answersReady)
-      unlockEduChoices();
-  }
-}
-$("pauseBtn").addEventListener("click",togglePause);
-$("restartBtn").addEventListener("click",()=>{sfx.pop();
-  if(active==="maze"&&typeof MZ!=="undefined"&&MZ.mode==="guest"){
-    if(typeof mazeBanner==="function")
-      mazeBanner("↻ "+mazeOtherName()+" controls restart — hang tight!",2200);
-    return;
-  }
-  startLevel(active,level,{free:true});});
-/* Speaker buttons just toggle sound. */
-document.querySelectorAll(".sound-btn").forEach(b=>b.addEventListener("click",()=>{
-  soundOn=!soundOn;
-  if(!soundOn&&typeof stopMathSpeech==="function")stopMathSpeech();
-  document.querySelectorAll(".sound-btn").forEach(x=>x.textContent=soundOn?"🔊":"🔇");
-  if(soundOn)sfx.pop();
-}));
-/* Secret cheat: five taps in a row on the 🎮 controller in the
-   landing title (each within 2s of the last) grant +3 tickets. */
-let padTaps=0,padLastTap=0;
-$("padCheat").addEventListener("click",()=>{
-  const now=performance.now();
-  if(now-padLastTap>2000)padTaps=0;
-  padLastTap=now;padTaps++;
-  if(padTaps>=5){
-    padTaps=0;padLastTap=0;
-    grantTicketCheat();
-  }
-});
-
-/* ================================================================
-   GAME 1 — SUPER PIP ADVENTURE (5 themed levels)
-   ================================================================ */
-const P={};
-/* Five painted worlds. Each theme carries its own sky, distant
-   landforms, flora, soil and surface material so a level reads as a
-   place, not a palette swap. */
-const THEMES=[
-  {kind:"hills",sky:["#2f9be8","#79c9f7","#d8f3ff"],sun:"#ffe27a",sunCore:"#fffbe0",
-   cloud:["#ffffff","#cfe8fb"],far:"#6fa8d8",farD:"#4d82b8",hill:["#57c25e","#3fae4a"],
-   tree:"#2f9440",treeD:"#1d6b2c",trunk:"#7a4a16",ground:"#a86428",groundD:"#6e3b12",
-   soil:["#b97635","#96601f","#7c4c18"],top:"#58c95c",topD:"#2f9440",topHi:"#a4e982",
-   accent:"#ffc93c",flower:["#ff5d9e","#ffffff","#ffd23e"],night:false},
-  {kind:"desert",sky:["#5b2a86","#e8604c","#ffb35c"],sun:"#ffd76e",sunCore:"#fff3c4",
-   cloud:["#ffd9c2","#c96a7a"],far:"#8a4a6b",farD:"#63324e",hill:["#c97a4a","#a85c33"],
-   tree:"#2e8f5b",treeD:"#1d6b42",trunk:"#6e3b12",ground:"#c98a4a",groundD:"#8a5527",
-   soil:["#d69a55","#b97c3a","#96601f"],top:"#e8b96e",topD:"#c98a4a",topHi:"#ffe0a3",
-   accent:"#ffd76e",flower:["#ff8a5c","#ffd23e","#fff3d6"],night:false},
-  {kind:"snow",sky:["#6fa8d8","#bfe3f5","#ffffff"],sun:"#fff3b0",sunCore:"#ffffff",
-   cloud:["#ffffff","#d5e9f7"],far:"#8fb4d4",farD:"#6488ad",hill:["#dceef7","#bcd9ea"],
-   tree:"#1f6b4a",treeD:"#14452f",trunk:"#5d3a1a",ground:"#7d8aa0",groundD:"#4c5a72",
-   soil:["#8a99b0","#6b7a92","#55627a"],top:"#ffffff",topD:"#cfe3f2",topHi:"#ffffff",
-   accent:"#9bd4ff",flower:["#ffffff","#bfe3f5","#ffd9ec"],night:false},
-  {kind:"night",sky:["#070d2b","#1b2350","#35427d"],sun:"#f4f1d8",sunCore:"#ffffff",
-   cloud:["#8a97c9","#4a568c"],far:"#232f5c",farD:"#161f42",hill:["#27356a","#1e2a52"],
-   tree:"#3f6d8e",treeD:"#274a63",trunk:"#3a2a4d",ground:"#4a3a63",groundD:"#2c2142",
-   soil:["#584674","#44345c","#33264a"],top:"#3f8e7a",topD:"#276653",topHi:"#7ad9b8",
-   accent:"#ffe98a",flower:["#b8a6ff","#7ad9ff","#ffd9ec"],night:true},
-  {kind:"lava",sky:["#1d060c","#5c1a1a","#a03a1e"],sun:"#ffcf6e",sunCore:"#ffe9b0",
-   cloud:["#7a4a52","#47262e"],far:"#3d2430",farD:"#28161f",hill:["#4d2c38","#38202a"],
-   tree:"#2e2620",treeD:"#1a1410",trunk:"#241a14",ground:"#4d4038",groundD:"#241c16",
-   soil:["#5c4c40","#453830","#332922"],top:"#6b5546",topD:"#3d2f26",topHi:"#ff8a3c",
-   accent:"#ff8a3c",flower:["#ffb35c","#ff6b35","#ffd23e"],night:true},
-  /* travel chapter (levels 11-13): airport day, snowy Moscow, sunset flight */
-  {kind:"airport",sky:["#2f8fe8","#7cc6f7","#dff4ff"],sun:"#ffe27a",sunCore:"#fffbe0",
-   cloud:["#ffffff","#cfe8fb"],far:"#7aa8cf",farD:"#557fa8",hill:["#8fb8d9","#6b97bd"],
-   tree:"#2f9440",treeD:"#1d6b2c",trunk:"#7a4a16",ground:"#8a929c",groundD:"#565e68",
-   soil:["#9aa3ae","#7c858f","#5c646e"],top:"#dfe7ee",topD:"#a8b4c0",topHi:"#ffffff",
-   accent:"#3d9bff",flower:["#ff5d9e","#ffffff","#ffd23e"],night:false},
-  {kind:"moscow",sky:["#4a7ab8","#93bde0","#f2d9e4"],sun:"#ffd9a3",sunCore:"#fff6e0",
-   cloud:["#ffffff","#d5e2f2"],far:"#7d94b8",farD:"#576f94",hill:["#dce9f5","#b9cfe4"],
-   tree:"#1f6b4a",treeD:"#14452f",trunk:"#5d3a1a",ground:"#7d8aa0",groundD:"#4c5a72",
-   soil:["#8a99b0","#6b7a92","#55627a"],top:"#ffffff",topD:"#cfe3f2",topHi:"#ffffff",
-   accent:"#e83a30",flower:["#ffffff","#ffd9ec","#bfe3f5"],night:false},
-  {kind:"newyork",sky:["#3a3a7d","#c95a7d","#ffb35c"],sun:"#ffd76e",sunCore:"#fff3c4",
- 
+      i

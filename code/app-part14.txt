@@ -1,4 +1,1383 @@
-e bar, exactly centred in the door cell */
+(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
+  }
+  for(let i=0;i<90;i++){ /* twinkling stars */
+    const sx=h1(i*173)*W,sy=h1(i*197)*H;
+    ctx.globalAlpha=.3+.7*Math.abs(Math.sin(t*1.6+i*2.1));
+    ell(sx,sy,h1(i*211)*1.6+.7,h1(i*211)*1.6+.7,"#e8efff");
+  }
+  ctx.globalAlpha=1;
+  /* perspective floor grid */
+  ctx.strokeStyle="rgba(140,170,255,.14)";ctx.lineWidth=1.6;
+  for(let k=0;k<7;k++){
+    const y=H-118+k*k*2.6;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+  }
+  for(let k=-8;k<=8;k++){
+    ctx.beginPath();ctx.moveTo(W/2+k*36,H-118);ctx.lineTo(W/2+k*118,H);ctx.stroke();
+  }
+  /* metallic side walls */
+  for(const wx of[0,W-10]){
+    const wall=hgrad(wx,0,10,[[0,"#3a4166"],[.45,"#9aa3c9"],[1,"#232946"]]);
+    ctx.fillStyle=wall;ctx.fillRect(wx,0,10,H);
+    ctx.fillStyle="rgba(255,255,255,.35)";ctx.fillRect(wx+3,0,2,H);
+  }
+  /* beveled glossy bricks */
+  for(const br of B.bricks){
+    if(!br.alive)continue;
+    const sh=BRICK_SHADES[br.color]||[br.color,br.color,br.color];
+    ctx.fillStyle="rgba(0,0,0,.42)";
+    ctx.beginPath();ctx.roundRect(br.x+3,br.y+6,br.w,br.h,8);ctx.fill();
+    const bg=ctx.createLinearGradient(br.x,br.y,br.x+br.w*.4,br.y+br.h);
+    bg.addColorStop(0,sh[0]);bg.addColorStop(.5,sh[1]);bg.addColorStop(1,sh[2]);
+    ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(br.x,br.y,br.w,br.h,8);ctx.fill();
+    ctx.strokeStyle="rgba(10,8,30,.45)";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.42)";
+    ctx.beginPath();ctx.roundRect(br.x+5,br.y+3.5,br.w-10,8,4);ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.30)";ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.roundRect(br.x+4.5,br.y+4.5,br.w-9,br.h-9,6);ctx.stroke();
+    for(const d of[[9,br.h/2],[br.w-9,br.h/2]]){
+      ell(br.x+d[0],br.y+d[1],2.6,2.6,"rgba(0,0,0,.28)");
+      ell(br.x+d[0]-.8,br.y+d[1]-.8,1,1,"rgba(255,255,255,.65)");
+    }
+  }
+  /* brick-shard particles */
+  for(const pt of B.particles||[]){
+    ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(pt.rot);
+    ctx.globalAlpha=1-pt.t/pt.life;ctx.fillStyle=pt.color;
+    ctx.fillRect(-pt.size/2,-pt.size/3,pt.size,pt.size*.66);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  /* metallic paddle */
+  const p=B.paddle;
+  blobShadow(p.x+p.w/2,p.y+p.h+9,p.w*.52,.42);
+  const pg=vgrad(p.x,p.y,p.h,[[0,"#fff6c9"],[.34,"#ffc93c"],[.72,"#e59a00"],[1,"#9c6200"]]);
+  ctx.fillStyle=pg;ctx.beginPath();ctx.roundRect(p.x,p.y,p.w,p.h,9);ctx.fill();
+  ctx.strokeStyle="rgba(90,55,0,.55)";ctx.lineWidth=2.2;ctx.stroke();
+  ctx.fillStyle="rgba(255,255,255,.75)";
+  ctx.beginPath();ctx.roundRect(p.x+8,p.y+3,p.w-16,4.6,2.4);ctx.fill();
+  for(const ex of[p.x+11,p.x+p.w-11]){
+    ell(ex,p.y+p.h/2,4.6,4.6,"#8a5600");ell(ex-1.3,p.y+p.h/2-1.3,1.6,1.6,"#ffe98a");
+  }
+  const lamp=.65+.35*Math.sin(t*6);
+  ell(p.x+p.w/2,p.y+p.h/2,5,5,"rgba(255,255,240,"+lamp+")");
+  ell(p.x+p.w/2,p.y+p.h/2,11,11,"rgba(255,240,180,.22)");
+  /* glowing ball with trail */
+  const trail=B.trail||[];
+  for(let i=0;i<trail.length;i++){
+    const k=i/trail.length;
+    ctx.globalAlpha=k*.34;
+    ell(trail[i].x,trail[i].y,B.ball.r*k*.92,B.ball.r*k*.92,"#ffc93c");
+  }
+  ctx.globalAlpha=1;
+  const halo=ctx.createRadialGradient(B.ball.x,B.ball.y,2,B.ball.x,B.ball.y,44);
+  halo.addColorStop(0,"rgba(255,230,150,.75)");halo.addColorStop(1,"rgba(255,201,60,0)");
+  ctx.fillStyle=halo;ctx.fillRect(B.ball.x-44,B.ball.y-44,88,88);
+  const ballG=ctx.createRadialGradient(B.ball.x-3.6,B.ball.y-4,1.5,B.ball.x,B.ball.y,B.ball.r+2);
+  ballG.addColorStop(0,"#ffffff");ballG.addColorStop(.5,"#fff3c4");
+  ballG.addColorStop(.85,"#ffc93c");ballG.addColorStop(1,"#d98a00");
+  ell(B.ball.x,B.ball.y,B.ball.r,B.ball.r,ballG);
+  ell(B.ball.x-3.4,B.ball.y-4,3,2.2,"rgba(255,255,255,.95)",-.5);
+  const vg=ctx.createRadialGradient(W/2,H/2,H*.44,W/2,H/2,H*.98);
+  vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(2,0,16,.44)");
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  ctx.setTransform(1,0,0,1,0,0);
+}
+
+/* ================================================================
+   GAME 4 — MEMORY MATCH (bigger boards per level)
+   ================================================================ */
+const M={};
+const MEM_COLS=[3,4,4,5,6];
+function resetMemory(){
+  const symbols=["★","♥","◆","●","▲","✿","☀","☾","⚑","♞","✚","⬟"];
+  const symColors=["#e8a400","#e83a30","#3d9bff","#9b6bff","#2fae4e","#ff5d9e","#ff8a3c","#55309c","#e83a30","#31456e","#159a8c","#7a4a16"];
+  const pairs=MEM_PAIRS[level-1],cols=MEM_COLS[level-1],rows=pairs*2/cols;
+  M.pairsTotal=pairs;
+  M.deck=symbols.slice(0,pairs).concat(symbols.slice(0,pairs)).sort(()=>Math.random()-.5);
+  M.open=[];M.pairs=0;M.moves=0;M.lock=false;M.score=0;
+  const grid=$("memGrid");grid.innerHTML="";
+  grid.style.gridTemplateColumns="repeat("+cols+",1fr)";
+  grid.style.width="min(96%, "+(cols*118)+"px, calc((100dvh - 235px) * "+(cols/rows*.75).toFixed(3)+"))";
+  M.deck.forEach((sym,i)=>{
+    const btn=document.createElement("button");
+    btn.className="mem-card";
+    btn.innerHTML='<span class="mem-inner"><span class="mem-face mem-back">?</span>'+
+      '<span class="mem-face mem-front" style="color:'+symColors[symbols.indexOf(sym)]+'">'+sym+"</span></span>";
+    btn.setAttribute("aria-label","Card "+(i+1)+", face down");
+    btn.addEventListener("click",()=>flipCard(btn,sym));
+    grid.appendChild(btn);
+  });
+  setHUD(0,"0 / "+pairs,0);
+}
+function flipCard(btn,sym){
+  if(M.lock||mode!=="playing"||btn.classList.contains("flipped"))return;
+  btn.classList.add("flipped");
+  btn.setAttribute("aria-label","Card showing "+sym);
+  sfx.pop();M.open.push({btn,sym});
+  if(M.open.length<2)return;
+  M.moves++;setHUD(M.score,M.pairs+" / "+M.pairsTotal,M.moves);
+  const a=M.open[0],b=M.open[1];M.open=[];
+  if(a.sym===b.sym){
+    a.btn.classList.add("matched");b.btn.classList.add("matched");
+    M.pairs++;M.score=Math.max(0,M.pairsTotal*200-M.moves*30)+M.pairs*100;
+    sfx.coin();setHUD(M.score,M.pairs+" / "+M.pairsTotal,M.moves);
+    if(M.pairs===M.pairsTotal){
+      const st=M.moves<=M.pairsTotal*1.7?3:M.moves<=M.pairsTotal*2.5?2:1;
+      levelCleared(st,"Moves: <b>"+M.moves+"</b> · Score: <b>"+M.score+"</b>");
+    }
+  }else{
+    M.lock=true;
+    setTimeout(()=>{
+      [a,b].forEach(c=>c.btn.classList.remove("flipped"));
+      M.lock=false;
+    },750);
+  }
+}
+
+
+
+/* ================================================================
+   GAME 13 — MAZE MUNCHER (original maze-chase: Chomp munches
+   every dot while Ruby, Sunny, Minty and Violet wander the
+   maze; big power pellets turn the ghosts blue so Chomp can
+   chase them, and a fruit bonus appears halfway through.
+   Five classic arcade mazes, like the reference: corridors
+   exactly one cell wide, always separated by wall blocks —
+   never two parallel dot lines side by side, no open rooms
+   or fields of dots. Left-right symmetric, ghost house in
+   the centre, and no dead ends — every corridor loops, so a
+   5-year-old can always run away. Ghosts are
+   slower than Chomp on every level and only get quicker /
+   more numerous as the mazes grow. Ticket-dependent like the
+   other fun games: 1 pass to play, 2 to unlock + play.
+
+   TWO PLAYERS ONLINE, like Munchy's Maze in
+   futurpc/kids-game-portal: a teal second Chomp joins as a
+   team on another screen — shared dots, score and hearts;
+   either Chomp can eat a power pellet (ghosts flee) or the
+   fruit, and either getting caught loses a shared heart.
+   PeerJS rooms: the host shows a QR code + join link
+   (?join=NNN animal digits, auto-joins on the other device)
+   and the 3-animal code for manual tap-to-join;
+   the host is authoritative (ghosts, dots, score, hearts)
+   and syncs state ~20x/second, the guest sends its own
+   position ~20x/second and predicts its dots locally. The
+   host picks the level and pays the ticket; the guest joins
+   free and records no progress or stats.
+
+   SECRET AUTOPILOT (2-player online only — no visible button
+   or menu entry anywhere): tap the "Level N" pill at the top
+   of the maze screen 5 times quickly and autopilot takes
+   over YOUR OWN Chomp (the host's yellow or the guest's
+   teal), steering it to the nearest dots / power pellets,
+   fleeing ghosts and chasing blue ones. It never spawns a
+   robot player and does nothing in solo play. The other
+   player is not told: no badge, label or message is sent to
+   them and no autopilot flag rides in the synced state —
+   your Chomp's movement goes out as ordinary position/input,
+   exactly as if you were steering. A brief banner on this
+   screen only confirms the toggle. Any manual direction
+   (arrows/WASD, d-pad, swipe) pauses autopilot for 3
+   seconds so you can take over, then it resumes. Tap the
+   Level pill 5 times again to switch it off. It stays on
+   across levels inside the same room until switched off,
+   leaving the room, or going home.
+   ================================================================ */
+/* MAZE-START */
+const MZ={mode:"solo",players:1,session:0,epoch:0,dyingWho:1,
+          name1:"Chomp",name2:"Player 2",netAte:new Map(),
+          netFruitAt:0,lastStateAt:0,lastGuestAt:0,pendingSession:0};
+/* secret autopilot for MY OWN Chomp, online rooms only.
+   Deliberately kept OUT of MZ and out of every synced
+   message: it exists only on this device, so the other
+   player sees nothing but ordinary movement. Kept across
+   levels inside the same room until toggled off / leaving. */
+let mazeAutoPilot=false;
+let mazeAutoPauseT=0; /* manual steering pauses it (seconds) */
+const MAZE_GHOSTS=[
+  {name:"Ruby",  color:"#ff5d73",dark:"#c92a42",light:"#ffb3c0",corner:"tr",kind:"chase", acc:"bow"},
+  {name:"Sunny", color:"#ffb52e",dark:"#c97a05",light:"#ffe0a3",corner:"tl",kind:"ahead", acc:"star"},
+  {name:"Minty", color:"#2fd6a3",dark:"#159a72",light:"#a4f0d9",corner:"br",kind:"mirror",acc:"leaf"},
+  {name:"Violet",color:"#9b6bff",dark:"#6335b8",light:"#d9c8ff",corner:"bl",kind:"shy",   acc:"moon"}
+];
+const MAZE_LEVELS=[
+  {ghosts:2,ghostSpeed:3.05,chompSpeed:4.7, fright:7.5,fruit:"🍒",fruitPts:300,
+   wall:["#7cc6f7","#2f7fe0","#1760b8"],map:[
+    "#############",
+    "#o....#....o#",
+    "#.###.#.###.#",
+    "#..#.....#..#",
+    "##.#.###.#.##",
+    "#...........#",
+    "#.#.##-##.#.#",
+    "#...#GGG#...#",
+    "#.#.#####.#.#",
+    "#.....F.....#",
+    "##.#.###.#.##",
+    "#..#.....#..#",
+    "#.###.#.###.#",
+    "#o....C....o#",
+    "#############"]},
+  {ghosts:3,ghostSpeed:3.3, chompSpeed:4.75,fright:7,  fruit:"🍓",fruitPts:400,
+   wall:["#8ee6c9","#1db98a","#0d7a5c"],map:[
+    "###############",
+    "#o.....#.....o#",
+    "#.####.#.####.#",
+    "#....#...#....#",
+    "####.##.##.####",
+    "#.............#",
+    "#.##.##-##.##.#",
+    "#....#GGG#....#",
+    "#.##.#####.##.#",
+    "#......F......#",
+    "####.##.##.####",
+    "#....#...#....#",
+    "#.####.#.####.#",
+    "#o.....C.....o#",
+    "###############"]},
+  {ghosts:3,ghostSpeed:3.6, chompSpeed:4.8, fright:6.5,fruit:"🍊",fruitPts:500,
+   wall:["#d9b8ff","#8a4ae0","#55259e"],map:[
+    "###############",
+    "#o.....#.....o#",
+    "#.####.#.####.#",
+    "#..#.......#..#",
+    "##.#.#####.#.##",
+    "#.............#",
+    "#.##.##-##.##.#",
+    "#....#GGG#....#",
+    "#.##.#####.##.#",
+    "#......F......#",
+    "#.####.#.####.#",
+    "#....#...#....#",
+    "##.#.#####.#.##",
+    "#..#.......#..#",
+    "#.####.#.####.#",
+    "#o.....C.....o#",
+    "###############"]},
+  {ghosts:4,ghostSpeed:3.9, chompSpeed:4.85,fright:6,  fruit:"🍎",fruitPts:600,
+   wall:["#ffb3c0","#e83a6b","#9e1d47"],map:[
+    "#################",
+    "#o......#......o#",
+    "#.#####.#.#####.#",
+    "#..#.........#..#",
+    "##.#.###.###.#.##",
+    "#...............#",
+    "#.###.##-##.###.#",
+    "#.....#GGG#.....#",
+    "#.###.#####.###.#",
+    "#.......F.......#",
+    "#.##.#.###.#.##.#",
+    "#....#.....#....#",
+    "##.#####.#####.##",
+    "#..#.........#..#",
+    "#.##.#######.##.#",
+    "#o......C......o#",
+    "#################"]},
+  {ghosts:4,ghostSpeed:4.2, chompSpeed:4.9, fright:5.5,fruit:"🍉",fruitPts:800,
+   wall:["#ffe98a","#f5a623","#b96e05"],map:[
+    "#################",
+    "#o......#......o#",
+    "#.#####.#.#####.#",
+    "#..#....#....#..#",
+    "##.#.##.#.##.#.##",
+    "#....#.....#....#",
+    "#.####.###.####.#",
+    "#...............#",
+    "#.###.##-##.###.#",
+    "#.....#GGG#.....#",
+    "#.###.#####.###.#",
+    "#.......F.......#",
+    "#.####.###.####.#",
+    "#....#.....#....#",
+    "##.#.##.#.##.#.##",
+    "#..#....#....#..#",
+    "#.#####.#.#####.#",
+    "#o......C......o#",
+    "#################"]}
+];
+const MAZE_DIRS=[{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}];
+function mazeTile(x,y){
+  if(y<0||y>=MZ.rows||x<0||x>=MZ.cols)return "#";
+  return MZ.grid[y][x];
+}
+function mazeOpen(x,y){const c=mazeTile(x,y);return c!=="#"&&c!=="-";}
+/* Player 2's spawn: mirrored at the top of the maze (nearest
+   open tile, never on a power pellet or the fruit spot). At
+   reset a dot under the spawn leaves the total so the shared
+   count stays honest. */
+function mazeFindStart2(atReset){
+  const tx=MZ.start.x,ty=MZ.rows-1-MZ.start.y;
+  let best=null,bestD=1e18;
+  for(let y=1;y<MZ.rows-1;y++)for(let x=1;x<MZ.cols-1;x++){
+    const c=MZ.grid[y][x];
+    if(c==="#"||c==="-"||c==="o")continue;
+    if(x===MZ.start.x&&y===MZ.start.y)continue;
+    if(y===MZ.houseY&&Math.abs(x-MZ.door.x)<=1)continue;
+    if(x===MZ.fruit.x&&y===MZ.fruit.y)continue;
+    let d=(x-tx)*(x-tx)+(y-ty)*(y-ty)*1.6;
+    if(!atReset){
+      for(const g of MZ.ghosts||[]){
+        if(g.state!=="active"&&g.state!=="leaving")continue;
+        const gd=Math.hypot(g.x-x,g.y-y);
+        if(gd<3)d+=100;else if(gd<5)d+=20;
+      }
+      if(MZ.chomp&&Math.hypot(MZ.chomp.x-x,MZ.chomp.y-y)<3)d+=50;
+    }
+    if(d<bestD){bestD=d;best={x,y};}
+  }
+  best=best||{x:MZ.start.x,y:MZ.start.y};
+  if(atReset&&MZ.grid[best.y][best.x]==="."){
+    MZ.grid[best.y][best.x]=" ";
+    MZ.dotsTotal--;MZ.dotsLeft--;
+  }
+  return best;
+}
+/* Player 2's first step: sideways along the top lane, away
+   from the ghost-house door below */
+function mazeStart2Face(sx,sy){
+  const toward=MZ.door.x>=sx?1:-1;
+  return mazeOpen(sx+toward,sy)?{x:toward,y:0}
+    :mazeOpen(sx-toward,sy)?{x:-toward,y:0}:{x:0,y:1};
+}
+function resetMaze(){
+  const cfg=MAZE_LEVELS[level-1];MZ.cfg=cfg;
+  MZ.session=MZ.pendingSession||(Date.now()%1000000007);
+  MZ.pendingSession=0;MZ.epoch=0;MZ.dyingWho=1;
+  MZ.netAte=new Map();MZ.netFruitAt=0;
+  MZ.rows=cfg.map.length;MZ.cols=cfg.map[0].length;
+  MZ.grid=[];MZ.dotsTotal=0;MZ.dotsLeft=0;MZ.eaten=0;
+  MZ.score=0;MZ.lives=3;MZ.popups=[];MZ.particles=[];
+  MZ.fruit={x:0,y:0,active:false,spawned:false,t:0};
+  const homes=[];
+  for(let y=0;y<MZ.rows;y++){
+    MZ.grid.push([]);
+    for(let x=0;x<MZ.cols;x++){
+      let c=cfg.map[y][x];
+      if(c==="."||c==="o"){MZ.dotsTotal++;MZ.dotsLeft++;}
+      if(c==="C"){MZ.start={x,y};c=" ";}
+      if(c==="G"){homes.push({x,y});c=" ";}
+      if(c==="F"){MZ.fruit.x=x;MZ.fruit.y=y;c=" ";}
+      if(c==="-")MZ.door={x,y};
+      MZ.grid[y].push(c);
+    }
+  }
+  /* house spots, centre first so the first ghost out is centred */
+  homes.sort((a,b)=>Math.abs(a.x-MZ.door.x)-Math.abs(b.x-MZ.door.x));
+  MZ.homes=homes;
+  MZ.houseY=homes.length?homes[0].y:MZ.door.y+1;
+  /* Player 2 spawns mirrored at the top of the maze (nearest
+     open tile); a dot under the spawn is removed from the
+     total so the shared count stays honest */
+  MZ.start2=null;
+  if(MZ.players>1)MZ.start2=mazeFindStart2(true);
+  MZ.cleared=false;MZ.hudLives=-1;MZ.waka=false;
+  mazePlaceActors(true);
+  updateMazeHud();
+}
+function mazeActor(x,y,face,who){
+  return {x,y,rx:x,ry:y,dir:{x:face.x,y:face.y},
+          want:{x:face.x,y:face.y},face:{x:face.x,y:face.y},
+          mouth:0,moving:false,who,active:true,spawnT:0,autoTarget:null};
+}
+function mazePlaceActors(first){
+  MZ.epoch++;
+  MZ.chomp=mazeActor(MZ.start.x,MZ.start.y,{x:-1,y:0},1);
+  MZ.chomp2=null;
+  if(MZ.players>1&&MZ.start2){
+    const sx=MZ.start2.x,sy=MZ.start2.y;
+    MZ.chomp2=mazeActor(sx,sy,mazeStart2Face(sx,sy),2);
+    /* host: the teal Chomp appears once the guest is in the game */
+    if(MZ.mode==="host")
+      MZ.chomp2.active=!!(typeof MZNET!=="undefined"&&
+        MZNET.ok&&MZNET.guestInGame);
+  }
+  MZ.ghosts=[];
+  /* house slots, symmetric around the door: one ghost waits in
+     the centre, two wait left+right, three fill the house —
+     nobody ever shares a spot */
+  const sorted=MZ.homes.slice().sort((a,b)=>a.x-b.x);
+  const slots=sorted.length>=3
+    ?(MZ.cfg.ghosts-1>=3?[sorted[1],sorted[0],sorted[2]]
+      :MZ.cfg.ghosts-1===2?[sorted[0],sorted[2]]:[sorted[1]])
+    :sorted;
+  for(let i=0;i<MZ.cfg.ghosts;i++){
+    const home=(i===0?sorted[1]:slots[i-1])||
+      MZ.homes[0]||{x:MZ.door.x,y:MZ.houseY};
+    const g={def:MAZE_GHOSTS[i],homeX:home.x,homeY:home.y,
+             x:home.x,y:home.y,rx:home.x,ry:home.y,
+             dir:{x:-1,y:0},path:[],delay:0,state:"house"};
+    if(i===0){ /* Ruby starts outside the house, ready to wander */
+      g.state="active";g.x=MZ.door.x;g.y=MZ.door.y-1;
+      g.rx=g.x;g.ry=g.y;g.dir={x:-1,y:0};
+    }else{
+      g.delay=1.8+(i-1)*2.4; /* friends trickle out of the house */
+    }
+    MZ.ghosts.push(g);
+  }
+  MZ.frightT=0;MZ.chain=0;MZ.freezeT=0;
+  MZ.invulnT=first?(MZ.players>1?1:0):1.2;
+  MZ.scatter=true;MZ.modeIdx=0;MZ.modeT=6;
+  MZ.state="ready";MZ.readyT=first?1.1:.9;MZ.stateT=0;
+}
+function mazePlayers(){
+  const list=[];
+  if(MZ.chomp&&MZ.chomp.active)list.push(MZ.chomp);
+  if(MZ.chomp2&&MZ.chomp2.active)list.push(MZ.chomp2);
+  return list;
+}
+function mazeOwnActor(){
+  return MZ.mode==="guest"&&MZ.chomp2?MZ.chomp2:MZ.chomp;
+}
+/* who: 1 = yellow Player 1, 2 = teal Player 2, 0/omitted = yours.
+   Manual steering of your own Chomp (keyboard, d-pad, swipe —
+   they all land here with no `who`) pauses the secret
+   autopilot for 3 seconds; autopilot itself sets `want`
+   directly and never comes through here. */
+function setMazeDir(x,y,who){
+  const c=who===1?MZ.chomp:who===2?MZ.chomp2:mazeOwnActor();
+  if(!c||!c.active)return;
+  if(!who&&mazeAutoPilot&&(MZ.mode==="host"||MZ.mode==="guest"))
+    mazeAutoPauseT=3;
+  c.want={x,y};
+  const d=c.dir;
+  if(d&&x===-d.x&&y===-d.y){c.dir={x,y};c.face={x,y};}
+}
+/* ---------------- secret autopilot (my own Chomp) ----------------
+   Autopilot steers your own Chomp — host yellow or guest
+   teal — with a danger-weighted Dijkstra over the maze,
+   replanned every frame from the next tile centre it will
+   reach: nearest dot / power pellet wins, tiles a ghost can
+   reach first are heavily penalised (so it flees and routes
+   around ghosts), a power pellet is worth a detour when a
+   ghost is close, blue ghosts are chased while they can
+   still be caught, the fruit is grabbed when safe, and dots
+   right next to the other player are left for them. It only
+   ever writes this Chomp's `want`/`dir`, so what the peer
+   receives is the same position/input stream as manual play. */
+function mazeGhostDanger(c){
+  const N=MZ.cols*MZ.rows,dist=new Array(N).fill(1e9);
+  /* blue ghosts or a fresh respawn shield:
+     nothing to flee from right now */
+  if(MZ.frightT>1||MZ.invulnT>.6||(c&&c.spawnT>.6))return dist;
+  const q=[];
+  const seed=(x,y,base)=>{
+    if(x<0||y<0||x>=MZ.cols||y>=MZ.rows)return;
+    const i=y*MZ.cols+x;
+    if(base<dist[i]){dist[i]=base;q.push(i);}
+  };
+  for(const g of MZ.ghosts||[]){
+    if(g.state==="active")seed(Math.round(g.x),Math.round(g.y),0);
+    else if(g.state==="leaving")seed(MZ.door.x,MZ.door.y-1,.8);
+    else if(g.state==="house"&&g.delay<=1.2)
+      seed(MZ.door.x,MZ.door.y-1,1+g.delay*2.5);
+  }
+  for(let head=0;head<q.length;head++){
+    const i=q[head],x=i%MZ.cols,y=Math.floor(i/MZ.cols);
+    for(const d of MAZE_DIRS){
+      const nx=x+d.x,ny=y+d.y;
+      if(!mazeOpen(nx,ny))continue;
+      const ni=ny*MZ.cols+nx;
+      if(dist[i]+1<dist[ni]){dist[ni]=dist[i]+1;q.push(ni);}
+    }
+  }
+  return dist;
+}
+function mazeAutoThink(c,other){
+  if(!c||!c.active||!MZ.grid)return;
+  if(MZ.state!=="play"&&MZ.state!=="ready")return;
+  /* plan from the next tile centre this Chomp will reach, so a
+     turn is never planned for a centre already passed */
+  let sx=Math.round(c.x),sy=Math.round(c.y);
+  if(c.dir&&(Math.abs(c.x-sx)>.08||Math.abs(c.y-sy)>.08)){
+    if(c.dir.x>0)sx=Math.ceil(c.x-1e-6);
+    else if(c.dir.x<0)sx=Math.floor(c.x+1e-6);
+    if(c.dir.y>0)sy=Math.ceil(c.y-1e-6);
+    else if(c.dir.y<0)sy=Math.floor(c.y+1e-6);
+  }
+  const cols=MZ.cols,N=cols*MZ.rows,start=sy*cols+sx;
+  const danger=mazeGhostDanger(c);
+  const nearestDanger=danger[Math.round(c.y)*cols+Math.round(c.x)];
+  const cost=new Float64Array(N).fill(1e18);
+  const steps=new Int32Array(N).fill(-1);
+  const prev=new Int32Array(N).fill(-1);
+  cost[start]=0;steps[start]=0;
+  /* tiny binary heap of [cost,index] */
+  const heapC=[0],heapI=[start];
+  const heapPush=(cc,ii)=>{
+    heapC.push(cc);heapI.push(ii);
+    let i=heapC.length-1;
+    while(i>0){
+      const p=(i-1)>>1;
+      if(heapC[p]<=heapC[i])break;
+      [heapC[p],heapC[i]]=[heapC[i],heapC[p]];
+      [heapI[p],heapI[i]]=[heapI[i],heapI[p]];
+      i=p;
+    }
+  };
+  const heapPop=()=>{
+    const top=heapI[0],lc=heapC.pop(),li=heapI.pop();
+    if(heapC.length){
+      heapC[0]=lc;heapI[0]=li;
+      let i=0;
+      for(;;){
+        const l=i*2+1,r=l+1;let m=i;
+        if(l<heapC.length&&heapC[l]<heapC[m])m=l;
+        if(r<heapC.length&&heapC[r]<heapC[m])m=r;
+        if(m===i)break;
+        [heapC[m],heapC[i]]=[heapC[i],heapC[m]];
+        [heapI[m],heapI[i]]=[heapI[i],heapI[m]];
+        i=m;
+      }
+    }
+    return top;
+  };
+  while(heapC.length){
+    const i=heapPop(),x=i%cols,y=Math.floor(i/cols);
+    for(const d of MAZE_DIRS){
+      const nx=x+d.x,ny=y+d.y;
+      if(!mazeOpen(nx,ny))continue;
+      const ni=ny*cols+nx,nSteps=steps[i]+1;
+      const ch=MZ.grid[ny][nx];
+      let w=1;
+      if(ch===".")w-=.32;else if(ch==="o")w-=.8;
+      const gd=danger[ni];
+      if(gd<1e8){
+        let pen=0;
+        const ghostT=gd/MZ.cfg.ghostSpeed,
+              chompT=nSteps/MZ.cfg.chompSpeed;
+        if(ghostT<=chompT+.25)pen=90;
+        else if(gd<=1)pen=55;
+        else if(gd<=2)pen=30;
+        else if(gd<=3)pen=16;
+        else if(gd<=4)pen=8;
+        else if(gd<=5)pen=3.5;
+        else if(gd<=6)pen=1.4;
+        if(MZ.frightT>0)pen*=Math.max(0,1-MZ.frightT*.75);
+        if(MZ.invulnT>0)pen*=Math.max(0,1-MZ.invulnT);
+        if(c.spawnT>0)pen*=Math.max(0,1-c.spawnT*.6);
+        w+=pen;
+        if(gd<=4){ /* junctions are safer than plain corridor */
+          let deg=0;
+          for(const dd of MAZE_DIRS)
+            if(mazeOpen(nx+dd.x,ny+dd.y))deg++;
+          if(deg<=2)w+=2.5;
+        }
+      }
+      /* reversing is allowed, just slightly discouraged so
+         autopilot does not jitter between two equal dots */
+      if(i===start&&c.dir&&d.x===-c.dir.x&&d.y===-c.dir.y&&
+         nearestDanger>2.5)w+=.9;
+      const nc=cost[i]+Math.max(w,.18);
+      if(nc<cost[ni]-1e-9){
+        cost[ni]=nc;steps[ni]=nSteps;prev[ni]=i;
+        heapPush(nc,ni);
+      }
+    }
+  }
+  /* ---- choose the target ---- */
+  let target=-1,bestScore=1e18,bestSteps=1e9;
+  if(MZ.frightT>1.05){ /* chase a blue ghost we can still catch */
+    const reach=Math.min(11,(MZ.frightT-.75)*MZ.cfg.chompSpeed);
+    for(const g of MZ.ghosts||[]){
+      if(g.state!=="active")continue;
+      const gi=Math.round(g.y)*cols+Math.round(g.x);
+      if(steps[gi]<0||steps[gi]>reach)continue;
+      if(cost[gi]<bestScore){
+        bestScore=cost[gi];bestSteps=steps[gi];target=gi;
+      }
+    }
+  }
+  if(target<0){
+    for(let y=0;y<MZ.rows;y++)for(let x=0;x<cols;x++){
+      const ch=MZ.grid[y][x],i=y*cols+x;
+      const isFruit=MZ.fruit.active&&x===MZ.fruit.x&&y===MZ.fruit.y;
+      if(ch!=="."&&ch!=="o"&&!isFruit)continue;
+      if(steps[i]<0)continue;
+      let score=cost[i];
+      if(ch==="o"){
+        /* power pellet: big detour when a ghost is close,
+           small one otherwise — never if a ghost beats us to it */
+        score-=nearestDanger<=5.5?11:2.6;
+        if(danger[i]<steps[i]-1)score+=24;
+      }
+      if(isFruit){
+        if(steps[i]>=MZ.fruit.t*MZ.cfg.chompSpeed-2)continue;
+        score-=7;
+      }
+      /* leave the other player's neighbouring dots for them */
+      if(other&&other.active&&Math.hypot(x-other.x,y-other.y)<=2.2)
+        score+=4.5;
+      if(c.autoTarget&&c.autoTarget.x===x&&c.autoTarget.y===y)
+        score-=.7; /* stickiness */
+      if(score<bestScore-1e-9||
+         (Math.abs(score-bestScore)<=1e-9&&steps[i]<bestSteps)){
+        bestScore=score;bestSteps=steps[i];target=i;
+      }
+    }
+  }
+  if(target<0)return;
+  c.autoTarget={x:target%cols,y:Math.floor(target/cols)};
+  if(target===start){
+    /* target under the next centre: keep rolling (or pick the
+       safest open way out if stopped against a wall) */
+    if(c.dir&&mazeOpen(sx+c.dir.x,sy+c.dir.y)){
+      c.want={x:c.dir.x,y:c.dir.y};return;
+    }
+    let bestDir=null,bestGd=-1;
+    for(const d of MAZE_DIRS){
+      if(!mazeOpen(sx+d.x,sy+d.y))continue;
+      const gd=danger[(sy+d.y)*cols+(sx+d.x)];
+      if(gd>bestGd){bestGd=gd;bestDir=d;}
+    }
+    if(bestDir)c.want={x:bestDir.x,y:bestDir.y};
+    return;
+  }
+  let cur=target;
+  while(prev[cur]!==start&&prev[cur]>=0)cur=prev[cur];
+  const dir={x:(cur%cols)-sx,y:Math.floor(cur/cols)-sy};
+  if(dir.x===0&&dir.y===0)return;
+  /* head-on ghost: reverse instantly instead of at the centre */
+  if(c.dir&&dir.x===-c.dir.x&&dir.y===-c.dir.y&&MZ.frightT<=0){
+    const ghostAhead=(MZ.ghosts||[]).some(g=>g.state==="active"&&
+      Math.hypot(g.x-c.x,g.y-c.y)<2.1&&
+      (g.x-c.x)*c.dir.x+(g.y-c.y)*c.dir.y>.3);
+    if(ghostAhead||nearestDanger<=1.5){
+      c.dir={x:dir.x,y:dir.y};c.face={x:dir.x,y:dir.y};
+    }
+  }
+  c.want=dir;
+}
+/* autopilot is live only in an online room, and only while
+   manual steering has not paused it */
+function mazeAutoActive(){
+  return mazeAutoPilot&&mazeAutoPauseT<=0&&
+    (MZ.mode==="host"||MZ.mode==="guest");
+}
+/* the secret gesture toggles autopilot for MY OWN Chomp in
+   2-player online rooms only. In solo play it does nothing
+   at all — no robot player ever spawns. The confirmation
+   banner is local DOM only; nothing is sent to the peer. */
+function mazeToggleAutoPilot(){
+  if(MZ.mode!=="host"&&MZ.mode!=="guest")return false;
+  mazeAutoPilot=!mazeAutoPilot;
+  mazeAutoPauseT=0;
+  if(typeof sfx!=="undefined")sfx.pop();
+  if(typeof mazeBanner==="function")
+    mazeBanner(mazeAutoPilot
+      ?"🤖 Autopilot on — it drives your Chomp, just for you"
+      :"🤖 Autopilot off — you're driving",2400);
+  return true;
+}
+function mazeAutoReset(){
+  mazeAutoPilot=false;mazeAutoPauseT=0;
+}
+function mazeSmooth(e,dt){
+  if(e.rx==null||Math.hypot(e.x-e.rx,e.y-e.ry)>1.6){e.rx=e.x;e.ry=e.y;return;}
+  const k=1-Math.exp(-dt*18);
+  e.rx+=(e.x-e.rx)*k;e.ry+=(e.y-e.ry)*k;
+  /* keep remote actors exactly on a corridor centreline: snap
+     whichever axis is already near a tile centre, so a turn
+     never cuts the corner diagonally across the walls */
+  if(Math.abs(e.ry-Math.round(e.ry))<.16)e.ry=Math.round(e.ry);
+  else if(Math.abs(e.rx-Math.round(e.rx))<.16)e.rx=Math.round(e.rx);
+}
+/* axis-aligned tile movement: decide() runs at every tile centre */
+function mazeMoveAlong(e,speed,dt,decide){
+  let step=speed*dt,guard=0;
+  while(step>1e-9&&guard++<10){
+    const cx=Math.round(e.x),cy=Math.round(e.y);
+    if(Math.abs(e.x-cx)<1e-6&&Math.abs(e.y-cy)<1e-6){
+      e.x=cx;e.y=cy;decide(e);
+      if(!e.dir||(e.dir.x===0&&e.dir.y===0))return;
+    }
+    let dist;
+    if(e.dir.x>0)dist=(Math.floor(e.x+1e-6)+1)-e.x;
+    else if(e.dir.x<0)dist=e.x-(Math.ceil(e.x-1e-6)-1);
+    else if(e.dir.y>0)dist=(Math.floor(e.y+1e-6)+1)-e.y;
+    else dist=e.y-(Math.ceil(e.y-1e-6)-1);
+    const m=Math.min(step,Math.max(dist,0));
+    e.x+=e.dir.x*m;e.y+=e.dir.y*m;step-=m;
+    if(m>=dist-1e-9){e.x=Math.round(e.x);e.y=Math.round(e.y);}
+  }
+}
+function mazeMoveWaypoints(g,speed,dt){
+  let step=speed*dt;
+  while(step>1e-9&&g.path.length){
+    const w=g.path[0],dx=w.x-g.x,dy=w.y-g.y,d=Math.hypot(dx,dy);
+    if(d<1e-6){g.path.shift();continue;}
+    g.dir={x:Math.sign(dx),y:Math.sign(dy)};
+    const m=Math.min(step,d);
+    g.x+=dx/d*m;g.y+=dy/d*m;step-=m;
+    if(m>=d-1e-9){g.x=w.x;g.y=w.y;g.path.shift();}
+  }
+  return g.path.length===0;
+}
+function mazeGhostTarget(g){
+  /* ghosts hunt whichever Chomp is closest */
+  let c=MZ.chomp,bestD=1e18;
+  for(const pl of mazePlayers()){
+    const d=Math.hypot(pl.x-g.x,pl.y-g.y);
+    if(d<bestD){bestD=d;c=pl;}
+  }
+  const ct={x:Math.round(c.x),y:Math.round(c.y)};
+  const corner={tl:{x:1,y:1},tr:{x:MZ.cols-2,y:1},
+                bl:{x:1,y:MZ.rows-2},br:{x:MZ.cols-2,y:MZ.rows-2}}[g.def.corner];
+  if(MZ.scatter)return corner;
+  if(g.def.kind==="ahead")
+    return {x:ct.x+c.face.x*3,y:ct.y+c.face.y*3};
+  if(g.def.kind==="mirror"){
+    const r=MZ.ghosts[0];
+    return {x:2*ct.x-Math.round(r.x),y:2*ct.y-Math.round(r.y)};
+  }
+  if(g.def.kind==="shy"){
+    return bestD>4.5?ct:corner;
+  }
+  return ct; /* Ruby chases Chomp directly */
+}
+function mazeGhostDecide(g){
+  const tx=Math.round(g.x),ty=Math.round(g.y);
+  let opts=MAZE_DIRS.filter(d=>mazeOpen(tx+d.x,ty+d.y)&&
+    !(g.dir&&d.x===-g.dir.x&&d.y===-g.dir.y));
+  if(!opts.length)
+    opts=MAZE_DIRS.filter(d=>mazeOpen(tx+d.x,ty+d.y));
+  if(!opts.length){g.dir={x:0,y:0};return;}
+  if(MZ.frightT>0){g.dir=opts[Math.floor(Math.random()*opts.length)];return;}
+  const t=mazeGhostTarget(g);
+  let best=opts[0],bestD=1e18;
+  for(const d of opts){
+    const dd=(tx+d.x-t.x)*(tx+d.x-t.x)+(ty+d.y-t.y)*(ty+d.y-t.y);
+    if(dd<bestD){bestD=dd;best=d;}
+  }
+  g.dir={x:best.x,y:best.y};
+}
+function mazeEyesPath(g){
+  /* BFS back to the tile above the house door */
+  const sx=Math.round(g.x),sy=Math.round(g.y);
+  const tx=MZ.door.x,ty=MZ.door.y-1;
+  const key=(x,y)=>y*MZ.cols+x,prev=new Map(),seen=new Set([key(sx,sy)]);
+  const q=[{x:sx,y:sy}];
+  while(q.length){
+    const cur=q.shift();
+    if(cur.x===tx&&cur.y===ty)break;
+    for(const d of MAZE_DIRS){
+      const nx=cur.x+d.x,ny=cur.y+d.y;
+      if(!mazeOpen(nx,ny)||seen.has(key(nx,ny)))continue;
+      seen.add(key(nx,ny));prev.set(key(nx,ny),cur);q.push({x:nx,y:ny});
+    }
+  }
+  const path=[];let cur={x:tx,y:ty};
+  if(!seen.has(key(tx,ty)))return [{x:tx,y:ty}];
+  while(!(cur.x===sx&&cur.y===sy)){
+    path.unshift({x:cur.x,y:cur.y});
+    cur=prev.get(key(cur.x,cur.y));
+    if(!cur)break;
+  }
+  return path;
+}
+function mazePopup(x,y,text,color){
+  MZ.popups.push({x,y,text,color:color||"#ffe98a",t:0});
+}
+function mazeBurst(x,y,color,n){
+  for(let i=0;i<(n||14);i++){
+    const a=Math.random()*Math.PI*2,sp=.8+Math.random()*2.6;
+    MZ.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1.4,
+      t:0,life:.5+Math.random()*.5,color,size:.05+Math.random()*.07});
+  }
+}
+function mazeConfetti(){
+  if(MZ.particles.length>230)return;
+  const colors=["#ffd23e","#ff5d73","#2fd6a3","#7cc6f7","#9b6bff","#ffb52e"];
+  for(let i=0;i<3;i++)
+    MZ.particles.push({x:1+Math.random()*(MZ.cols-2),y:-.4,
+      vx:(Math.random()-.5)*1.2,vy:1.6+Math.random()*1.8,
+      t:0,life:1.6+Math.random(),color:colors[Math.floor(Math.random()*colors.length)],
+      size:.07+Math.random()*.08});
+}
+function mazeEatAt(tx,ty,actor){
+  actor=actor||MZ.chomp;
+  const c=mazeTile(tx,ty);
+  if(c!=="."&&c!=="o")return;
+  if(MZ.mode==="guest"){
+    /* guest prediction: hide the dot now, the host's state
+       confirms it (or it pops back after a moment) */
+    const key=ty*MZ.cols+tx;
+    if(!MZ.netAte.has(key)){
+      MZ.netAte.set(key,performance.now());
+      if(c==="."){MZ.waka=!MZ.waka;
+        beep(MZ.waka?540:380,.07,"triangle",.028,MZ.waka?340:560);}
+      else{beep(220,.34,"sine",.06,980);}
+    }
+    return;
+  }
+  MZ.grid[ty][tx]=" ";MZ.dotsLeft--;MZ.eaten++;
+  if(c==="."){
+    MZ.score+=10;MZ.waka=!MZ.waka;
+    beep(MZ.waka?540:380,.07,"triangle",.028,MZ.waka?340:560);
+  }else{
+    MZ.score+=50;MZ.frightT=MZ.cfg.fright;MZ.chain=0;
+    for(const g of MZ.ghosts)
+      if(g.state==="active"&&g.dir)g.dir={x:-g.dir.x,y:-g.dir.y};
+    mazePopup(tx,ty-.6,"Power!","#9bd4ff");
+    mazeBurst(tx,ty,"#9bd4ff",18);
+    beep(220,.34,"sine",.06,980);
+    setTimeout(()=>beep(440,.3,"sine",.05,1560),90);
+    if(typeof mazeSendFx==="function")
+      mazeSendFx("power",tx,ty,0);
+  }
+  if(!MZ.fruit.spawned&&MZ.eaten>=Math.ceil(MZ.dotsTotal*.4)){
+    MZ.fruit.spawned=true;MZ.fruit.active=true;MZ.fruit.t=9;
+    mazePopup(MZ.fruit.x,MZ.fruit.y-.7,MZ.cfg.fruit+" bonus!","#ffd9ec");
+    sfx.crystal();
+    if(typeof mazeSendFx==="function")
+      mazeSendFx("fruitSpawn",MZ.fruit.x,MZ.fruit.y,0);
+  }
+  updateMazeHud();
+  if(MZ.dotsLeft<=0&&MZ.state==="play"){
+    MZ.state="won";MZ.stateT=0;
+    mazeBurst(actor.x,actor.y,actor.who===2?"#2ec4b6":"#ffd23e",26);
+    if(typeof mazeSendFx==="function")
+      mazeSendFx("win",actor.x,actor.y,0);
+  }
+}
+function mazeEatFruit(actor){
+  if(!MZ.fruit.active)return;
+  if(MZ.mode==="guest"){MZ.netFruitAt=performance.now();return;}
+  MZ.fruit.active=false;MZ.score+=MZ.cfg.fruitPts;
+  mazePopup(MZ.fruit.x,MZ.fruit.y-.6,"+"+MZ.cfg.fruitPts,"#ffd9ec");
+  mazeBurst(MZ.fruit.x,MZ.fruit.y,"#ff8ab0",16);
+  sfx.coin();updateMazeHud();
+  if(typeof mazeSendFx==="function")
+    mazeSendFx("fruit",MZ.fruit.x,MZ.fruit.y,MZ.cfg.fruitPts);
+}
+/* eat whatever this Chomp is standing on (either player) */
+function mazeCheckActorTile(c){
+  const tx=Math.round(c.x),ty=Math.round(c.y);
+  if(Math.hypot(c.x-tx,c.y-ty)>=.46)return;
+  mazeEatAt(tx,ty,c);
+  if(MZ.state==="play"&&MZ.fruit.active&&
+     tx===MZ.fruit.x&&ty===MZ.fruit.y)mazeEatFruit(c);
+}
+/* one Chomp's movement: forgiving cornering — a buffered turn
+   snaps in just before the tile centre, so early swipes turn */
+function mazeMovePlayer(c,dt){
+  if(c.dir&&c.want&&(c.want.x!==c.dir.x||c.want.y!==c.dir.y)&&
+     c.want.x!==-c.dir.x&&c.want.y!==-c.dir.y){
+    const cx=Math.round(c.x),cy=Math.round(c.y);
+    if(Math.hypot(c.x-cx,c.y-cy)<.24&&mazeOpen(cx+c.want.x,cy+c.want.y)){
+      c.x=cx;c.y=cy;c.dir={x:c.want.x,y:c.want.y};
+    }
+  }
+  const px=c.x,py=c.y;
+  mazeMoveAlong(c,MZ.cfg.chompSpeed,dt,e=>{
+    const tx=Math.round(e.x),ty=Math.round(e.y);
+    if(e.want&&mazeOpen(tx+e.want.x,ty+e.want.y))e.dir={x:e.want.x,y:e.want.y};
+    else if(e.dir&&!mazeOpen(tx+e.dir.x,ty+e.dir.y))e.dir=null;
+    if(e.dir)e.face={x:e.dir.x,y:e.dir.y};
+  });
+  c.moving=Math.hypot(c.x-px,c.y-py)>1e-6;
+  if(c.dir)c.face={x:c.dir.x,y:c.dir.y};
+  c.mouth+=dt*(c.moving?13:3.5);
+  c.rx=c.x;c.ry=c.y;
+  mazeCheckActorTile(c);
+}
+function updateMazeGuest(dt){
+  /* remote actors glide toward the host's snapshots */
+  if(MZ.chomp)mazeSmooth(MZ.chomp,dt);
+  for(const g of MZ.ghosts)mazeSmooth(g,dt);
+  const c=MZ.chomp2;
+  if(mode!=="playing"||!c)return;
+  if(MZ.state!=="play"){
+    c.mouth+=dt*6;
+    if(MZ.state==="ready"&&mazeAutoActive())mazeAutoThink(c,MZ.chomp);
+    return;
+  }
+  if(MZ.freezeT>0){MZ.freezeT-=dt;return;}
+  /* host screen asleep / connection lost: wait, don't wander */
+  if(MZ.lastStateAt&&performance.now()-MZ.lastStateAt>2500){
+    if(typeof mazeBanner==="function")
+      mazeBanner("⏳ Waiting for "+mazeOtherName()+"'s screen…");
+    return;
+  }
+  /* secret autopilot steers my own teal Chomp; the position
+     stream sent to the host is the ordinary one */
+  if(mazeAutoActive())mazeAutoThink(c,MZ.chomp);
+  mazeMovePlayer(c,dt);
+}
+function updateMaze(dt){
+  if(mazeAutoPauseT>0)mazeAutoPauseT=Math.max(0,mazeAutoPauseT-dt);
+  for(const p of MZ.particles){
+    p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=5.5*dt;
+  }
+  MZ.particles=MZ.particles.filter(p=>p.t<p.life);
+  for(const p of MZ.popups)p.t+=dt;
+  MZ.popups=MZ.popups.filter(p=>p.t<1.05);
+  if(MZ.state==="won")mazeConfetti();
+  if(MZ.mode==="guest"){updateMazeGuest(dt);return;}
+  if(mode!=="playing")return;
+  const players=mazePlayers();
+  if(MZ.state==="ready"){
+    MZ.readyT-=dt;
+    for(const c of players)c.mouth+=dt*4;
+    if(mazeAutoActive())mazeAutoThink(MZ.chomp,MZ.chomp2);
+    if(MZ.chomp2)mazeSmooth(MZ.chomp2,dt);
+    if(MZ.readyT<=0)MZ.state="play";
+    return;
+  }
+  if(MZ.state==="dying"){
+    MZ.stateT+=dt;
+    if(MZ.stateT>=1.25){
+      if(MZ.lives>0)mazePlaceActors(false);
+      else levelFailed("The ghosts got you! 👻",
+        "Dots munched: <b>"+MZ.eaten+" / "+MZ.dotsTotal+
+        "</b> · Score: <b>"+MZ.score+"</b>");
+    }
+    return;
+  }
+  if(MZ.state==="won"){
+    MZ.stateT+=dt;
+    for(const c of players)c.mouth+=dt*10;
+    if(MZ.stateT>=1.05&&!MZ.cleared){
+      MZ.cleared=true;
+      const base=MZ.dotsTotal*10+200,bonus=MZ.score-base;
+      const starCount=(MZ.lives>=3||bonus>=700)?3:
+                      (MZ.lives>=2||bonus>=300)?2:1;
+      levelCleared(starCount,
+        "Every dot munched! Score: <b>"+MZ.score+"</b>"+
+        (bonus>0?" · Ghost &amp; fruit bonus: <b>+"+bonus+"</b>":"")+
+        " · Hearts left: <b>"+"♥".repeat(Math.max(0,MZ.lives))+"</b>");
+    }
+    return;
+  }
+  /* ---- playing ---- */
+  if(MZ.freezeT>0){MZ.freezeT-=dt;return;}
+  if(MZ.invulnT>0)MZ.invulnT-=dt;
+  if(MZ.frightT>0){
+    MZ.frightT-=dt;
+    if(MZ.frightT<=0){MZ.frightT=0;MZ.chain=0;}
+  }else{
+    MZ.modeT-=dt;
+    if(MZ.modeT<=0){
+      const phases=[[true,6],[false,16],[true,5],[false,18],[false,1e9]];
+      MZ.modeIdx=Math.min(MZ.modeIdx+1,phases.length-1);
+      MZ.scatter=phases[MZ.modeIdx][0];MZ.modeT=phases[MZ.modeIdx][1];
+    }
+  }
+  if(MZ.fruit.active){
+    MZ.fruit.t-=dt;
+    if(MZ.fruit.t<=0)MZ.fruit.active=false;
+  }
+  for(const c of players)if(c.spawnT>0)c.spawnT-=dt;
+  /* Player 1 always (secret autopilot may be steering it —
+     locally only, the synced state carries no trace of it);
+     the teal Player 2 comes from the guest's position
+     messages online */
+  if(mazeAutoActive())mazeAutoThink(MZ.chomp,MZ.chomp2);
+  mazeMovePlayer(MZ.chomp,dt);
+  if(MZ.state!=="play")return; /* last dot: won */
+  if(MZ.chomp2&&MZ.chomp2.active){
+    /* host: guest position is authoritative for eating */
+    MZ.chomp2.mouth+=dt*(MZ.chomp2.moving?13:3.5);
+    mazeSmooth(MZ.chomp2,dt);
+    mazeCheckActorTile(MZ.chomp2);
+    if(MZ.state!=="play")return;
+  }
+  /* ghosts */
+  for(const g of MZ.ghosts){
+    if(g.state==="house"){
+      g.delay-=dt;
+      g.y=g.homeY+Math.sin(performance.now()/280+g.homeX*2)*.07;
+      if(g.delay<=0){
+        g.y=g.homeY;g.state="leaving";
+        g.path=[{x:MZ.door.x,y:g.homeY},{x:MZ.door.x,y:MZ.door.y-1}];
+      }
+    }else if(g.state==="leaving"){
+      if(mazeMoveWaypoints(g,2.7,dt)){
+        g.state="active";g.dir={x:0,y:-1};mazeGhostDecide(g);
+      }
+    }else if(g.state==="eyes"){
+      if(mazeMoveWaypoints(g,7.5,dt)){
+        g.state="entering";
+        g.path=[{x:MZ.door.x,y:g.homeY},{x:g.homeX,y:g.homeY}];
+      }
+    }else if(g.state==="entering"){
+      if(mazeMoveWaypoints(g,3.4,dt)){g.state="house";g.delay=.7;}
+    }else{ /* active */
+      mazeMoveAlong(g,MZ.frightT>0?2.15:MZ.cfg.ghostSpeed,dt,mazeGhostDecide);
+    }
+    g.rx=g.x;g.ry=g.y;
+  }
+  /* bumps: either Chomp can catch a blue ghost, and either
+     getting caught loses one shared heart */
+  for(const g of MZ.ghosts){
+    if(g.state!=="active")continue;
+    for(const c of mazePlayers()){
+      if(Math.hypot(g.x-c.x,g.y-c.y)>=.55)continue;
+      if(MZ.frightT>0){
+        MZ.chain=Math.min(MZ.chain+1,4);
+        const pts=200*Math.pow(2,MZ.chain-1);
+        MZ.score+=pts;MZ.freezeT=.35;
+        mazePopup(g.x,g.y-.6,"+"+pts,"#9bd4ff");
+        mazeBurst(g.x,g.y,g.def.color,20);
+        beep(520,.16,"square",.055,1040);
+        setTimeout(()=>beep(780,.2,"square",.05,1560),80);
+        g.state="eyes";g.path=mazeEyesPath(g);
+        updateMazeHud();
+        if(typeof mazeSendFx==="function")
+          mazeSendFx("ghost",g.x,g.y,pts);
+      }else if(MZ.invulnT<=0&&!(c.spawnT>0)){
+        MZ.lives--;MZ.state="dying";MZ.stateT=0;MZ.dyingWho=c.who;
+        mazeBurst(c.x,c.y,c.who===2?"#2ec4b6":"#ffd23e",22);
+        sfx.hurt();
+        setTimeout(()=>beep(660,.7,"triangle",.06,110),160);
+        updateMazeHud();
+        if(typeof mazeSendFx==="function")
+          mazeSendFx("hurt",c.x,c.y,c.who);
+        return;
+      }
+      break; /* one bump per ghost per frame */
+    }
+  }
+}
+function updateMazeHud(){
+  if(!MZ.grid)return;
+  setHUD(MZ.score,MZ.eaten+" / "+MZ.dotsTotal,"");
+  /* setHUD blanks hudB, so rewrite the hearts whenever they are
+     gone (first frame, after another game's HUD) or changed */
+  if(MZ.hudLives!==MZ.lives||$("hudB").childElementCount!==3){
+    MZ.hudLives=MZ.lives;
+    let hearts="";
+    for(let i=0;i<3;i++)
+      hearts+='<span class="'+(i<MZ.lives?"heart-on":"heart-off")+'">'+HEART+"</span>";
+    $("hudB").innerHTML=hearts;
+  }
+  const sec=Math.floor(elapsed);
+  if(sec!==lastHudSec){lastHudSec=sec;$("hudTime").textContent=fmtTime(elapsed);}
+  /* power time: small contained chip in the HUD row, only while
+     the ghosts are blue — no bar across the maze. The fill drains
+     with frightT and flashes pink in the last moments, matching
+     the ghosts. Dots progress stays in the eaten / total chip. */
+  const pwOn=MZ.frightT>0;
+  if(pwOn!==MZ.hudPower){
+    MZ.hudPower=pwOn;
+    $("hudPowerChip").classList.toggle("show",pwOn);
+  }
+  if(pwOn){
+    const frac=clamp(MZ.frightT/(MZ.cfg.fright||1),0,1);
+    const fill=$("hudPowerFill");
+    fill.style.width=(frac*100).toFixed(1)+"%";
+    fill.style.background=MZ.frightT<1.6&&Math.floor(elapsed*6)%2===0
+      ?"linear-gradient(90deg,#ff5d73,#ffb3c0)"
+      :"linear-gradient(90deg,#3d9bff,#7df0e2)";
+  }
+}
+/* Exact grid layout, like the classic arcade maze: the cell size
+   is a whole number of units and the maze origin is a whole
+   number too, so every dot centre, wall edge and corridor
+   centreline lands on the same integer grid — rows and columns
+   stay perfectly straight at any screen size. The space reserved
+   for the HUD (top) and the touch d-pad(s) is measured in real
+   CSS pixels and converted to canvas units, so neither ever
+   overlaps the maze; the maze is then centred in what remains. */
+function mazeLayout(){
+  const coarse=typeof window!=="undefined"&&window.matchMedia&&
+    window.matchMedia("(pointer:coarse)").matches;
+  const cw=(typeof cv!=="undefined"&&cv.clientWidth)||viewW;
+  const ch=(typeof cv!=="undefined"&&cv.clientHeight)||viewH;
+  const scale=cw/viewW||1; /* CSS pixels per canvas unit */
+  const toU=px=>Math.ceil(px/scale);
+  const online=MZ.mode==="host"||MZ.mode==="guest";
+  /* HUD reserve: measure the real pill rows (they wrap to two rows
+     on phones, and the safe-area inset moves them on notched
+     screens) so nothing ever lies across the top corridor — a
+     fixed guess under-reserved by ~27px on phones and the old
+     progress bar + TIME pill sat on the maze. Re-measured at most
+     twice a second; the floor covers screenshot mode (HUD hidden)
+     and the first frame. */
+  const now=typeof performance!=="undefined"?performance.now():0;
+  if(!MZ.hudTopPx||now-(MZ.hudTopAt||0)>500||MZ.hudTopW!==cw){
+    MZ.hudTopAt=now;MZ.hudTopW=cw;
+    let bottom=0;
+    if(typeof document!=="undefined"){
+      const hud=document.querySelector("#gameView .hud");
+      const bar=document.querySelector("#gameView .topbar");
+      if(hud)bottom=Math.max(bottom,hud.getBoundingClientRect().bottom);
+      if(bar)bottom=Math.max(bottom,bar.getBoundingClientRect().bottom);
+    }
+    MZ.hudTopPx=Math.max(cw<=460?164:88,bottom?bottom+8:0);
+  }
+  const top=toU(MZ.hudTopPx);
+  let left=16,right=16,bottom=toU(18),phonePortrait=false;
+  if(coarse){
+    const vmin=Math.min(cw,ch);
+    /* portrait phone: the cell size below still reserves the old
+       compact 56px keys + 104px toast-clear zone, so the maze is
+       exactly as big as before; the real (centred, wider) keys
+       are then fitted into the leftover space under the maze */
+    phonePortrait=ch>cw&&cw<=560;
+    const btn=phonePortrait?56:clamp(62,vmin*.105,86);
+    if(viewH>viewW){ /* portrait: d-pad strip below the maze */
+      bottom=phonePortrait
+        ?toU(btn*3+12+(online?36:0)+104+12)
+        :toU(btn*3+16+(online?36:0)+30);
+    }else{ /* landscape: d-pad in the bottom-right corner */
+      right=toU(btn*3+16+44);
+    }
+  }
+  const availW=viewW-left-right,availH=viewH-top-bottom;
+  const cell=Math.max(8,Math.floor(Math.min(availW/MZ.cols,
+                                             availH/MZ.rows)));
+  const mw=cell*MZ.cols,mh=cell*MZ.rows;
+  const ox=Math.round(left+(availW-mw)/2);
+  let oy=Math.round(top+(availH-mh)/2);
+  if(phonePortrait){
+    /* pin the maze right under the HUD so every spare pixel goes
+       to the centred d-pad below it, and size the key height to
+       fill the gap down to the 104px toast-clear zone (plus the
+       online player label when it shows) without ever reaching
+       up into the maze */
+    oy=top;
+    const pad=document.getElementById("padMaze");
+    if(pad){
+      const padBottomRaw=parseFloat(getComputedStyle(pad).bottom);
+      const padBottom=isFinite(padBottomRaw)
+        ?Math.max(104,padBottomRaw):104;
+      const budget=ch-padBottom-(online?31:0)-(oy+mh)*scale-10;
+      const keyH=Math.max(56,Math.min(82,
+        Math.floor((budget-16)/3)))+"px";
+      if(pad.style.getPropertyValue("--mz-key-h")!==keyH)
+        pad.style.setProperty("--mz-key-h",keyH);
+    }
+  }
+  return {cell,ox,oy,mw,mh};
+}
+function drawMazeGhost(g,px,py,cell,t){
+  const w=cell*.88,h=cell*.94;
+  const fright=MZ.frightT>0&&(g.state==="active"||g.state==="leaving");
+  const flash=fright&&MZ.frightT<1.6&&Math.floor(t*6)%2===0;
+  const eyesOnly=g.state==="eyes"||g.state==="entering";
+  if(!eyesOnly){
+    const body=fright
+      ?(flash?vgrad(px,py-h/2,h,[[0,"#ffffff"],[.55,"#f2f4ff"],[1,"#c9d4ff"]])
+             :vgrad(px,py-h/2,h,[[0,"#5c6df5"],[.55,"#2b3fe0"],[1,"#16207a"]]))
+      :vgrad(px,py-h/2,h,[[0,g.def.light],[.45,g.def.color],[1,g.def.dark]]);
+    ctx.fillStyle=body;
+    ctx.beginPath();
+    ctx.moveTo(px-w/2,py+h/2);
+    ctx.lineTo(px-w/2,py-h*.08);
+    ctx.arc(px,py-h*.08,w/2,Math.PI,0);
+    ctx.lineTo(px+w/2,py+h/2);
+    const bumps=4;
+    for(let i=1;i<=bumps;i++){
+      const bx=px+w/2-(w/bumps)*i;
+      const by=py+h/2-((i%2)?cell*.13*(0.6+0.4*Math.sin(t*11+g.homeX*3)):0);
+      ctx.lineTo(bx+(w/bumps)/2,by-cell*.1);
+      ctx.lineTo(bx,py+h/2-((i%2===0)?cell*.05:0));
+    }
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle=fright?"rgba(10,16,70,.55)":"rgba(30,10,40,.4)";
+    ctx.lineWidth=Math.max(1.6,cell*.045);ctx.stroke();
+    ell(px-w*.22,py-h*.3,w*.16,h*.1,"rgba(255,255,255,.4)",-.5);
+    if(!fright){ /* each ghost wears a little accessory */
+      const ax=px+w*.3,ay=py-h*.46,s=cell*.16;
+      if(g.def.acc==="bow"){
+        ctx.fillStyle="#ff2e63";
+        for(const sgn of[-1,1]){
+          ctx.beginPath();
+          ctx.moveTo(ax,ay);
+          ctx.lineTo(ax+sgn*s*1.15,ay-s*.72);
+          ctx.lineTo(ax+sgn*s*1.15,ay+s*.72);
+          ctx.closePath();ctx.fill();
+        }
+        ell(ax,ay,s*.42,s*.42,"#ff8ab0");
+      }else if(g.def.acc==="star"){
+        ctx.fillStyle="#fff3c4";ctx.beginPath();
+        for(let i=0;i<10;i++){
+          const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.5:s*1.05;
+          const vx=ax+Math.cos(a)*r,vy=ay+Math.sin(a)*r;
+          if(i===0)ctx.moveTo(vx,vy);else ctx.lineTo(vx,vy);
+        }
+        ctx.closePath();ctx.fill();
+        ctx.strokeStyle="rgba(160,100,0,.6)";ctx.lineWidth=1.4;ctx.stroke();
+      }else if(g.def.acc==="leaf"){
+        ell(ax,ay,s*1.05,s*.5,"#159a4e",-.6);
+        ctx.strokeStyle="rgba(10,90,40,.7)";ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.moveTo(ax-s*.8,ay+s*.45);
+        ctx.quadraticCurveTo(ax,ay,ax+s*.85,ay-s*.5);ctx.stroke();
+      }else{ /* moon */
+        ell(ax,ay,s*.85,s*.85,"#ffe98a");
+        ell(ax+s*.42,ay-s*.22,s*.72,s*.72,g.def.color);
+      }
+    }
+  }
+  const d=g.dir||{x:0,y:0};
+  if(fright&&!eyesOnly){
+    const fc=flash?"#ff5d73":"#ffffff";
+    ell(px-w*.2,py-h*.14,cell*.075,cell*.075,fc);
+    ell(px+w*.2,py-h*.14,cell*.075,cell*.075,fc);
+    ctx.strokeStyle=fc;ctx.lineWidth=Math.max(2,cell*.055);
+    ctx.lineCap="round";ctx.beginPath();
+    for(let i=0;i<=4;i++){
+      const mx=px-w*.3+(w*.6/4)*i,my=py+h*.14+((i%2)?-cell*.07:cell*.03);
+      if(i===0)ctx.moveTo(mx,my);else ctx.lineTo(mx,my);
+    }
+    ctx.stroke();
+  }else{
+    for(const sgn of[-1,1]){
+      const ex=px+sgn*w*.21+d.x*cell*.05,ey=py-h*.16+d.y*cell*.05;
+      ell(ex,ey,cell*.145,cell*.185,"#ffffff");
+      ell(ex+d.x*cell*.07,ey+d.y*cell*.07,cell*.075,cell*.095,"#232946");
+      ell(ex+d.x*cell*.07-cell*.025,ey+d.y*cell*.07-cell*.03,
+          cell*.026,cell*.026,"#ffffff");
+    }
+    if(!eyesOnly){
+      ell(px-w*.33,py+h*.08,cell*.09,cell*.055,"rgba(255,120,150,.5)");
+      ell(px+w*.33,py+h*.08,cell*.09,cell*.055,"rgba(255,120,150,.5)");
+    }
+  }
+}
+function drawMazeChomp(c,px,py,cell,t,ox,oy,mw,mh){
+  const teal=c.who===2;
+  let r=cell*.47,ang=Math.atan2(c.face.y,c.face.x);
+  let half=.1+.34*Math.abs(Math.sin(c.mouth));
+  const dying=MZ.state==="dying"&&MZ.dyingWho===c.who;
+  if(dying){
+    const k=clamp(MZ.stateT/1.15,0,1);
+    r*=1-k*.92;ang+=k*7;half=.25+k*1.1;
+  }
+  if((MZ.invulnT>0||c.spawnT>0)&&MZ.state==="play"){
+    ctx.strokeStyle="rgba(155,212,255,.75)";
+    ctx.lineWidth=Math.max(2,cell*.06);
+    ctx.beginPath();ctx.arc(px,py,cell*.58,0,7);ctx.stroke();
+  }
+  const g=ctx.createRadialGradient(px-r*.35,py-r*.4,r*.15,px,py,r*1.15);
+  if(teal){g.addColorStop(0,"#c9fff6");g.addColorStop(.5,"#2ec4b6");
+    g.addColorStop(1,"#0f766e");}
+  else{g.addColorStop(0,"#fff3a3");g.addColorStop(.5,"#ffd23e");
+    g.addColorStop(1,"#f59a0a");}
+  ctx.fillStyle=g;
+  ctx.beginPath();
+  ctx.moveTo(px,py);
+  ctx.arc(px,py,r,ang+half,ang+Math.PI*2-half);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle=teal?"rgba(6,70,64,.6)":"rgba(150,90,0,.55)";
+  ctx.lineWidth=Math.max(1.6,cell*.045);ctx.stroke();
+  if(!dying){
+    const ex=px+Math.cos(ang-1.15)*r*.42,ey=py+Math.sin(ang-1.15)*r*.42;
+    ell(ex,ey,r*.21,r*.25,"#ffffff");
+    ell(ex+c.face.x*r*.09,ey+c.face.y*r*.09,r*.11,r*.13,"#232946");
+    ell(ex+c.face.x*r*.09-r*.04,ey+c.face.y*r*.09-r*.05,r*.04,r*.04,"#ffffff");
+    const cx2=px+Math.cos(ang+2.2)*r*.55,cy2=py+Math.sin(ang+2.2)*r*.55;
+    ell(cx2,cy2,r*.2,r*.13,"rgba(255,120,150,.55)",ang);
+  }
+  /* name label in 2-player games — plain player names only,
+     autopilot never shows here */
+  if(MZ.players>1&&!dying){
+    const label=teal?MZ.name2:MZ.name1;
+    if(label){
+      ctx.font="900 "+Math.round(clamp(cell*.34,11,19))+"px system-ui";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      const tw=ctx.measureText(label).width;
+      /* keep the label inside the maze: clamped sideways at the
+         edge corridors, and flipped below Chomp on the top row
+         instead of riding up into the HUD */
+      let lx=px,ly=py-cell*.78;
+      if(ox!=null){
+        lx=clamp(px,ox+tw/2+10,ox+mw-tw/2-10);
+        if(ly-cell*.24<oy)ly=py+cell*.78;
+        if(ly+cell*.24>oy+mh)ly=py-cell*.78;
+      }
+      ctx.fillStyle="rgba(8,10,32,.72)";
+      ctx.beginPath();
+      ctx.roundRect(lx-tw/2-8,ly-cell*.24,tw+16,cell*.48,cell*.24);
+      ctx.fill();
+      ctx.fillStyle=teal?"#7df0e2":"#ffd23e";
+      ctx.fillText(label,lx,ly+1);
+    }
+  }
+}
+/* Classic double-line wall outline: two parallel strokes that
+   follow the wall/corridor boundary, inset into the wall by a
+   fixed fraction of a cell. Segment ends are extended or
+   shortened by exactly the inset at concave/convex corners, so
+   corners meet cleanly and every straight run sits on the grid. */
+function mazeWallOutline(ox,oy,cell,inset,color,width){
+  const isWall=(x,y)=>x>=0&&y>=0&&x<MZ.cols&&y<MZ.rows&&
+    MZ.grid[y][x]==="#";
+  ctx.strokeStyle=color;ctx.lineWidth=width;
+  ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.beginPath();
+  for(let y=0;y<MZ.rows;y++)for(let x=0;x<MZ.cols;x++){
+    if(!isWall(x,y))continue;
+    const px=ox+x*cell,py=oy+y*cell;
+    if(!isWall(x,y-1)){ /* top edge */
+      const a=!isWall(x-1,y)?px+inset:isWall(x-1,y-1)?px-inset:px;
+      const b=!isWall(x+1,y)?px+cell-inset
+        :isWall(x+1,y-1)?px+cell+inset:px+cell;
+      ctx.moveTo(a,py+inset);ctx.lineTo(b,py+inset);
+    }
+    if(!isWall(x,y+1)){ /* bottom edge */
+      const a=!isWall(x-1,y)?px+inset:isWall(x-1,y+1)?px-inset:px;
+      const b=!isWall(x+1,y)?px+cell-inset
+        :isWall(x+1,y+1)?px+cell+inset:px+cell;
+      ctx.moveTo(a,py+cell-inset);ctx.lineTo(b,py+cell-inset);
+    }
+    if(!isWall(x-1,y)){ /* left edge */
+      const a=!isWall(x,y-1)?py+inset:isWall(x-1,y-1)?py-inset:py;
+      const b=!isWall(x,y+1)?py+cell-inset
+        :isWall(x-1,y+1)?py+cell+inset:py+cell;
+      ctx.moveTo(px+inset,a);ctx.lineTo(px+inset,b);
+    }
+    if(!isWall(x+1,y)){ /* right edge */
+      const a=!isWall(x,y-1)?py+inset:isWall(x+1,y-1)?py-inset:py;
+      const b=!isWall(x,y+1)?py+cell-inset
+        :isWall(x+1,y+1)?py+cell+inset:py+cell;
+      ctx.moveTo(px+cell-inset,a);ctx.lineTo(px+cell-inset,b);
+    }
+  }
+  ctx.stroke();
+}
+function drawMaze(t){
+  t=t||0;
+  ctx.setTransform(viewScale,0,0,viewScale,0,0);
+  const bg=vgrad(0,0,viewH,[[0,"#0d1330"],[.55,"#080d24"],[1,"#04061a"]]);
+  ctx.fillStyle=bg;ctx.fillRect(0,0,viewW,viewH);
+  for(let i=0;i<110;i++){ /* starfield */
+    const sx=h1(i*173+7)*viewW,sy=h1(i*197+3)*viewH;
+    ctx.globalAlpha=.25+.65*Math.abs(Math.sin(t*1.4+i*2.3));
+    ell(sx,sy,h1(i*211)*1.7+.7,h1(i*211)*1.7+.7,
+        i%5?"#dfe8ff":"#ffe9b8");
+  }
+  ctx.globalAlpha=1;
+  if(!MZ.grid){ctx.setTransform(1,0,0,1,0,0);return;}
+  const {cell,ox,oy,mw,mh}=mazeLayout();
+  const wall=MZ.cfg.wall;
+  const glow=ctx.createRadialGradient(ox+mw/2,oy+mh/2,10,
+    ox+mw/2,oy+mh/2,Math.max(mw,mh)*.72);
+  glow.addColorStop(0,wall[1]+"33");glow.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,viewW,viewH);
+  /* maze floor: one exact rectangle on the integer grid */
+  ctx.fillStyle="#03040f";
+  ctx.fillRect(ox,oy,mw,mh);
+  /* ghost-house floor: exact cells, door row + house row */
+  ctx.fillStyle="rgba(255,138,176,.10)";
+  ctx.fillRect(ox+(MZ.door.x-1)*cell,oy+MZ.door.y*cell,cell*3,cell*2);
+  /* wall blocks fill their whole cells so neighbours merge into
+     one solid shape — no per-cell gaps, shadows or highlights */
+  ctx.fillStyle="#070b24";
+  for(let y=0;y<MZ.rows;y++)for(let x=0;x<MZ.cols;x++)
+    if(MZ.grid[y][x]==="#")ctx.fillRect(ox+x*cell,oy+y*cell,cell,cell);
+  ctx.globalAlpha=.38;ctx.fillStyle=wall[2];
+  for(let y=0;y<MZ.rows;y++)for(let x=0;x<MZ.cols;x++)
+    if(MZ.grid[y][x]==="#")ctx.fillRect(ox+x*cell,oy+y*cell,cell,cell);
+  ctx.globalAlpha=1;
+  /* the classic double outline, aligned to the grid */
+  mazeWallOutline(ox,oy,cell,cell*.15,wall[1],
+                  Math.max(2,cell*.075));
+  mazeWallOutline(ox,oy,cell,cell*.33,wall[0],
+                  Math.max(1.5,cell*.05));
+  /* house door: one bar, exactly centred in the door cell */
   const doorH=Math.max(3,cell*.18);
   ctx.fillStyle="#ffb8de";
   ctx.beginPath();
@@ -42,7 +1421,7 @@ e bar, exactly centred in the door cell */
   for(const c of mazePlayers()){
     if(MZ.state==="dying"&&MZ.dyingWho===c.who&&MZ.stateT>=1.15)continue;
     drawMazeChomp(c,ox+((c.rx!=null?c.rx:c.x)+.5)*cell,
-                    oy+((c.ry!=null?c.ry:c.y)+.5)*cell,cell,t);
+                    oy+((c.ry!=null?c.ry:c.y)+.5)*cell,cell,t,ox,oy,mw,mh);
   }
   /* particles + popups */
   for(const p of MZ.particles){
@@ -55,7 +1434,12 @@ e bar, exactly centred in the door cell */
   for(const p of MZ.popups){
     ctx.globalAlpha=1-p.t/1.05;
     ctx.font="900 "+Math.round(cell*.52)+"px system-ui";
-    const px=ox+(p.x+.5)*cell,py=oy+(p.y+.5)*cell-p.t*cell*.8;
+    /* clamped inside the maze so a corner power pellet's "Power!"
+       is never clipped by the maze edge or hidden under the HUD */
+    const tw=ctx.measureText(p.text).width;
+    const px=clamp(ox+(p.x+.5)*cell,ox+tw/2+6,ox+mw-tw/2-6);
+    const py=clamp(oy+(p.y+.5)*cell-p.t*cell*.8,
+                   oy+cell*.34,oy+mh-cell*.34);
     ctx.strokeStyle="rgba(10,12,40,.75)";
     ctx.lineWidth=Math.max(3,cell*.11);ctx.lineJoin="round";
     ctx.strokeText(p.text,px,py);
@@ -203,1341 +1587,4 @@ const MAZE_PEER_PREFIX="goshas-games-maze-";
    join link always points here, wherever the host opened it */
 const MAZE_PORTAL_URL="https://goshas-games.vercel.app/";
 function mazeJoinLink(code){
-  return MAZE_PORTAL_URL+"?join="+(code||[]).join("");
-}
-/* ?join=537 (animal digits) or ?join=cow-frog-duck; ?maze= too */
-function mazeJoinCodeFromUrl(){
-  try{
-    const q=new URLSearchParams(location.search);
-    const raw=(q.get("join")||q.get("maze")||"").trim().toLowerCase();
-    if(/^[0-7]{3}$/.test(raw))return raw.split("").map(Number);
-    const names=raw.split(/[-, ]+/).filter(Boolean);
-    if(names.length===3){
-      const code=names.map(n=>MAZE_ANIMAL_NAMES.indexOf(n));
-      if(code.every(i=>i>=0))return code;
-    }
-  }catch(e){}
-  return null;
-}
-let mazePendingJoin=null; /* join link waiting for a profile pick */
-function mazeAutoJoinFromLink(){
-  if(typeof SHOT!=="undefined"&&SHOT)return;
-  const code=mazePendingJoin||mazeJoinCodeFromUrl();
-  if(!code)return;
-  if(typeof activeProfile!=="function"||!activeProfile()){
-    mazePendingJoin=code; /* profile picker first, then join */
-    return;
-  }
-  mazePendingJoin=null;
-  if(MZNET.role==="guest"&&MZNET.code&&
-     MZNET.code.join("")===code.join(""))return;
-  /* consume the link so a later refresh doesn't re-join */
-  try{
-    const q=new URLSearchParams(location.search);
-    q.delete("join");q.delete("maze");
-    const rest=q.toString();
-    history.replaceState(null,"",
-      location.pathname+(rest?"?"+rest:"")+location.hash);
-  }catch(e){}
-  goLevels("maze");
-  MZNET.role="guest";MZNET.typed=code.slice();MZNET.code=code.slice();
-  MZNET.status="Joining the room…";MZNET.retrying=false;
-  mazeShowLobby("room");refreshMazeModeBar("maze");
-  mazeNetJoin();
-}
-/* QR code for the join link, drawn client-side (lazy CDN lib,
-   same pattern as PeerJS — an online room needs internet
-   anyway; the animal code + link still show if it fails) */
-let mazeQrLibPromise=null;
-function mazeLoadQr(){
-  if(window.qrcode)return Promise.resolve();
-  if(mazeQrLibPromise)return mazeQrLibPromise;
-  mazeQrLibPromise=new Promise((resolve,reject)=>{
-    const sc=document.createElement("script");
-    sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
-    sc.onload=()=>window.qrcode?resolve():reject(new Error("no qrcode"));
-    sc.onerror=reject;
-    document.head.appendChild(sc);
-  });
-  return mazeQrLibPromise;
-}
-function mazeDrawQr(canvas,text){
-  const qr=qrcode(4,"M"); /* 33x33 modules, fits the join link */
-  qr.addData(text);qr.make();
-  const n=qr.getModuleCount(),quiet=4,scale=8;
-  canvas.width=canvas.height=(n+quiet*2)*scale;
-  const g=canvas.getContext("2d");
-  g.fillStyle="#fff";g.fillRect(0,0,canvas.width,canvas.height);
-  g.fillStyle="#10131f";
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++)
-    if(qr.isDark(y,x))
-      g.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);
-}
-const MZNET={view:null,role:null,peer:null,conn:null,code:null,
-  typed:[],ok:false,other:null,status:"",guestInGame:false,
-  guestLeft:false,guestEnded:false,intentional:false,
-  tickAcc:0,joinTimer:0,retryTimer:0,retrying:false};
-function mazeMyName(){
-  const p=typeof activeProfile==="function"?activeProfile():null;
-  return p&&p.name?String(p.name).slice(0,20):"Player";
-}
-function mazeOtherName(){
-  return MZNET.other&&MZNET.other.name?MZNET.other.name:"your friend";
-}
-let mazeBannerTimer=0;
-function mazeBanner(text,ms){
-  const b=$("mazeNetBanner");if(!b)return;
-  if(!text){b.classList.remove("show");b.textContent="";
-    MZ._bannerAt=0;return;}
-  b.textContent=text;b.classList.add("show");
-  /* timed banners live out their ms even while state packets
-     stream in; untimed ones ("waiting…") clear on the next */
-  MZ._bannerAt=ms?performance.now()+ms:0;
-  clearTimeout(mazeBannerTimer);
-  if(ms)mazeBannerTimer=setTimeout(()=>mazeBanner(""),ms);
-}
-function mazeLevelSub(){
-  if(MZNET.role==="guest"&&MZNET.ok)
-    return "🌐 With "+mazeOtherName()+" — they pick the level, you join free!";
-  if(MZNET.role==="guest")
-    return "🌐 Joining the room…";
-  if(MZNET.role==="host"&&MZNET.ok)
-    return "🌐 With "+mazeOtherName()+" — pick a level together!";
-  if(MZNET.role==="host")
-    return "🌐 Room open — friend can join any time";
-  return "";
-}
-function refreshMazeModeBar(game){
-  const bar=$("mazeModeBar");if(!bar)return;
-  bar.classList.toggle("show",game==="maze");
-  $("levelView").classList.toggle("maze-levels",game==="maze");
-  $("levelGrid").classList.toggle("guest-waiting",
-    game==="maze"&&MZNET.role==="guest");
-  if(game!=="maze")return;
-  const solo=$("mazeSoloBtn"),online=$("mazeOnlineBtn"),
-        note=$("mazeModeNote");
-  const isOnline=!!MZNET.role;
-  solo.classList.toggle("sel",!isOnline);
-  solo.setAttribute("aria-pressed",!isOnline?"true":"false");
-  online.classList.toggle("sel",isOnline);
-  online.setAttribute("aria-pressed",isOnline?"true":"false");
-  online.textContent=MZNET.ok?"🌐 With "+mazeOtherName()
-    :MZNET.role==="host"?"🌐 Room waiting…"
-    :MZNET.role==="guest"?"🌐 Joining…":"🌐 2 players online";
-  if(MZNET.role==="guest"&&MZNET.ok)
-    note.innerHTML="🌐 Connected with <b>"+escapeHtml(mazeOtherName())+
-      "</b> — they pick the level and pay the 🎟️, you join <b>free</b>. Waiting…";
-  else if(MZNET.role==="guest")
-    note.innerHTML="🌐 "+escapeHtml(MZNET.status||"Joining the room…");
-  else if(MZNET.role==="host"&&MZNET.ok)
-    note.innerHTML="🌐 Connected with <b>"+escapeHtml(mazeOtherName())+
-      "</b> — pick a level! You pay the 🎟️, they join <b>free</b>.";
-  else if(MZNET.role==="host")
-    note.innerHTML="🌐 Room open — tap <b>2 players online</b> for the QR code, "+
-      "join link and animals. Pick a level to start; your friend can join mid-game.";
-  else
-    note.innerHTML="🟡 Solo — or tap <b>2 players online</b> to team up with a "+
-      "teal Chomp on another screen!";
-  const sub=mazeLevelSub();
-  if(sub)$("levelSub").textContent=sub;
-}
-function refreshMazeControls(){
-  const pad=$("padMaze");if(!pad)return;
-  pad.classList.toggle("online",MZ.mode==="host"||MZ.mode==="guest");
-  pad.classList.toggle("guest",MZ.mode==="guest");
-  $("mzPadLabel1").textContent=MZ.mode==="guest"
-    ?"🩵 You · Arrows / WASD"
-    :MZ.mode==="host"?"🟡 You · Arrows / WASD"
-    :"🟡 You · Arrows / WASD";
-  $("mzPadCenter1").textContent=MZ.mode==="guest"?"🩵":"🟡";
-}
-function prepareMazeStart(opts){
-  opts=opts||{};
-  if(opts.mazeGuest){
-    /* autopilot (if secretly on) stays on across levels in
-       the same room; it only ever drives my own Chomp */
-    MZ.mode="guest";MZ.players=2;
-    MZ.pendingSession=opts.session||0;
-    MZ.name1=mazeOtherName();MZ.name2=mazeMyName();
-    MZNET.guestLeft=false;MZNET.guestEnded=false;
-    MZ.lastStateAt=performance.now();
-  }else if(MZNET.role==="host"){
-    MZ.mode="host";MZ.players=2;
-    MZ.name1=mazeMyName();MZ.name2=mazeOtherName();
-    MZNET.guestInGame=!!MZNET.ok;
-    MZNET.guestEnded=false;
-  }else{
-    /* solo: one Chomp, no autopilot, no robot player */
-    MZ.mode="solo";MZ.players=1;mazeAutoReset();
-    MZ.name1="Chomp";MZ.name2="Player 2";
-  }
-  mazeBanner("");
-  refreshMazeControls();
-}
-function mazeGameSub(l){
-  if(MZ.mode==="host")return "Level "+l+" · 🌐 with "+mazeOtherName();
-  if(MZ.mode==="guest")return "Level "+l+" · 🌐 with "+mazeOtherName();
-  return "Level "+l;
-}
-function mazeStartBlocked(){
-  if(MZNET.role==="guest"){
-    sfx.bump();
-    if(MZNET.ok)mazeShowLobby("room");
-    else mazeShowLobby(MZNET.code||MZNET.typed.length?"room":"choose");
-    return true;
-  }
-  return false;
-}
-function mazeIntroOverlay(){
-  refreshMazeControls();
-  const btn=$("ovBtn");
-  if(MZ.mode==="guest"){
-    btn.textContent="⏳ Waiting for "+mazeOtherName()+" to start…";
-    btn.disabled=true;
-  }else{
-    btn.disabled=false;
-    if(MZ.mode==="host"){
-      btn.textContent=MZNET.ok?"▶ Start together":"▶ Start — friend can join in";
-      mazeSendLevel();
-    }
-  }
-}
-function mazeLeaveGame(){
-  mazeBanner("");
-  if(MZ.mode==="host"){
-    MZNET.guestInGame=false;
-    mazeNetSend({t:"menu"});
-  }else if(MZ.mode==="guest"){
-    MZNET.guestLeft=true;
-    mazeNetSend({t:"leave-game"});
-  }
-}
-/* ---------------- lobby UI ---------------- */
-function mazeShowLobby(view){
-  MZNET.view=view||(MZNET.role?"room":"choose");
-  $("mazeLobbySheet").classList.add("show");
-  mazeRenderLobby();
-}
-function hideMazeLobby(){
-  MZNET.view=null;
-  $("mazeLobbySheet").classList.remove("show");
-}
-function mazeRenderLobby(){
-  if(!MZNET.view)return;
-  const card=$("mazeLobbyCard");
-  const me=escapeHtml(mazeMyName());
-  let h="";
-  if(MZNET.view==="choose"){
-    h='<h3 id="mazeLobbyTitle">🌐 2 players online</h3>'+
-      "<p>Play Maze Muncher together on two screens! Both Chomps munch "+
-      "the same dots and share the score and hearts.<br>"+
-      "The host picks the level and pays the 🎟️ — the guest joins <b>free</b>.</p>"+
-      '<div class="mz-lobby-big">'+
-      '<button type="button" id="mzMakeRoom"><span class="mz-lobby-ico">🟡</span>'+
-      "Make a room<small>Show a QR code + join link on this screen</small></button>"+
-      '<button type="button" id="mzJoinRoom"><span class="mz-lobby-ico">🩵</span>'+
-      "Join a room<small>Scan their QR code, or tap their animals</small></button></div>"+
-      '<p class="mz-lobby-status">Playing as <b>'+me+"</b></p>"+
-      '<div class="row"><button type="button" class="btn" id="mzLobbyClose">Close</button></div>';
-  }else if(MZNET.role==="host"){
-    const code=MZNET.code
-      ?MZNET.code.map(i=>'<span aria-label="'+MAZE_ANIMAL_NAMES[i]+'">'+
-          MAZE_ANIMALS[i]+"</span>").join("")
-      :"<span></span><span></span><span></span>";
-    const link=MZNET.code?mazeJoinLink(MZNET.code):"";
-    h='<h3 id="mazeLobbyTitle">🟡 Your room</h3>'+
-      "<p>Playing as <b>"+me+"</b>. On the other device, <b>scan the QR code</b> "+
-      "or open the join link — or tap <b>2 players online → Join a room</b> "+
-      "and tap these animals:</p>"+
-      '<div class="mz-share">'+
-      '<div class="mz-qr" id="mzQrBox">'+
-        (MZNET.code
-          ?'<canvas id="mzQrCanvas" role="img" aria-label="QR code to join this Maze Muncher room"></canvas>'
-          :'<div class="mz-qr-fallback">Making your room…</div>')+
-      "</div>"+
-      '<div class="mz-share-side">'+
-      '<div class="mz-code">'+code+"</div>"+
-      (MZNET.code
-        ?'<div class="mz-link-row">'+
-          '<input id="mzJoinLink" readonly value="'+link+'" aria-label="Join link">'+
-          '<button type="button" class="btn" id="mzCopyLink">📋 Copy link</button></div>'+
-          "<p>Guest joins <b>free</b> — you pick the level and pay the 🎟️.</p>"
-        :"")+
-      "</div></div>"+
-      '<p class="mz-lobby-status" aria-live="polite">'+
-        escapeHtml(MZNET.status||"Waiting for the other player…")+"</p>"+
-      '<div class="row">'+
-      '<button type="button" class="btn primary" id="mzLobbyPick"'+
-        (MZNET.code?"":" disabled")+">"+
-        (MZNET.ok?"▶ Pick a level together":"▶ Pick a level — friend can join in")+
-      "</button>"+
-      '<button type="button" class="btn" id="mzLobbyStop">Stop room</button>'+
-      '<button type="button" class="btn" id="mzLobbyClose">Close</button></div>';
-  }else{
-    const slots=[0,1,2].map(k=>"<span>"+
-      (MZNET.typed[k]!=null?MAZE_ANIMALS[MZNET.typed[k]]:"")+"</span>").join("");
-    const zoo=!MZNET.ok&&MZNET.typed.length<3
-      ?'<div class="mz-zoo">'+MAZE_ANIMALS.map((a,i)=>
-          '<button type="button" data-mz-animal="'+i+'" aria-label="'+
-          MAZE_ANIMAL_NAMES[i]+'">'+a+"</button>").join("")+"</div>":"";
-    h='<h3 id="mazeLobbyTitle">🩵 Join a room</h3>'+
-      "<p>Playing as <b>"+me+"</b>. Tap the 3 animals you see on the "+
-      "other screen:</p>"+
-      '<div class="mz-code">'+slots+"</div>"+zoo+
-      '<p class="mz-lobby-status" aria-live="polite">'+
-        escapeHtml(MZNET.status||
-          (MZNET.ok?"Connected! Waiting for "+mazeOtherName()+" to pick a level…"
-                   :""))+"</p>"+
-      '<div class="row">'+
-      (MZNET.ok
-        ?'<button type="button" class="btn primary" disabled>⏳ Waiting for '+
-          escapeHtml(mazeOtherName())+" to pick a level…</button>":"")+
-      '<button type="button" class="btn" id="mzLobbyStop">'+
-        (MZNET.ok?"Stop 2 players":"Back")+"</button>"+
-      '<button type="button" class="btn" id="mzLobbyClose">Close</button></div>';
-  }
-  card.innerHTML=h;
-  const on=(id,fn)=>{const el=$(id);if(el)el.addEventListener("click",fn);};
-  if(MZNET.role==="host"&&MZNET.code){
-    const link=mazeJoinLink(MZNET.code);
-    const draw=()=>{
-      const cv2=$("mzQrCanvas");
-      if(!cv2||!MZNET.code||mazeJoinLink(MZNET.code)!==link)return;
-      try{mazeDrawQr(cv2,link);}
-      catch(e){
-        const box=$("mzQrBox");
-        if(box)box.innerHTML='<div class="mz-qr-fallback">QR code could not '+
-          "load — use the join link or the animals.</div>";
-      }
-    };
-    if(window.qrcode)draw();
-    else mazeLoadQr().then(draw).catch(()=>{
-      const box=$("mzQrBox");
-      if(box&&MZNET.code&&mazeJoinLink(MZNET.code)===link)
-        box.innerHTML='<div class="mz-qr-fallback">QR code could not '+
-          "load — use the join link or the animals.</div>";
-    });
-    on("mzCopyLink",async()=>{
-      const btn=$("mzCopyLink"),input=$("mzJoinLink");
-      let copied=false;
-      try{
-        await navigator.clipboard.writeText(link);copied=true;
-      }catch(e){
-        if(input){
-          input.focus();input.select();
-          try{copied=document.execCommand("copy");}catch(e2){}
-        }
-      }
-      if(btn){
-        btn.textContent=copied?"✅ Copied!":"Select + copy ↑";
-        setTimeout(()=>{const b=$("mzCopyLink");
-          if(b)b.textContent="📋 Copy link";},1800);
-      }
-      sfx.pop();
-    });
-  }
-  on("mzLobbyClose",()=>{sfx.pop();hideMazeLobby();});
-  on("mzMakeRoom",()=>{sfx.pop();mazeNetHost();});
-  on("mzJoinRoom",()=>{
-    sfx.pop();MZNET.role="guest";MZNET.typed=[];MZNET.code=null;
-    MZNET.status="";MZNET.retrying=false;
-    mazeShowLobby("room");refreshMazeModeBar("maze");
-  });
-  on("mzLobbyPick",()=>{sfx.pop();hideMazeLobby();refreshMazeModeBar("maze");});
-  on("mzLobbyStop",()=>{
-    sfx.pop();mazeNetStop(true);
-    if(view==="levels"&&active==="maze")goLevels("maze");
-    mazeShowLobby("choose");
-  });
-  card.querySelectorAll("[data-mz-animal]").forEach(b=>
-    b.addEventListener("click",()=>{
-      const i=Number(b.dataset.mzAnimal);
-      MZNET.typed.push(i);sfx.pop();
-      if(MZNET.typed.length>=3){
-        MZNET.code=MZNET.typed.slice(0,3);
-        MZNET.retrying=false;
-        mazeNetJoin();
-      }else mazeRenderLobby();
-    }));
-}
-$("mazeLobbySheet").addEventListener("click",e=>{
-  if(e.target.id==="mazeLobbySheet")hideMazeLobby();
-});
-$("mazeSoloBtn").addEventListener("click",()=>{
-  sfx.pop();
-  if(MZNET.role)mazeNetStop(true);
-  refreshMazeModeBar("maze");
-  $("levelSub").textContent=passBalance>0
-    ?"🎟️ 1 per play · 2 to unlock + play"
-    :"No 🎟️ passes — play a learning game!";
-});
-$("mazeOnlineBtn").addEventListener("click",()=>{
-  sfx.pop();
-  mazeShowLobby(MZNET.role?"room":"choose");
-});
-/* SECRET: tap the "Level N" pill 5 times quickly (each tap
-   within 1.5s of the last) to toggle autopilot for your own
-   Chomp in a 2-player online room. Solo: nothing happens.
-   No visible button or menu entry anywhere, and the other
-   player is never told. */
-let mazeSecretTaps=0,mazeSecretLast=0;
-$("gameTitles").addEventListener("click",()=>{
-  if(view!=="game"||active!=="maze")return;
-  const now=performance.now();
-  if(now-mazeSecretLast>1500)mazeSecretTaps=0;
-  mazeSecretLast=now;mazeSecretTaps++;
-  if(mazeSecretTaps>=5){
-    mazeSecretTaps=0;mazeSecretLast=0;
-    mazeToggleAutoPilot();
-  }
-});
-/* ---------------- PeerJS transport ---------------- */
-function mazeLoadPeer(){
-  if(window.Peer)return Promise.resolve();
-  return new Promise((resolve,reject)=>{
-    const sc=document.createElement("script");
-    sc.src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
-    sc.onload=()=>window.Peer?resolve():reject(new Error("no Peer"));
-    sc.onerror=reject;
-    document.head.appendChild(sc);
-  });
-}
-function mazeNetSend(m){
-  if(MZNET.conn&&MZNET.conn.open){
-    try{MZNET.conn.send(m);}catch(e){}
-  }
-}
-async function mazeNetHost(){
-  mazeNetStop(false);
-  MZNET.role="host";MZNET.ok=false;MZNET.other=null;
-  MZNET.guestInGame=false;MZNET.code=null;MZNET.typed=[];
-  MZNET.intentional=false;MZNET.status="Making a room…";
-  mazeShowLobby("room");refreshMazeModeBar("maze");
-  try{await mazeLoadPeer();}
-  catch(e){
-    MZNET.status="Could not load the online helper. Is the internet on?";
-    mazeRenderLobby();refreshMazeModeBar("maze");return;
-  }
-  if(MZNET.role!=="host")return;
-  const open=()=>{
-    if(MZNET.role!=="host")return;
-    MZNET.code=[0,0,0].map(()=>Math.floor(Math.random()*8));
-    let peer;
-    try{peer=new Peer(MAZE_PEER_PREFIX+MZNET.code.join(""));}
-    catch(e){
-      MZNET.status="Online play is not supported in this browser.";
-      mazeRenderLobby();return;
-    }
-    MZNET.peer=peer;
-    peer.on("open",()=>{
-      if(MZNET.peer!==peer)return;
-      MZNET.status=MZNET.ok?"Connected with "+mazeOtherName()+"!"
-        :"Waiting for the other player…";
-      mazeRenderLobby();refreshMazeModeBar("maze");
-    });
-    peer.on("connection",conn=>{
-      if(MZNET.peer===peer)mazeNetAttach(conn);
-    });
-    peer.on("disconnected",()=>{
-      if(MZNET.peer===peer&&!peer.destroyed)
-        setTimeout(()=>{try{peer.reconnect();}catch(e){}},1500);
-    });
-    peer.on("error",err=>{
-      if(MZNET.peer!==peer)return;
-      if(err&&err.type==="unavailable-id"){
-        try{peer.destroy();}catch(e){}
-        open(); /* animal code taken: roll a new one */
-      }else if(!MZNET.ok){
-        MZNET.status="Could not reach the room server. Try again.";
-        mazeRenderLobby();refreshMazeModeBar("maze");
-      }
-    });
-  };
-  open();
-}
-async function mazeNetJoin(){
-  MZNET.role="guest";MZNET.intentional=false;
-  MZNET.status=MZNET.retrying?"Reconnecting to the room…"
-    :"Looking for the room…";
-  mazeRenderLobby();refreshMazeModeBar("maze");
-  try{await mazeLoadPeer();}
-  catch(e){
-    MZNET.status="Could not load the online helper. Is the internet on?";
-    MZNET.typed=[];mazeRenderLobby();refreshMazeModeBar("maze");return;
-  }
-  if(MZNET.role!=="guest"||!MZNET.code)return;
-  if(!MZNET.peer||MZNET.peer.destroyed){
-    let peer;
-    try{peer=new Peer();}
-    catch(e){
-      MZNET.status="Online play is not supported in this browser.";
-      mazeRenderLobby();return;
-    }
-    MZNET.peer=peer;
-    peer.on("error",err=>{
-      if(MZNET.peer!==peer||MZNET.ok)return;
-      if(err&&err.type==="peer-unavailable"){
-        if(!MZNET.retrying)mazeJoinFail();
-      }else if(!MZNET.retrying){
-        MZNET.status="Could not reach the room server. Try again.";
-        MZNET.typed=[];mazeRenderLobby();refreshMazeModeBar("maze");
-      }
-    });
-    peer.on("disconnected",()=>{
-      if(MZNET.peer===peer&&!peer.destroyed)
-        setTimeout(()=>{try{peer.reconnect();}catch(e){}},1500);
-    });
-  }
-  const peer=MZNET.peer;
-  const go=()=>{
-    if(MZNET.peer!==peer||MZNET.role!=="guest"||!MZNET.code)return;
-    mazeNetAttach(peer.connect(
-      MAZE_PEER_PREFIX+MZNET.code.join(""),{reliable:true}));
-    clearTimeout(MZNET.joinTimer);
-    MZNET.joinTimer=setTimeout(()=>{
-      if(!MZNET.ok&&!MZNET.retrying)mazeJoinFail();
-    },10000);
-  };
-  if(peer.open)go();else peer.once("open",go);
-}
-function mazeJoinFail(){
-  if(MZNET.ok)return;
-  MZNET.typed=[];MZNET.code=null;
-  MZNET.status="No room with those animals. Try again!";
-  sfx.bump();mazeRenderLobby();refreshMazeModeBar("maze");
-}
-function mazeNetAttach(conn){
-  const old=MZNET.conn;
-  MZNET.conn=conn;
-  if(old&&old!==conn){try{old.close();}catch(e){}}
-  conn.on("open",()=>{
-    if(MZNET.conn!==conn)return;
-    MZNET.ok=true;MZNET.retrying=false;
-    clearTimeout(MZNET.joinTimer);clearInterval(MZNET.retryTimer);
-    MZNET.status="Connected!";
-    mazeNetSend({t:"hi",name:mazeMyName()});
-    mazeRenderLobby();refreshMazeModeBar("maze");
-  });
-  conn.on("data",m=>{if(MZNET.conn===conn)mazeNetOnMsg(m);});
-  conn.on("close",()=>{
-    if(MZNET.conn!==conn)return;
-    MZNET.conn=null;MZNET.ok=false;
-    if(!MZNET.intentional)mazeNetLost();
-  });
-  conn.on("error",()=>{});
-}
-function mazeNetLost(){
-  if(MZNET.role==="host"){
-    MZNET.guestInGame=false;
-    if(MZ.chomp2)MZ.chomp2.active=false;
-    MZNET.status="Friend disconnected — waiting for them to rejoin…";
-    if(view==="game"&&active==="maze")
-      mazeBanner("🌐 "+mazeOtherName()+
-        " disconnected — keep playing, they can rejoin!",3600);
-  }else if(MZNET.role==="guest"){
-    MZNET.status="Lost the room. Trying again…";
-    if(view==="game"&&active==="maze")
-      mazeBanner("🌐 Connection lost — reconnecting…");
-    if(MZNET.code&&!MZNET.intentional){
-      MZNET.retrying=true;
-      clearInterval(MZNET.retryTimer);
-      MZNET.retryTimer=setInterval(()=>{
-        if(MZNET.ok||MZNET.role!=="guest"){
-          clearInterval(MZNET.retryTimer);return;
-        }
-        mazeNetJoin();
-      },4000);
-    }
-  }
-  mazeRenderLobby();refreshMazeModeBar("maze");
-}
-function mazeNetStop(notify){
-  mazeAutoReset(); /* leaving the room ends autopilot too */
-  if(!MZNET.role&&!MZNET.peer&&!MZNET.conn)return;
-  if(notify)mazeNetSend({t:"bye"});
-  MZNET.intentional=true;
-  clearTimeout(MZNET.joinTimer);clearInterval(MZNET.retryTimer);
-  const conn=MZNET.conn,peer=MZNET.peer;
-  MZNET.conn=null;MZNET.peer=null;
-  try{if(conn)conn.close();}catch(e){}
-  try{if(peer)peer.destroy();}catch(e){}
-  MZNET.role=null;MZNET.ok=false;MZNET.other=null;MZNET.code=null;
-  MZNET.typed=[];MZNET.status="";MZNET.guestInGame=false;
-  MZNET.guestLeft=false;MZNET.guestEnded=false;MZNET.retrying=false;
-  if(MZ.chomp2)MZ.chomp2.active=false;
-  if(MZ.mode==="host"||MZ.mode==="guest"){
-    MZ.mode="solo";refreshMazeControls();
-  }
-  mazeBanner("");
-  hideMazeLobby();
-  if(view==="levels"&&active==="maze")refreshMazeModeBar("maze");
-}
-/* ---------------- state sync ---------------- */
-function mazePackActor(c){
-  if(!c)return null;
-  return [Math.round(c.x*1000)/1000,Math.round(c.y*1000)/1000,
-    c.dir?c.dir.x:0,c.dir?c.dir.y:0,c.face.x,c.face.y,
-    Math.round(c.mouth*100)/100,c.moving?1:0,c.active?1:0];
-}
-function mazeMakeNetState(){
-  return {t:"st",session:MZ.session,epoch:MZ.epoch,level:level,
-    mode:mode,state:MZ.state,stateT:MZ.stateT,readyT:MZ.readyT,
-    elapsed:elapsed,score:MZ.score,lives:MZ.lives,eaten:MZ.eaten,
-    dotsLeft:MZ.dotsLeft,dotsTotal:MZ.dotsTotal,
-    frightT:MZ.frightT,chain:MZ.chain,invulnT:MZ.invulnT,
-    freezeT:MZ.freezeT,dyingWho:MZ.dyingWho,
-    grid:MZ.grid.map(r=>r.join("")).join("/"),
-    fruit:{x:MZ.fruit.x,y:MZ.fruit.y,active:MZ.fruit.active,
-           spawned:MZ.fruit.spawned,t:MZ.fruit.t},
-    chomp:mazePackActor(MZ.chomp),
-    chomp2:mazePackActor(MZ.chomp2),
-    ghosts:MZ.ghosts.map(g=>[
-      Math.round(g.x*1000)/1000,Math.round(g.y*1000)/1000,
-      g.dir?g.dir.x:0,g.dir?g.dir.y:0,g.state,g.delay||0])};
-}
-function mazeApplyActor(c,a){
-  if(!c||!Array.isArray(a))return;
-  const num=(v,d)=>Number.isFinite(v)?v:d;
-  c.x=num(a[0],c.x);c.y=num(a[1],c.y);
-  c.dir=(a[2]||a[3])?{x:num(a[2],0),y:num(a[3],0)}:null;
-  c.face={x:num(a[4],c.face.x),y:num(a[5],c.face.y)};
-  c.want=c.dir?{x:c.dir.x,y:c.dir.y}:c.want;
-  c.mouth=num(a[6],c.mouth);c.moving=!!a[7];c.active=!!a[8];
-}
-function mazeApplyNetState(m){
-  if(!m||typeof m!=="object")return false;
-  if(view!=="game"||active!=="maze"||MZ.mode!=="guest"||
-     m.session!==MZ.session){
-    /* reconnect / late join: build the level, then apply */
-    if(Number.isInteger(m.level)&&m.level>=1&&m.level<=5&&
-       !MZNET.guestLeft){
-      hideMazeLobby();
-      startLevel("maze",m.level,
-        {mazeGuest:true,session:m.session,free:true});
-    }else return false;
-  }
-  const num=(v,d)=>Number.isFinite(v)?v:d;
-  const epochChanged=m.epoch!==MZ.epoch;
-  MZ.epoch=num(m.epoch,MZ.epoch);
-  MZ.state=typeof m.state==="string"?m.state:MZ.state;
-  MZ.stateT=num(m.stateT,0);MZ.readyT=num(m.readyT,0);
-  elapsed=num(m.elapsed,elapsed);
-  MZ.score=num(m.score,MZ.score);MZ.lives=num(m.lives,MZ.lives);
-  MZ.eaten=num(m.eaten,MZ.eaten);
-  MZ.dotsLeft=num(m.dotsLeft,MZ.dotsLeft);
-  MZ.dotsTotal=num(m.dotsTotal,MZ.dotsTotal);
-  MZ.frightT=num(m.frightT,0);MZ.chain=num(m.chain,0);
-  MZ.invulnT=num(m.invulnT,0);MZ.freezeT=num(m.freezeT,0);
-  MZ.dyingWho=m.dyingWho===2?2:1;
-  if(typeof m.grid==="string"){
-    const rows=m.grid.split("/");
-    if(rows.length===MZ.rows&&
-       rows.every(r=>r.length===MZ.cols))
-      MZ.grid=rows.map(r=>r.split(""));
-  }
-  /* predicted dots the host confirmed (or that never landed) */
-  const now=performance.now();
-  for(const [key,t0] of [...MZ.netAte]){
-    const x=key%MZ.cols,y=Math.floor(key/MZ.cols);
-    if(MZ.grid[y][x]===" "||now-t0>1500)MZ.netAte.delete(key);
-  }
-  if(m.fruit&&typeof m.fruit==="object"){
-    MZ.fruit.x=num(m.fruit.x,MZ.fruit.x);
-    MZ.fruit.y=num(m.fruit.y,MZ.fruit.y);
-    MZ.fruit.active=!!m.fruit.active;
-    MZ.fruit.spawned=!!m.fruit.spawned;
-    MZ.fruit.t=num(m.fruit.t,0);
-    if(!MZ.fruit.active)MZ.netFruitAt=0;
-  }
-  mazeApplyActor(MZ.chomp,m.chomp);
-  if(epochChanged&&MZ.chomp2){
-    /* death reset / respawn: snap the local teal Chomp home */
-    mazeApplyActor(MZ.chomp2,m.chomp2);
-    if(MZ.chomp2){MZ.chomp2.rx=MZ.chomp2.x;MZ.chomp2.ry=MZ.chomp2.y;}
-    MZ.netAte.clear();MZ.netFruitAt=0;
-  }else if(MZ.chomp2&&Array.isArray(m.chomp2)){
-    MZ.chomp2.active=!!m.chomp2[8];
-  }
-  if(Array.isArray(m.ghosts)){
-    m.ghosts.forEach((a,i)=>{
-      const g=MZ.ghosts[i];if(!g||!Array.isArray(a))return;
-      g.x=num(a[0],g.x);g.y=num(a[1],g.y);
-      g.dir=(a[2]||a[3])?{x:num(a[2],0),y:num(a[3],0)}:g.dir;
-      if(["house","leaving","active","eyes","entering"].includes(a[4]))
-        g.state=a[4];
-      g.delay=num(a[5],0);
-    });
-  }
-  MZ.lastStateAt=now;
-  if(now>=(MZ._bannerAt||0)&&$("mazeNetBanner").classList.contains("show")&&
-     mode==="playing")mazeBanner("");
-  /* follow the host's mode */
-  if(m.mode==="playing"&&mode!=="playing"&&mode!=="over"){
-    hideOverlay();mode="playing";$("pauseBtn").textContent="⏸";
-  }else if(m.mode==="paused"&&mode==="playing"){
-    mode="paused";$("pauseBtn").textContent="▶";
-    showOverlay("⏸ Paused by "+mazeOtherName(),
-      "Hang tight — the maze is waiting for both of you.",
-      "⏳ Waiting…",()=>{},
-      "Levels",()=>{mazeLeaveGame();goLevels("maze");});
-    $("ovBtn").disabled=true;
-  }else if(m.mode==="intro"&&mode!=="intro"&&mode!=="over"){
-    mode="intro";
-  }
-  updateMazeHud();
-  return true;
-}
-function mazeSendLevel(){
-  if(MZ.mode!=="host"||!MZNET.ok)return;
-  MZNET.guestInGame=true;MZNET.guestEnded=false;
-  if(MZ.chomp2)MZ.chomp2.active=true;
-  mazeNetSend({t:"lv",level:level,session:MZ.session,
-               name:mazeMyName()});
-  mazeNetSend(mazeMakeNetState());
-}
-function mazeHostGo(){
-  if(MZ.mode!=="host")return;
-  mazeNetSend({t:"go"});
-  mazeNetSend(mazeMakeNetState());
-}
-function mazeSendPause(paused){
-  if(MZ.mode!=="host")return;
-  mazeNetSend({t:"pause",paused:!!paused});
-  mazeNetSend(mazeMakeNetState());
-}
-function mazeSendFx(kind,x,y,pts){
-  if(MZ.mode!=="host"||!MZNET.ok)return;
-  mazeNetSend({t:"fx",kind:kind,x:x,y:y,pts:pts||0});
-}
-function mazeSendEnd(win,starCount){
-  if(MZ.mode!=="host"||!MZNET.ok)return;
-  MZNET.guestEnded=true;
-  mazeNetSend({t:"end",win:!!win,stars:starCount||0,
-    score:MZ.score,lives:MZ.lives,eaten:MZ.eaten,
-    dotsTotal:MZ.dotsTotal,elapsed:elapsed,level:level});
-  mazeNetSend(mazeMakeNetState());
-}
-function mazeNetTick(dt){
-  MZNET.tickAcc+=dt;
-  if(MZNET.tickAcc<0.05)return; /* ~20 syncs/second */
-  MZNET.tickAcc=0;
-  if(!MZNET.ok||view!=="game"||active!=="maze")return;
-  if(MZ.mode==="host"){
-    mazeNetSend(mazeMakeNetState());
-    /* guest silent for a while: park the teal Chomp */
-    if(MZNET.guestInGame&&MZ.lastGuestAt&&
-       performance.now()-MZ.lastGuestAt>4000&&
-       MZ.chomp2&&MZ.chomp2.active){
-      MZ.chomp2.active=false;
-      mazeBanner("⏳ Waiting for "+mazeOtherName()+"'s screen…",3000);
-    }
-  }else if(MZ.mode==="guest"&&MZ.chomp2){
-    const c=MZ.chomp2;
-    mazeNetSend({t:"p",session:MZ.session,epoch:MZ.epoch,
-      x:Math.round(c.x*1000)/1000,y:Math.round(c.y*1000)/1000,
-      dir:c.dir?[c.dir.x,c.dir.y]:null,
-      want:c.want?[c.want.x,c.want.y]:null,
-      face:[c.face.x,c.face.y],
-      mouth:Math.round(c.mouth*100)/100,moving:c.moving?1:0});
-  }
-}
-/* ---------------- messages ---------------- */
-function mazeNetOnMsg(m){
-  if(!m||typeof m!=="object"||!m.t)return;
-  if(m.t==="hi"){
-    const first=!MZNET.other;
-    MZNET.other={name:String(m.name||"Friend").slice(0,20)};
-    MZNET.status=MZNET.other.name+" is here!";
-    if(MZ.mode==="host"){MZ.name2=MZNET.other.name;}
-    if(MZ.mode==="guest"){MZ.name1=MZNET.other.name;}
-    if(view==="game"&&active==="maze"){
-      $("gameSub").textContent=mazeGameSub(level);
-      if(mode==="intro"&&MZ.mode==="host")
-        $("ovBtn").textContent="▶ Start together";
-    }
-    mazeRenderLobby();refreshMazeModeBar("maze");
-    if(first)sfx.win();
-    if(MZNET.role==="host"&&view==="game"&&active==="maze"&&
-       MZ.mode==="host"){
-      /* late join / reconnect mid-game: drop the guest in */
-      if(MZ.chomp2&&!MZ.chomp2.active&&MZ.start2){
-        MZ.chomp2.x=MZ.start2.x;MZ.chomp2.y=MZ.start2.y;
-        MZ.chomp2.rx=MZ.chomp2.x;MZ.chomp2.ry=MZ.chomp2.y;
-        MZ.chomp2.dir={x:-1,y:0};MZ.chomp2.want={x:-1,y:0};
-        MZ.chomp2.face={x:-1,y:0};
-        MZ.invulnT=Math.max(MZ.invulnT,1);
-        MZ.epoch++;
-      }
-      mazeSendLevel();
-      mazeBanner("🌐 "+mazeOtherName()+" joined the maze!",2600);
-    }else if(MZNET.role==="host"){
-      MZNET.status=MZNET.other.name+" is here! Pick a level together.";
-      mazeRenderLobby();
-    }
-    return;
-  }
-  if(m.t==="bye"){
-    const wasGuest=MZNET.role==="guest";
-    const inGame=view==="game"&&active==="maze";
-    hideMazeLobby();
-    mazeNetStop(false);
-    if(wasGuest&&inGame){
-      goLevels("maze");
-      mazeBanner("🌐 The room closed.",3000);
-    }else if(inGame){
-      mazeBanner("🌐 Your friend left — keep playing solo!",3000);
-    }
-    if(view==="levels"&&active==="maze")goLevels("maze");
-    return;
-  }
-  if(MZNET.role==="guest"){
-    if(m.t==="lv"){
-      if(m.name)MZNET.other={name:String(m.name).slice(0,20)};
-      hideMazeLobby();
-      MZNET.guestLeft=false;MZNET.guestEnded=false;
-      if(view==="game"&&active==="maze"&&MZ.mode==="guest"&&
-         m.session===MZ.session&&m.level===level){
-        MZ.lastStateAt=performance.now();
-        return; /* duplicate level note: keep playing */
-      }
-      if(Number.isInteger(m.level)&&m.level>=1&&m.level<=5)
-        startLevel("maze",m.level,
-          {mazeGuest:true,session:m.session,free:true});
-    }
-    else if(m.t==="st"){mazeApplyNetState(m);}
-    else if(m.t==="go"){
-      MZ.lastStateAt=performance.now();
-      if(view==="game"&&active==="maze"&&mode!=="over"){
-        hideOverlay();mode="playing";mazeBanner("");
-      }
-    }
-    else if(m.t==="pause"){
-      if(view!=="game"||active!=="maze")return;
-      if(m.paused&&mode==="playing"){
-        mode="paused";$("pauseBtn").textContent="▶";
-        showOverlay("⏸ Paused by "+mazeOtherName(),
-          "Hang tight — the maze is waiting for both of you.",
-          "⏳ Waiting…",()=>{},
-          "Levels",()=>{mazeLeaveGame();goLevels("maze");});
-        $("ovBtn").disabled=true;
-      }else if(!m.paused&&mode==="paused"){
-        hideOverlay();mode="playing";$("pauseBtn").textContent="⏸";
-      }
-    }
-    else if(m.t==="menu"){
-      MZNET.guestEnded=false;
-      if(view==="game"&&active==="maze")goLevels("maze");
-      else refreshMazeModeBar("maze");
-    }
-    else if(m.t==="fx"){
-      if(view!=="game"||active!=="maze")return;
-      const x=Number.isFinite(m.x)?m.x:0,y=Number.isFinite(m.y)?m.y:0;
-      if(m.kind==="power"){mazePopup(x,y-.6,"Power!","#9bd4ff");
-        mazeBurst(x,y,"#9bd4ff",18);}
-      else if(m.kind==="ghost"){mazePopup(x,y-.6,"+"+(m.pts||200),"#9bd4ff");
-        mazeBurst(x,y,"#9bd4ff",20);beep(520,.16,"square",.05,1040);}
-      else if(m.kind==="fruit"){mazePopup(x,y-.6,"+"+(m.pts||0),"#ffd9ec");
-        mazeBurst(x,y,"#ff8ab0",16);sfx.coin();}
-      else if(m.kind==="fruitSpawn"){
-        mazePopup(x,y-.7,MZ.cfg.fruit+" bonus!","#ffd9ec");sfx.crystal();}
-      else if(m.kind==="hurt"){
-        mazeBurst(x,y,m.pts===2?"#2ec4b6":"#ffd23e",22);sfx.hurt();}
-      else if(m.kind==="win"){mazeConfetti();}
-    }
-    else if(m.t==="end"){
-      if(view!=="game"||active!=="maze")return;
-      MZNET.guestEnded=true;mode="over";
-      const num=(v,d)=>Number.isFinite(v)?v:d;
-      MZ.score=num(m.score,MZ.score);MZ.lives=num(m.lives,MZ.lives);
-      MZ.eaten=num(m.eaten,MZ.eaten);
-      MZ.dotsTotal=num(m.dotsTotal,MZ.dotsTotal);
-      elapsed=num(m.elapsed,elapsed);
-      updateMazeHud();
-      if(m.win){
-        sfx.win();mazeConfetti();
-        showOverlay("Level "+level+" clear! 🎉",
-          "Great teamwork with <b>"+escapeHtml(mazeOtherName())+
-          "</b>! Every dot munched! Score: <b>"+MZ.score+"</b>"+
-          " · Hearts left: <b>"+"♥".repeat(Math.max(0,MZ.lives))+"</b>"+
-          "<br>Time: <b>"+fmtTime(elapsed)+"</b>"+
-          "<br>"+escapeHtml(mazeOtherName())+" picks what's next…",
-          "⏳ Waiting for "+mazeOtherName()+"…",()=>{},
-          "Levels",()=>{mazeLeaveGame();goLevels("maze");},
-          num(m.stars,0)||undefined);
-      }else{
-        sfx.lose();
-        showOverlay("The ghosts got you! 👻",
-          "Dots munched: <b>"+MZ.eaten+" / "+MZ.dotsTotal+
-          "</b> · Score: <b>"+MZ.score+"</b>"+
-          "<br>"+escapeHtml(mazeOtherName())+" picks what's next…",
-          "⏳ Waiting for "+mazeOtherName()+"…",()=>{},
-          "Levels",()=>{mazeLeaveGame();goLevels("maze");});
-      }
-      $("ovBtn").disabled=true;
-    }
-    return;
-  }
-  if(MZNET.role==="host"){
-    if(m.t==="leave-game"){
-      MZNET.guestInGame=false;
-      if(MZ.chomp2)MZ.chomp2.active=false;
-      if(view==="game"&&active==="maze")
-        mazeBanner("🌐 "+mazeOtherName()+
-          " left this level — keep playing solo!",3200);
-      MZNET.status=mazeOtherName()+" is waiting in the levels.";
-      refreshMazeModeBar("maze");
-    }
-    else if(m.t==="p"){
-      if(view!=="game"||active!=="maze"||MZ.mode!=="host"||
-         !MZ.chomp2)return;
-      if(m.session!==MZ.session||m.epoch!==MZ.epoch)return;
-      const c=MZ.chomp2;
-      const clampN=(v,lo,hi,d)=>Number.isFinite(v)
-        ?Math.min(hi,Math.max(lo,v)):d;
-      c.x=clampN(m.x,0,MZ.cols-1,c.x);
-      c.y=clampN(m.y,0,MZ.rows-1,c.y);
-      const dirOk=a=>Array.isArray(a)&&
-        ((Math.abs(a[0])===1&&a[1]===0)||(a[0]===0&&Math.abs(a[1])===1));
-      c.dir=dirOk(m.dir)?{x:m.dir[0],y:m.dir[1]}:null;
-      c.want=dirOk(m.want)?{x:m.want[0],y:m.want[1]}:c.want;
-      if(dirOk(m.face))c.face={x:m.face[0],y:m.face[1]};
-      if(Number.isFinite(m.mouth))c.mouth=m.mouth;
-      c.moving=!!m.moving;
-      if(!c.active){c.active=true;c.rx=c.x;c.ry=c.y;}
-      MZNET.guestInGame=true;
-      MZ.lastGuestAt=performance.now();
-      if(mode==="playing"&&MZ.state==="play")mazeCheckActorTile(c);
-    }
-  }
-}
-/* MAZE-END */
-
-
-/* ================================================================
-   GAME 6 — WEB HERO MATH (addition & subtraction for age 5)
-   An original friendly web-slinger swings between city rooftops.
-   Picture sums with huge tap targets and a count-first gate: the
-   child taps every picture to count it (number badges 1, 2, 3…)
-   before the three big answers unlock, so answers can't be brute-
-   forced by tapping through the choices. A wrong answer locks the
-   choices again, clears the badges, reshuffles the answers and
-   prompts a recount — gentle throughout (no lives, no timer, no
-   game over), with confetti and a rooftop kitten rescue at the end
-   of every level. The question and the count can be read aloud
-   with speechSynthesis where available.
-   ================================================================ */
-const MATH_LEVELS=[
-  {op:"add",  max:5, total:8,  theme:0, objects:["balloon","kitten","apple"]},
-  {op:"add",  max:10,total:8,  theme:1, objects:["apple","star","balloon"]},
-  {op:"sub",  max:5, total:8,  theme:2, objects:["balloon","apple","kitten"]},
-  {op:"sub",  max:10,total:8,  theme:3, objects:["star","balloon","kitten"]},
-  {op:"mixed",max:10,total:10, theme:4, objects:["balloon","star","kitten","apple","web"]}
-];
-const MATH_THEMES=[
-  {sky:["#2f9be8","#79c9f7","#d8f3ff"],sun:"#ffe27a",sunCore:"#fffbe0",sunX:.86,sunY:.16,
-   cloud:"rgba(255,255,255,.92)",far:"#7aa8cf",near:"#3d4a7d",nearD:"#2a3358",roof:"#57679e",
-   win:"#ffe98a",night:false},
-  {sky:["#5b2a86","#e86a7d","#ffb35c"],sun:"#ffd76e",sunCore:"#fff3c4",sunX:.14,sunY:.3,
-   cloud:"rgba(255,217,194,.85)",far:"#8a4a6b",near:"#3a2a5c",nearD:"#281c42",roof:"#54407d",
-   win:"#ffe98a",night:false},
-  {sky:["#1d9e8f","#5ec9b8","#d8f7e8"],sun:"#fff3b0",sunCore:"#ffffff",sunX:.85,sunY:.15,
-   cloud:"rgba(255,255,255,.9)",far:"#4a9e8f",near:"#2a5c54",nearD:"#1c423c",roof:"#3d7d70",
-   win:"#fff3c4",night:false},
-  {sky:["#070d2b","#1b2350","#35427d"],sun:"#f4f1d8",sunCore:"#ffffff",sunX:.86,sunY:.15,
-   cloud:"rgba(138,151,201,.5)",far:"#232f5c",near:"#1e2a52",nearD:"#141d3a",roof:"#31406e",
-   win:"#ffe98a",night:true},
-  {sky:["#3a3a8f","#c95a7d","#ffc96e"],sun:"#ffd76e",sunCore:"#fff3c4",sunX:.5,sunY:.34,
-   cloud:"rgba(255,217,194,.88)",far:"#6e5484",near:"#3a2f63",nearD:"#28204a",roof:"#544a85",
-   win:"#ffe98a",night:false}
-];
-const MATH_NOUNS={
-  balloon:{one:"balloon",many:"balloons",verb1:"floats away",verbN:"float away"},
-  apple:{one:"apple",many:"apples",verb1:"rolls away",verbN:"roll away"},
-  kitten:{one:"kitten",many:"kittens",verb1:"runs home",verbN:"run home"},
-  star:{one:"star",many:"stars",verb1:"twinkles out",verbN:"twinkle out"},
-  web:{one:"web",many:"webs",verb1:"blows away",verbN:"blow away"}
-};
-const MATH_PRAISE=["Great job! 🎉","You did it! ⭐","Great counting! 🎉",
-  "Web-tastic! 🕸️","Hooray! 🎉","That's right! ⭐"];
-const MATH_TRY=["Almost! Let's count together! 💪","Good try — let's count together!",
-  "You can do it — let's count together! 💪"];
-/* anti-mashing: pictures need a beat between taps, and the answers
-   need a beat after they unlock before a tap counts */
-const MATH_OBJECT_DEBOUNCE_MS=180;
-const MATH_ANSWER_GUARD_MS=600;
-const MH={token:0,phase:"counting",counted:new Set(),countTotal:0};
-const mathRand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const mathReduced=()=>{try{return window.matchMedia("(prefers-reduced-motion: reduce)").matches;}
-  catch(e){return false;}};
-
-/* One question, always inside the level's gentle limits:
-   addition sums never pass the level max, subtraction never
-   goes below 1, and the correct answer is always among the
-   three choices (two nearby distractors). */
-function genMathQuestion(lvl,avoid){
-  const cfg=MATH_LEVELS[lvl-1];
-  for(let tries=0;tries<80;tries++){
-    const op=cfg.op==="mixed"?(Math.random()<.5?"add":"sub"):cfg.op;
-    let a,b;
-    if(op==="add"){a=mathRand(1,cfg.max-1);b=mathRand(1,cfg.max-a);}
-    else{a=mathRand(2,cfg.max);b=mathRand(1,a-1);}
-    const answer=op==="add"?a+b:a-b;
-    const key=op+a+"_"+b;
-    if(avoid&&avoid.has(key)&&tries<50)continue;
-    const pool=[answer-2,answer-1,answer+1,answer+2]
-      .filter(n=>n>=1&&n<=cfg.max+2&&n!==answer)
-      .sort(()=>Math.random()-.5);
-    const choices=[answer,pool[0],pool[1]].sort(()=>Math.random()-.5);
-    return {op,a,b,answer,choices,key};
-  }
-}
-function mathKind(){
-  const objs=MATH_LEVELS[level-1].objects;
-  return objs[(MH.qIndex+MH.objOffset)%objs.length];
-}
-function mathPromptText(){
-  const q=MH.current,n=MATH_NOUNS[mathKind()];
-  if(q.op==="add")
-    return "Help Web Hero! "+q.a+" "+(q.a===1?n.one:n.many)+
-      " and "+q.b+" more. How many "+n.many+" in all?";
-  return q.a+" "+n.many+". "+q.b+" "+(q.b===1?n.verb1:n.verbN)+
-    ". How many are left?";
-}
-/* what "Hear it" (and the level start) reads aloud: the question,
-   plus the counting instruction while the gate is still locked */
-function mathSpokenPrompt(){
-  if(MH.celebrating)return "You saved the day! Web Hero rescued the kitten!";
-  return mathPromptText()+(MH.phase==="counting"
-    ?" Tap each picture to count it.":"");
-}
-/* counting pictures, drawn as little inline SVGs (original art) */
-function mathObjSVG(kind,i){
-  const pals={
-    balloon:[["#ff8ab0","#e83a6b"],["#7cc6f7","#2f7fe0"],["#ffe98a","#f5a623"],
-             ["#a4e982","#35b558"],["#c9a6ff","#8a4ae0"]],
-    apple:[["#ff8a76","#e83a30"],["#a4e982","#35b558"],["#ffe98a","#f5a623"]],
-    kitten:[["#ffb35c","#e87a1e"],["#cfd6e4","#8a94a8"],["#fff3d6","#d9b878"],
-            ["#8a94a8","#565e6e"]],
-    star:[["#ffe98a","#f5a623"]],
-    web:[["#8a94c9","#57679e"]]
-  }[kind];
-  const c=pals[i%pals.length];
-  if(kind==="balloon")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
-    '<path d="M32 46 q-5 7 1 12" fill="none" stroke="#8a94a8" stroke-width="2.4" stroke-linecap="round"/>'+
-    '<ellipse cx="32" cy="26" rx="19" ry="22" fill="'+c[1]+'"/>'+
-    '<ellipse cx="25" cy="17" rx="7" ry="10" fill="'+c[0]+'" opacity=".85"/>'+
-    '<path d="M28 47 h8 l-4 6 z" fill="'+c[1]+'"/></svg>';
-  if(kind==="apple")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
-    '<path d="M32 18 q2-9 9-11" fill="none" stroke="#7a4a16" stroke-width="4" stroke-linecap="round"/>'+
-    '<path d="M36 10 q12-7 16 2 q-9 7-16-2z" fill="#35b558"/>'+
-    '<path d="M32 22 q-4-5-12-4 q-13 2-12 17 q1 16 13 21 q6 3 11 0 q5 3 11 0 q12-5 13-21 q1-15-12-17 q-8-1-12 4z" fill="'+c[1]+'"/>'+
-    '<ellipse cx="22" cy="32" rx="5" ry="8" fill="'+c[0]+'" opacity=".8"/></svg>';
-  if(kind==="kitten")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
-    '<path d="M14 22 L10 6 L27 13z" fill="'+c[1]+'"/><path d="M50 22 L54 6 L37 13z" fill="'+c[1]+'"/>'+
-    '<path d="M16 19 L13 10 L24 14z" fill="#ffb3c4"/><path d="M48 19 L51 10 L40 14z" fill="#ffb3c4"/>'+
-    '<circle cx="32" cy="36" r="23" fill="'+c[0]+'"/>'+
-    '<circle cx="24" cy="34" r="3.4" fill="#232946"/><circle cx="40" cy="34" r="3.4" fill="#232946"/>'+
-    '<path d="M29 42 h6 l-3 4z" fill="#e83a6b"/>'+
-    '<path d="M32 46 q0 4-6 4 M32 46 q0 4 6 4" fill="none" stroke="#8a5a3a" stroke-width="2.2" stroke-linecap="round"/>'+
-    '<path d="M6 40 h13 M8 48 l12-3 M58 40 H45 M56 48 l-12-3" stroke="#a8b0c4" stroke-width="2" stroke-linecap="round"/></svg>';
-  if(kind==="star")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
-    '<path d="M32 4 L40 24 L61 25 L45 38 L50 59 L32 47 L14 59 L19 38 L3 25 L24 24z" '+
-    'fill="'+c[0]+'" stroke="'+c[1]+'" stroke-width="3" stroke-linejoin="round"/>'+
-    '<circle cx="26" cy="30" r="2.6" fill="#8a5600"/><circle cx="38" cy="30" r="2.6" fill="#8a5600"/>'+
-    '<path d="M26 38 q6 5 12 0" fill="none" stroke="#8a5600" stroke-width="2.6" stroke-linecap="round"/></svg>';
-  /* web */
-  let spokes="",rings="";
-  for(let k=0;k<8;k++){const an=k*Math.PI/4;
-    spokes+='<path d="M32 32 L'+(32+27*Math.cos(an)).toFixed(1)+" "+(32+27*Math.sin(an)).toFixed(1)+'"/>';}
-  [9,17,25].forEach(r=>{let d="";
-    for(let k=0;k<=8;k++){const an=k*Math.PI/4;
-      d+=(k?"L":"M")+(32+r*Math.cos(an)).toFixed(1)+" "+(32+r*Math.sin(an)).toFixed(1);}
-    rings+='<path d="'+d+'z"/>';});
-  return '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="'+c[1]+
-    '" stroke-width="2.6" stroke-linecap="round">'+spokes+rings+'</g>'+
-    '<circle cx="32" cy="32" r="3.4" fill="'+c[0]+'"/></svg>';
-}
-/* one tray of tappable counting pictures. Countable pictures are
-   buttons with an (initially empty) number badge; the faded
-   "leaving" pictures in subtraction are buttons too, so tapping
-   one can gently explain that those don't get counted. */
-function mathTray(count,kind,leavingFrom,cls,group){
-  const noun=MATH_NOUNS[kind].one;
-  let h='<div class="math-tray'+(cls?" "+cls:"")+'">';
-  for(let i=0;i<count;i++){
-    const leaving=leavingFrom!=null&&i>=leavingFrom;
-    h+='<button type="button" class="math-obj'+(leaving?" leaving":" countable")+
-      '" data-count-id="'+group+"-"+i+'" data-group="'+group+
-      '" data-leaving="'+(leaving?1:0)+'" aria-label="'+
-      (leaving?noun+" going away — don't count this one":"Count this "+noun)+'">'+
-      mathObjSVG(kind,i)+'<span class="math-count-badge" aria-hidden="true"></span></button>';
-  }
-  return h+"</div>";
-}
-function mathObjectButtons(){
-  return Array.from($("mathGroups").querySelectorAll(".math-obj"));
-}
-function mathFirstGroupCounted(){
-  let n=0;
-  MH.counted.forEach(id=>{if(id.startsWith("0-"))n++;});
-  return n;
-}
-/* addition counts in sequence: the first group, then the added
-   group continues the count — so the added group waits (greyed
-   halo) until the first group is fully counted */
-function updateMathWaiting(){
-  const q=MH.current;
-  const waiting=q&&q.op==="add"&&mathFirstGroupCounted()<q.a;
-  const noun=MATH_NOUNS[mathKind()].one;
-  mathObjectButtons().forEach(btn=>{
-    const isWaiting=waiting&&btn.dataset.group==="1"&&
-      !MH.counted.has(btn.dataset.countId);
-    btn.classList.toggle("waiting",!!isWaiting);
-    if(btn.dataset.leaving==="1"||MH.counted.has(btn.dataset.countId))return;
-    btn.setAttribute("aria-label",isWaiting
-      ?"Count the first group first, then this "+noun
-      :"Count this "+noun);
-  });
-}
-function mathCountFeedback(recount){
-  const done=MH.counted.size,total=MH.countTotal;
-  return "👆 Tap each picture "+(recount?"again ":"")+"to count — "+done+" of "+total;
-}
-/* keep the gate pill, the instruction line and the waiting group
-   in step with how much has been counted */
-function updateMathCountUI(recount){
-  const gate=$("mathAnswers").querySelector(".math-count-gate");
-  if(gate)gate.textContent="🔒 Count first · "+MH.counted.size+" of "+MH.countTotal;
-  if(MH.phase==="counting"){
-    const fb=$("mathFeedback");
-    fb.textContent=mathCountFeedback(recount);
-    fb.className="math-feedback count";
-  }
-  updateMathWaiting();
-}
-/* the three answers, visible immediately but locked behind the
-   count gate: dimmed, lock-badged, disabled and out of the tab
-   order until counting ends, then they light up */
-function renderMathAnswers(){
-  const box=$("mathAnswers");
-  box.innerHTML="";box.style.visibility="";
-  box.className="math-answers locked";
-  MH.current.choices.forEach(v=>{
-    const btn=document.createElement("button");
-    btn.type="button";
-    btn.className="math-answer";btn.textContent=v;
-    btn.disabled=true;btn.tabIndex=-1;
-    btn.setAttribute("aria-label","Answer "+v+" (locked — count the pictures first)");
-    box.appendChild(btn);
-  });
-  const gate=document.createElement("div");
-  gate.className="math-count-gate";
-  gate.setAttribute("aria-hidden","true");
-  box.appendChild(gate);
-  updateMathCountUI(MH.recounting);
-}
-function renderMathDots(){
-  const dots=$("mathDots");dots.innerHTML="";
-  for(let i=0;i<MH.total;i++){
-    const d=document.createElement("i");
-    if(i<MH.done)d.className="done";
-    else if(i===MH.qIndex&&!MH.celebrating)d.className="now";
-    dots.appendChild(d);
-  }
-}
-function renderMathQuestion(){
-  const q=MH.current,kind=mathKind();
-  /* every question starts at the count gate: badges empty,
-     answers locked. The count target is the answer itself —
-     addition counts both groups, subtraction counts what's left */
-  MH.phase="counting";MH.recounting=false;MH.lock=false;
-  MH.counted=new Set();MH.countTotal=q.answer;MH.countGatePassed=false;
-  MH.answersReady=false;MH.objectTapLocked=false;
-  renderMathDots();
-  $("mathPrompt").textContent=mathPromptText();
-  $("mathEq").innerHTML='<span class="na">'+q.a+'</span><span class="nop">'+
-    (q.op==="add"?"+":"−")+'</span><span class="nb">'+q.b+
-    '</span><span>=</span><span class="nq">?</span>';
-  $("mathGroups").innerHTML=q.op==="add"
-    ?mathTray(q.a,kind,null,"",0)+'<span class="math-plus">+</span>'+mathTray(q.b,kind,null,"b",1)
-    :mathTray(q.a,kind,q.a-q.b,"",0);
-  renderMathAnswers();
-  setHUD(MH.correct*100,(MH.qIndex+1)+" / "+MH.total,MH.firstTry);
-}
-/* counting finished: celebrate a little, pop the answers in, and
-   only make them tappable after the anti-mashing beat */
-function unlockMathAnswers(spokenCount){
-  if(MH.phase!=="counting"||MH.counted.size<MH.countTotal)return;
-  MH.phase="answering";
-  MH.answersReady=false;MH.unlockSeq=(MH.unlockSeq||0)+1;
-  if(!MH.countGatePassed){MH.countGatePassed=true;MH.countedQuestions++;}
-  $("mathPrompt").textContent=mathPromptText();
-  const fb=$("mathFeedback");
-  fb.textContent="Great counting! Now tap the answer ⭐";
-  fb.className="math-feedback";
-  const box=$("mathAnswers");
-  box.classList.remove("locked");
-  box.classList.add("unlocking","warming");
-  const token=MH.token,unlockSeq=MH.unlockSeq;
-  setTimeout(()=>{
-    if(token!==MH.token||MH.phase!=="answering"||
-       MH.unlockSeq!==unlockSeq||active!=="math"||view!=="game")return;
-    MH.answersReady=true;
-    box.classList.remove("unlocking","warming");
-    box.querySelectorAll(".math-answer").forEach(btn=>{
-      btn.disabled=false;btn.tabIndex=0;
-      btn.setAttribute("aria-label","Answer "+btn.textContent);
-    });
-  },MATH_ANSWER_GUARD_MS);
-  sfx.check();
-  const hp=mathHeroPos(performance.now()/1000);
-  spawnMathConfetti(hp.x,hp.y,26,false);
-  speakMath((spokenCount?spokenCount+"! ":"")+
-    "Great counting! Now tap the answer.");
-}
-/* one picture tap = one count. Already-counted pictures never
-   recount, the added group waits its turn, faded subtraction
-   pictures explain themselves, and mashing is debounced — so
-   the only way to the answers is counting every picture */
-function tapMathObject(btn){
-  if(SHOT||mode!=="playing"||MH.lock||MH.celebrating||
-     MH.phase!=="counting")return;
-  if(MH.objectTapLocked)return;
-  MH.objectTapLocked=true;
-  setTimeout(()=>{MH.objectTapLocked=false;},MATH_OBJECT_DEBOUNCE_MS);
-  const q=MH.current,noun=MATH_NOUNS[mathKind()].one;
-  const fb=$("mathFeedback");
-  const nudge=()=>{
-    btn.classList.remove("just-counted");void btn.offsetWidth;
-    btn.classList.add("just-counted");
-    setTimeout(()=>btn.classList.remove("just-counted"),520);
-  };
-  if(btn.dataset.leaving==="1"){
-    nudge();sfx.bump();
-    fb.textContent="Those are going away — count the ones that are left! 👆";
-    fb.className="math-feedback count";
-    return;
-  }
-  const id=btn.dataset.countId;
-  if(MH.counted.has(id)){
-    nudge();
-    const badge=btn.querySelector(".math-count-badge");
-    fb.textContent="You counted that "+noun+": "+(badge?badge.textContent:"")+
-      ". Find another one! 👆";
-    fb.className="math-feedback count";
-    return;
-  }
-  if(q.op==="add"&&btn.dataset.group==="1"&&mathFirstGroupCounted()<q.a){
-    nudge();sfx.bump();
-    fb.textContent="Count the first group first! 👈";
-    fb.className="math-feedback count";
-    speakMath("Count the first group first!");
-    return;
-  }
-  MH.counted.add(id);
-  const n=MH.counted.size;
-  const badge=btn.querySelector(".math-count-badge");
-  if(badge)badge.textContent=n;
-  btn.classList.add("counted");
-  btn.setAttribute("aria-label","Counted "+n+": "+noun);
-  nudge();
-  /* a little rising note as the count climbs */
-  beep(520+n*45,.13,"triangle",.06,760+n*45);
-  if(n>=MH.countTotal){updateMathWaiting();unlockMathAnswers(n);}
-  else{
-    updateMathCountUI(MH.recounting);
-    speakMath(n+"!");
-  }
-}
-/* delegated taps on the picture tray and the answer row:
-   pointerdown for a snappy touch response, click for keyboard
-   (Enter) activation, with the click that follows a physical
-   tap suppressed so one tap never counts twice */
-let lastMathPointerKey="";
-function mathTapTarget(e,selector){
-  const btn=e.target&&e.target.closest?e.target.closest(selector):null;
-  if(!btn)return null;
-  const key=selector+":"+(btn.dataset.countId||btn.textContent);
-  if(e.type==="click"&&lastMathPointerKey===key)return null;
-  if(e.type==="pointerdown"){
-    lastMathPointerKey=key;
-    setTimeout(()=>{if(lastMathPointerKey===key)lastMathPointerKey="";},800);
-  }
-  return btn;
-}
-$("mathGroups").addEventListener("pointerdown",e=>{
-  const btn=mathTapTarget(e,".math-obj");if(btn)tapMathObject(btn);
-});
-$("mathGroups").addEventListener("click",e=>{
-  const btn=mathTapTarget(e,".math-obj");if(btn)tapMathObject(btn);
-});
-$("mathAnswers").addEventListener("pointerdown",e=>{
-  const btn=mathTapTarget(e,".math-answer");
-  if(btn)chooseMathAnswer(btn,Number(btn.textContent));
-});
-$("mathAnswers").addEventListener("click",e=>{
-  const btn=mathTapTarget(e,".math-answer");
-  if(btn)chooseMathAnswer(btn,Number(btn.textContent));
-});
-/* read the question aloud where the browser can; the sound
-   toggle (and screenshot mode) always wins */
-function speakMath(text){
-  if(SHOT||!soundOn||!text)return;
-  try{
-    if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")return;
-    window.speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);
-    u.rate=.92;u.pitch=1.08;
-    window.speechSynthesis.speak(u);
-  }catch(e){/* no speech here: the big text still works */}
-}
-function stopMathSpeech(){
-  try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(e){}
-}
-$("mathSpeak").addEventListener("click",()=>{
-  if(active!=="math"||SHOT)return;
-  speakMath(mathSpokenPrompt());
-});
-function resetMath(){
-  const cfg=MATH_LEVELS[level-1];
-  MH.total=cfg.total;MH.qIndex=0;MH.done=0;MH.correct=0;MH.firstTry=0;
-  MH.mistakes=0;MH.lock=false;MH.celebrating=false;MH.celebrateT=0;
-  MH.countedQuestions=0;MH.phase="counting";MH.recounting=false;
-  MH.confetti=[];MH.swingT=1;MH.swingFrom=0;MH.wiggle=0;
-  MH.used=new Set();MH.objOffset=mathRand(0,4);
-  MH.token++;
-  MH.current=genMathQuestion(level,MH.used);MH.used.add(MH.current.key);
-  MH.tried=new Set();
-  renderMathQuestion();
-}
-function spawnMathConfetti(x,y,n,rain){
-  const cols=["#ff5d73","#ffc93c","#3d9bff","#5ee07f","#9b6bff","#ff8a3c"];
-  const count=mathReduced()?Math.ceil(n/3):n;
-  for(let i=0;i<count;i++)
-    MH.confetti.push({x:rain?Math.random()*viewW:x+(Math.random()-.5)*90,
-      y:rain?-20-Math.random()*viewH*.3:y+(Math.random()-.5)*40,
-      vx:(Math.random()-.5)*(rain?60:260),vy:rain?60+Math.random()*90:-160-Math.random()*190,
-      rot:Math.random()*6.3,vr:(Math.random()-.5)*9,
-      size:6+Math.random()*7,color:cols[i%cols.length],t:0,life:1.6+Math.random()});
-}
-/* shuffle the choices so the right answer moves — remembering
-   "it was the middle one" can't help on the recount */
-function reshuffleMathChoices(){
-  const q=MH.current,old=q.choices.slice();
-  const oldCorrect=old.indexOf(q.answer);
-  for(let tries=0;tries<24;tries++){
-    const shuffled=old.slice().sort(()=>Math.random()-.5);
-    if(shuffled.indexOf(q.answer)!==oldCorrect){q.choices=shuffled;return;}
-  }
-  q.choices=[old[1],old[2],old[0]];
-}
-/* a wrong answer doesn't just dim that button: everything locks,
-   the badges clear, the answers reshuffle and the hero asks for
-   a recount — tapping through the choices gets nowhere */
-function beginMathRecount(){
-  const noun=MATH_NOUNS[mathKind()].one;
-  MH.counted=new Set();MH.recounting=true;MH.answersReady=false;
-  MH.objectTapLocked=false;MH.phase="counting";MH.lock=false;
-  mathObjectButtons().forEach(btn=>{
-    btn.classList.remove("counted","just-counted");
-    const badge=btn.query
+  return MAZ

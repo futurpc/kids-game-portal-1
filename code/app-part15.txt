@@ -1,4 +1,1341 @@
-Selector(".math-count-badge");
+E_PORTAL_URL+"?join="+(code||[]).join("");
+}
+/* ?join=537 (animal digits) or ?join=cow-frog-duck; ?maze= too */
+function mazeJoinCodeFromUrl(){
+  try{
+    const q=new URLSearchParams(location.search);
+    const raw=(q.get("join")||q.get("maze")||"").trim().toLowerCase();
+    if(/^[0-7]{3}$/.test(raw))return raw.split("").map(Number);
+    const names=raw.split(/[-, ]+/).filter(Boolean);
+    if(names.length===3){
+      const code=names.map(n=>MAZE_ANIMAL_NAMES.indexOf(n));
+      if(code.every(i=>i>=0))return code;
+    }
+  }catch(e){}
+  return null;
+}
+let mazePendingJoin=null; /* join link waiting for a profile pick */
+function mazeAutoJoinFromLink(){
+  if(typeof SHOT!=="undefined"&&SHOT)return;
+  const code=mazePendingJoin||mazeJoinCodeFromUrl();
+  if(!code)return;
+  if(typeof activeProfile!=="function"||!activeProfile()){
+    mazePendingJoin=code; /* profile picker first, then join */
+    return;
+  }
+  mazePendingJoin=null;
+  if(MZNET.role==="guest"&&MZNET.code&&
+     MZNET.code.join("")===code.join(""))return;
+  /* consume the link so a later refresh doesn't re-join */
+  try{
+    const q=new URLSearchParams(location.search);
+    q.delete("join");q.delete("maze");
+    const rest=q.toString();
+    history.replaceState(null,"",
+      location.pathname+(rest?"?"+rest:"")+location.hash);
+  }catch(e){}
+  goLevels("maze");
+  MZNET.role="guest";MZNET.typed=code.slice();MZNET.code=code.slice();
+  MZNET.status="Joining the room…";MZNET.retrying=false;
+  mazeShowLobby("room");refreshMazeModeBar("maze");
+  mazeNetJoin();
+}
+/* QR code for the join link, drawn client-side (lazy CDN lib,
+   same pattern as PeerJS — an online room needs internet
+   anyway; the animal code + link still show if it fails) */
+let mazeQrLibPromise=null;
+function mazeLoadQr(){
+  if(window.qrcode)return Promise.resolve();
+  if(mazeQrLibPromise)return mazeQrLibPromise;
+  mazeQrLibPromise=new Promise((resolve,reject)=>{
+    const sc=document.createElement("script");
+    sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+    sc.onload=()=>window.qrcode?resolve():reject(new Error("no qrcode"));
+    sc.onerror=reject;
+    document.head.appendChild(sc);
+  });
+  return mazeQrLibPromise;
+}
+function mazeDrawQr(canvas,text){
+  const qr=qrcode(4,"M"); /* 33x33 modules, fits the join link */
+  qr.addData(text);qr.make();
+  const n=qr.getModuleCount(),quiet=4,scale=8;
+  canvas.width=canvas.height=(n+quiet*2)*scale;
+  const g=canvas.getContext("2d");
+  g.fillStyle="#fff";g.fillRect(0,0,canvas.width,canvas.height);
+  g.fillStyle="#10131f";
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)
+    if(qr.isDark(y,x))
+      g.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);
+}
+const MZNET={view:null,role:null,peer:null,conn:null,code:null,
+  typed:[],ok:false,other:null,status:"",guestInGame:false,
+  guestLeft:false,guestEnded:false,intentional:false,
+  tickAcc:0,joinTimer:0,retryTimer:0,retrying:false};
+function mazeMyName(){
+  const p=typeof activeProfile==="function"?activeProfile():null;
+  return p&&p.name?String(p.name).slice(0,20):"Player";
+}
+function mazeOtherName(){
+  return MZNET.other&&MZNET.other.name?MZNET.other.name:"your friend";
+}
+let mazeBannerTimer=0;
+function mazeBanner(text,ms){
+  const b=$("mazeNetBanner");if(!b)return;
+  if(!text){b.classList.remove("show");b.textContent="";
+    MZ._bannerAt=0;return;}
+  b.textContent=text;b.classList.add("show");
+  /* timed banners live out their ms even while state packets
+     stream in; untimed ones ("waiting…") clear on the next */
+  MZ._bannerAt=ms?performance.now()+ms:0;
+  clearTimeout(mazeBannerTimer);
+  if(ms)mazeBannerTimer=setTimeout(()=>mazeBanner(""),ms);
+}
+function mazeLevelSub(){
+  if(MZNET.role==="guest"&&MZNET.ok)
+    return "🌐 With "+mazeOtherName()+" — they pick the level, you join free!";
+  if(MZNET.role==="guest")
+    return "🌐 Joining the room…";
+  if(MZNET.role==="host"&&MZNET.ok)
+    return "🌐 With "+mazeOtherName()+" — pick a level together!";
+  if(MZNET.role==="host")
+    return "🌐 Room open — friend can join any time";
+  return "";
+}
+function refreshMazeModeBar(game){
+  const bar=$("mazeModeBar");if(!bar)return;
+  bar.classList.toggle("show",game==="maze");
+  $("levelView").classList.toggle("maze-levels",game==="maze");
+  $("levelGrid").classList.toggle("guest-waiting",
+    game==="maze"&&MZNET.role==="guest");
+  if(game!=="maze")return;
+  const solo=$("mazeSoloBtn"),online=$("mazeOnlineBtn"),
+        note=$("mazeModeNote");
+  const isOnline=!!MZNET.role;
+  solo.classList.toggle("sel",!isOnline);
+  solo.setAttribute("aria-pressed",!isOnline?"true":"false");
+  online.classList.toggle("sel",isOnline);
+  online.setAttribute("aria-pressed",isOnline?"true":"false");
+  online.textContent=MZNET.ok?"🌐 With "+mazeOtherName()
+    :MZNET.role==="host"?"🌐 Room waiting…"
+    :MZNET.role==="guest"?"🌐 Joining…":"🌐 2 players online";
+  if(MZNET.role==="guest"&&MZNET.ok)
+    note.innerHTML="🌐 Connected with <b>"+escapeHtml(mazeOtherName())+
+      "</b> — they pick the level and pay the 🎟️, you join <b>free</b>. Waiting…";
+  else if(MZNET.role==="guest")
+    note.innerHTML="🌐 "+escapeHtml(MZNET.status||"Joining the room…");
+  else if(MZNET.role==="host"&&MZNET.ok)
+    note.innerHTML="🌐 Connected with <b>"+escapeHtml(mazeOtherName())+
+      "</b> — pick a level! You pay the 🎟️, they join <b>free</b>.";
+  else if(MZNET.role==="host")
+    note.innerHTML="🌐 Room open — tap <b>2 players online</b> for the QR code, "+
+      "join link and animals. Pick a level to start; your friend can join mid-game.";
+  else
+    note.innerHTML="🟡 Solo — or tap <b>2 players online</b> to team up with a "+
+      "teal Chomp on another screen!";
+  const sub=mazeLevelSub();
+  if(sub)$("levelSub").textContent=sub;
+}
+function refreshMazeControls(){
+  const pad=$("padMaze");if(!pad)return;
+  pad.classList.toggle("online",MZ.mode==="host"||MZ.mode==="guest");
+  pad.classList.toggle("guest",MZ.mode==="guest");
+  $("mzPadLabel1").textContent=MZ.mode==="guest"
+    ?"🩵 You · Arrows / WASD"
+    :MZ.mode==="host"?"🟡 You · Arrows / WASD"
+    :"🟡 You · Arrows / WASD";
+  $("mzPadCenter1").textContent=MZ.mode==="guest"?"🩵":"🟡";
+}
+function prepareMazeStart(opts){
+  opts=opts||{};
+  if(opts.mazeGuest){
+    /* autopilot (if secretly on) stays on across levels in
+       the same room; it only ever drives my own Chomp */
+    MZ.mode="guest";MZ.players=2;
+    MZ.pendingSession=opts.session||0;
+    MZ.name1=mazeOtherName();MZ.name2=mazeMyName();
+    MZNET.guestLeft=false;MZNET.guestEnded=false;
+    MZ.lastStateAt=performance.now();
+  }else if(MZNET.role==="host"){
+    MZ.mode="host";MZ.players=2;
+    MZ.name1=mazeMyName();MZ.name2=mazeOtherName();
+    MZNET.guestInGame=!!MZNET.ok;
+    MZNET.guestEnded=false;
+  }else{
+    /* solo: one Chomp, no autopilot, no robot player */
+    MZ.mode="solo";MZ.players=1;mazeAutoReset();
+    MZ.name1="Chomp";MZ.name2="Player 2";
+  }
+  mazeBanner("");
+  refreshMazeControls();
+}
+function mazeGameSub(l){
+  if(MZ.mode==="host")return "Level "+l+" · 🌐 with "+mazeOtherName();
+  if(MZ.mode==="guest")return "Level "+l+" · 🌐 with "+mazeOtherName();
+  return "Level "+l;
+}
+function mazeStartBlocked(){
+  if(MZNET.role==="guest"){
+    sfx.bump();
+    if(MZNET.ok)mazeShowLobby("room");
+    else mazeShowLobby(MZNET.code||MZNET.typed.length?"room":"choose");
+    return true;
+  }
+  return false;
+}
+function mazeIntroOverlay(){
+  refreshMazeControls();
+  const btn=$("ovBtn");
+  if(MZ.mode==="guest"){
+    btn.textContent="⏳ Waiting for "+mazeOtherName()+" to start…";
+    btn.disabled=true;
+  }else{
+    btn.disabled=false;
+    if(MZ.mode==="host"){
+      btn.textContent=MZNET.ok?"▶ Start together":"▶ Start — friend can join in";
+      mazeSendLevel();
+    }
+  }
+}
+function mazeLeaveGame(){
+  mazeBanner("");
+  if(MZ.mode==="host"){
+    MZNET.guestInGame=false;
+    mazeNetSend({t:"menu"});
+  }else if(MZ.mode==="guest"){
+    MZNET.guestLeft=true;
+    mazeNetSend({t:"leave-game"});
+  }
+}
+/* ---------------- lobby UI ---------------- */
+function mazeShowLobby(view){
+  MZNET.view=view||(MZNET.role?"room":"choose");
+  $("mazeLobbySheet").classList.add("show");
+  mazeRenderLobby();
+}
+function hideMazeLobby(){
+  MZNET.view=null;
+  $("mazeLobbySheet").classList.remove("show");
+}
+function mazeRenderLobby(){
+  if(!MZNET.view)return;
+  const card=$("mazeLobbyCard");
+  const me=escapeHtml(mazeMyName());
+  let h="";
+  if(MZNET.view==="choose"){
+    h='<h3 id="mazeLobbyTitle">🌐 2 players online</h3>'+
+      "<p>Play Maze Muncher together on two screens! Both Chomps munch "+
+      "the same dots and share the score and hearts.<br>"+
+      "The host picks the level and pays the 🎟️ — the guest joins <b>free</b>.</p>"+
+      '<div class="mz-lobby-big">'+
+      '<button type="button" id="mzMakeRoom"><span class="mz-lobby-ico">🟡</span>'+
+      "Make a room<small>Show a QR code + join link on this screen</small></button>"+
+      '<button type="button" id="mzJoinRoom"><span class="mz-lobby-ico">🩵</span>'+
+      "Join a room<small>Scan their QR code, or tap their animals</small></button></div>"+
+      '<p class="mz-lobby-status">Playing as <b>'+me+"</b></p>"+
+      '<div class="row"><button type="button" class="btn" id="mzLobbyClose">Close</button></div>';
+  }else if(MZNET.role==="host"){
+    const code=MZNET.code
+      ?MZNET.code.map(i=>'<span aria-label="'+MAZE_ANIMAL_NAMES[i]+'">'+
+          MAZE_ANIMALS[i]+"</span>").join("")
+      :"<span></span><span></span><span></span>";
+    const link=MZNET.code?mazeJoinLink(MZNET.code):"";
+    h='<h3 id="mazeLobbyTitle">🟡 Your room</h3>'+
+      "<p>Playing as <b>"+me+"</b>. On the other device, <b>scan the QR code</b> "+
+      "or open the join link — or tap <b>2 players online → Join a room</b> "+
+      "and tap these animals:</p>"+
+      '<div class="mz-share">'+
+      '<div class="mz-qr" id="mzQrBox">'+
+        (MZNET.code
+          ?'<canvas id="mzQrCanvas" role="img" aria-label="QR code to join this Maze Muncher room"></canvas>'
+          :'<div class="mz-qr-fallback">Making your room…</div>')+
+      "</div>"+
+      '<div class="mz-share-side">'+
+      '<div class="mz-code">'+code+"</div>"+
+      (MZNET.code
+        ?'<div class="mz-link-row">'+
+          '<input id="mzJoinLink" readonly value="'+link+'" aria-label="Join link">'+
+          '<button type="button" class="btn" id="mzCopyLink">📋 Copy link</button></div>'+
+          "<p>Guest joins <b>free</b> — you pick the level and pay the 🎟️.</p>"
+        :"")+
+      "</div></div>"+
+      '<p class="mz-lobby-status" aria-live="polite">'+
+        escapeHtml(MZNET.status||"Waiting for the other player…")+"</p>"+
+      '<div class="row">'+
+      '<button type="button" class="btn primary" id="mzLobbyPick"'+
+        (MZNET.code?"":" disabled")+">"+
+        (MZNET.ok?"▶ Pick a level together":"▶ Pick a level — friend can join in")+
+      "</button>"+
+      '<button type="button" class="btn" id="mzLobbyStop">Stop room</button>'+
+      '<button type="button" class="btn" id="mzLobbyClose">Close</button></div>';
+  }else{
+    const slots=[0,1,2].map(k=>"<span>"+
+      (MZNET.typed[k]!=null?MAZE_ANIMALS[MZNET.typed[k]]:"")+"</span>").join("");
+    const zoo=!MZNET.ok&&MZNET.typed.length<3
+      ?'<div class="mz-zoo">'+MAZE_ANIMALS.map((a,i)=>
+          '<button type="button" data-mz-animal="'+i+'" aria-label="'+
+          MAZE_ANIMAL_NAMES[i]+'">'+a+"</button>").join("")+"</div>":"";
+    h='<h3 id="mazeLobbyTitle">🩵 Join a room</h3>'+
+      "<p>Playing as <b>"+me+"</b>. Tap the 3 animals you see on the "+
+      "other screen:</p>"+
+      '<div class="mz-code">'+slots+"</div>"+zoo+
+      '<p class="mz-lobby-status" aria-live="polite">'+
+        escapeHtml(MZNET.status||
+          (MZNET.ok?"Connected! Waiting for "+mazeOtherName()+" to pick a level…"
+                   :""))+"</p>"+
+      '<div class="row">'+
+      (MZNET.ok
+        ?'<button type="button" class="btn primary" disabled>⏳ Waiting for '+
+          escapeHtml(mazeOtherName())+" to pick a level…</button>":"")+
+      '<button type="button" class="btn" id="mzLobbyStop">'+
+        (MZNET.ok?"Stop 2 players":"Back")+"</button>"+
+      '<button type="button" class="btn" id="mzLobbyClose">Close</button></div>';
+  }
+  card.innerHTML=h;
+  const on=(id,fn)=>{const el=$(id);if(el)el.addEventListener("click",fn);};
+  if(MZNET.role==="host"&&MZNET.code){
+    const link=mazeJoinLink(MZNET.code);
+    const draw=()=>{
+      const cv2=$("mzQrCanvas");
+      if(!cv2||!MZNET.code||mazeJoinLink(MZNET.code)!==link)return;
+      try{mazeDrawQr(cv2,link);}
+      catch(e){
+        const box=$("mzQrBox");
+        if(box)box.innerHTML='<div class="mz-qr-fallback">QR code could not '+
+          "load — use the join link or the animals.</div>";
+      }
+    };
+    if(window.qrcode)draw();
+    else mazeLoadQr().then(draw).catch(()=>{
+      const box=$("mzQrBox");
+      if(box&&MZNET.code&&mazeJoinLink(MZNET.code)===link)
+        box.innerHTML='<div class="mz-qr-fallback">QR code could not '+
+          "load — use the join link or the animals.</div>";
+    });
+    on("mzCopyLink",async()=>{
+      const btn=$("mzCopyLink"),input=$("mzJoinLink");
+      let copied=false;
+      try{
+        await navigator.clipboard.writeText(link);copied=true;
+      }catch(e){
+        if(input){
+          input.focus();input.select();
+          try{copied=document.execCommand("copy");}catch(e2){}
+        }
+      }
+      if(btn){
+        btn.textContent=copied?"✅ Copied!":"Select + copy ↑";
+        setTimeout(()=>{const b=$("mzCopyLink");
+          if(b)b.textContent="📋 Copy link";},1800);
+      }
+      sfx.pop();
+    });
+  }
+  on("mzLobbyClose",()=>{sfx.pop();hideMazeLobby();});
+  on("mzMakeRoom",()=>{sfx.pop();mazeNetHost();});
+  on("mzJoinRoom",()=>{
+    sfx.pop();MZNET.role="guest";MZNET.typed=[];MZNET.code=null;
+    MZNET.status="";MZNET.retrying=false;
+    mazeShowLobby("room");refreshMazeModeBar("maze");
+  });
+  on("mzLobbyPick",()=>{sfx.pop();hideMazeLobby();refreshMazeModeBar("maze");});
+  on("mzLobbyStop",()=>{
+    sfx.pop();mazeNetStop(true);
+    if(view==="levels"&&active==="maze")goLevels("maze");
+    mazeShowLobby("choose");
+  });
+  card.querySelectorAll("[data-mz-animal]").forEach(b=>
+    b.addEventListener("click",()=>{
+      const i=Number(b.dataset.mzAnimal);
+      MZNET.typed.push(i);sfx.pop();
+      if(MZNET.typed.length>=3){
+        MZNET.code=MZNET.typed.slice(0,3);
+        MZNET.retrying=false;
+        mazeNetJoin();
+      }else mazeRenderLobby();
+    }));
+}
+$("mazeLobbySheet").addEventListener("click",e=>{
+  if(e.target.id==="mazeLobbySheet")hideMazeLobby();
+});
+$("mazeSoloBtn").addEventListener("click",()=>{
+  sfx.pop();
+  if(MZNET.role)mazeNetStop(true);
+  refreshMazeModeBar("maze");
+  $("levelSub").textContent=passBalance>0
+    ?"🎟️ 1 per play · 2 to unlock + play"
+    :"No 🎟️ passes — play a learning game!";
+});
+$("mazeOnlineBtn").addEventListener("click",()=>{
+  sfx.pop();
+  mazeShowLobby(MZNET.role?"room":"choose");
+});
+/* SECRET: tap the "Level N" pill 5 times quickly (each tap
+   within 1.5s of the last) to toggle autopilot for your own
+   Chomp in a 2-player online room. Solo: nothing happens.
+   No visible button or menu entry anywhere, and the other
+   player is never told. */
+let mazeSecretTaps=0,mazeSecretLast=0;
+$("gameTitles").addEventListener("click",()=>{
+  if(view!=="game"||active!=="maze")return;
+  const now=performance.now();
+  if(now-mazeSecretLast>1500)mazeSecretTaps=0;
+  mazeSecretLast=now;mazeSecretTaps++;
+  if(mazeSecretTaps>=5){
+    mazeSecretTaps=0;mazeSecretLast=0;
+    mazeToggleAutoPilot();
+  }
+});
+/* ---------------- PeerJS transport ---------------- */
+function mazeLoadPeer(){
+  if(window.Peer)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const sc=document.createElement("script");
+    sc.src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+    sc.onload=()=>window.Peer?resolve():reject(new Error("no Peer"));
+    sc.onerror=reject;
+    document.head.appendChild(sc);
+  });
+}
+function mazeNetSend(m){
+  if(MZNET.conn&&MZNET.conn.open){
+    try{MZNET.conn.send(m);}catch(e){}
+  }
+}
+async function mazeNetHost(){
+  mazeNetStop(false);
+  MZNET.role="host";MZNET.ok=false;MZNET.other=null;
+  MZNET.guestInGame=false;MZNET.code=null;MZNET.typed=[];
+  MZNET.intentional=false;MZNET.status="Making a room…";
+  mazeShowLobby("room");refreshMazeModeBar("maze");
+  try{await mazeLoadPeer();}
+  catch(e){
+    MZNET.status="Could not load the online helper. Is the internet on?";
+    mazeRenderLobby();refreshMazeModeBar("maze");return;
+  }
+  if(MZNET.role!=="host")return;
+  const open=()=>{
+    if(MZNET.role!=="host")return;
+    MZNET.code=[0,0,0].map(()=>Math.floor(Math.random()*8));
+    let peer;
+    try{peer=new Peer(MAZE_PEER_PREFIX+MZNET.code.join(""));}
+    catch(e){
+      MZNET.status="Online play is not supported in this browser.";
+      mazeRenderLobby();return;
+    }
+    MZNET.peer=peer;
+    peer.on("open",()=>{
+      if(MZNET.peer!==peer)return;
+      MZNET.status=MZNET.ok?"Connected with "+mazeOtherName()+"!"
+        :"Waiting for the other player…";
+      mazeRenderLobby();refreshMazeModeBar("maze");
+    });
+    peer.on("connection",conn=>{
+      if(MZNET.peer===peer)mazeNetAttach(conn);
+    });
+    peer.on("disconnected",()=>{
+      if(MZNET.peer===peer&&!peer.destroyed)
+        setTimeout(()=>{try{peer.reconnect();}catch(e){}},1500);
+    });
+    peer.on("error",err=>{
+      if(MZNET.peer!==peer)return;
+      if(err&&err.type==="unavailable-id"){
+        try{peer.destroy();}catch(e){}
+        open(); /* animal code taken: roll a new one */
+      }else if(!MZNET.ok){
+        MZNET.status="Could not reach the room server. Try again.";
+        mazeRenderLobby();refreshMazeModeBar("maze");
+      }
+    });
+  };
+  open();
+}
+async function mazeNetJoin(){
+  MZNET.role="guest";MZNET.intentional=false;
+  MZNET.status=MZNET.retrying?"Reconnecting to the room…"
+    :"Looking for the room…";
+  mazeRenderLobby();refreshMazeModeBar("maze");
+  try{await mazeLoadPeer();}
+  catch(e){
+    MZNET.status="Could not load the online helper. Is the internet on?";
+    MZNET.typed=[];mazeRenderLobby();refreshMazeModeBar("maze");return;
+  }
+  if(MZNET.role!=="guest"||!MZNET.code)return;
+  if(!MZNET.peer||MZNET.peer.destroyed){
+    let peer;
+    try{peer=new Peer();}
+    catch(e){
+      MZNET.status="Online play is not supported in this browser.";
+      mazeRenderLobby();return;
+    }
+    MZNET.peer=peer;
+    peer.on("error",err=>{
+      if(MZNET.peer!==peer||MZNET.ok)return;
+      if(err&&err.type==="peer-unavailable"){
+        if(!MZNET.retrying)mazeJoinFail();
+      }else if(!MZNET.retrying){
+        MZNET.status="Could not reach the room server. Try again.";
+        MZNET.typed=[];mazeRenderLobby();refreshMazeModeBar("maze");
+      }
+    });
+    peer.on("disconnected",()=>{
+      if(MZNET.peer===peer&&!peer.destroyed)
+        setTimeout(()=>{try{peer.reconnect();}catch(e){}},1500);
+    });
+  }
+  const peer=MZNET.peer;
+  const go=()=>{
+    if(MZNET.peer!==peer||MZNET.role!=="guest"||!MZNET.code)return;
+    mazeNetAttach(peer.connect(
+      MAZE_PEER_PREFIX+MZNET.code.join(""),{reliable:true}));
+    clearTimeout(MZNET.joinTimer);
+    MZNET.joinTimer=setTimeout(()=>{
+      if(!MZNET.ok&&!MZNET.retrying)mazeJoinFail();
+    },10000);
+  };
+  if(peer.open)go();else peer.once("open",go);
+}
+function mazeJoinFail(){
+  if(MZNET.ok)return;
+  MZNET.typed=[];MZNET.code=null;
+  MZNET.status="No room with those animals. Try again!";
+  sfx.bump();mazeRenderLobby();refreshMazeModeBar("maze");
+}
+function mazeNetAttach(conn){
+  const old=MZNET.conn;
+  MZNET.conn=conn;
+  if(old&&old!==conn){try{old.close();}catch(e){}}
+  conn.on("open",()=>{
+    if(MZNET.conn!==conn)return;
+    MZNET.ok=true;MZNET.retrying=false;
+    clearTimeout(MZNET.joinTimer);clearInterval(MZNET.retryTimer);
+    MZNET.status="Connected!";
+    mazeNetSend({t:"hi",name:mazeMyName()});
+    mazeRenderLobby();refreshMazeModeBar("maze");
+  });
+  conn.on("data",m=>{if(MZNET.conn===conn)mazeNetOnMsg(m);});
+  conn.on("close",()=>{
+    if(MZNET.conn!==conn)return;
+    MZNET.conn=null;MZNET.ok=false;
+    if(!MZNET.intentional)mazeNetLost();
+  });
+  conn.on("error",()=>{});
+}
+function mazeNetLost(){
+  if(MZNET.role==="host"){
+    MZNET.guestInGame=false;
+    if(MZ.chomp2)MZ.chomp2.active=false;
+    MZNET.status="Friend disconnected — waiting for them to rejoin…";
+    if(view==="game"&&active==="maze")
+      mazeBanner("🌐 "+mazeOtherName()+
+        " disconnected — keep playing, they can rejoin!",3600);
+  }else if(MZNET.role==="guest"){
+    MZNET.status="Lost the room. Trying again…";
+    if(view==="game"&&active==="maze")
+      mazeBanner("🌐 Connection lost — reconnecting…");
+    if(MZNET.code&&!MZNET.intentional){
+      MZNET.retrying=true;
+      clearInterval(MZNET.retryTimer);
+      MZNET.retryTimer=setInterval(()=>{
+        if(MZNET.ok||MZNET.role!=="guest"){
+          clearInterval(MZNET.retryTimer);return;
+        }
+        mazeNetJoin();
+      },4000);
+    }
+  }
+  mazeRenderLobby();refreshMazeModeBar("maze");
+}
+function mazeNetStop(notify){
+  mazeAutoReset(); /* leaving the room ends autopilot too */
+  if(!MZNET.role&&!MZNET.peer&&!MZNET.conn)return;
+  if(notify)mazeNetSend({t:"bye"});
+  MZNET.intentional=true;
+  clearTimeout(MZNET.joinTimer);clearInterval(MZNET.retryTimer);
+  const conn=MZNET.conn,peer=MZNET.peer;
+  MZNET.conn=null;MZNET.peer=null;
+  try{if(conn)conn.close();}catch(e){}
+  try{if(peer)peer.destroy();}catch(e){}
+  MZNET.role=null;MZNET.ok=false;MZNET.other=null;MZNET.code=null;
+  MZNET.typed=[];MZNET.status="";MZNET.guestInGame=false;
+  MZNET.guestLeft=false;MZNET.guestEnded=false;MZNET.retrying=false;
+  if(MZ.chomp2)MZ.chomp2.active=false;
+  if(MZ.mode==="host"||MZ.mode==="guest"){
+    MZ.mode="solo";refreshMazeControls();
+  }
+  mazeBanner("");
+  hideMazeLobby();
+  if(view==="levels"&&active==="maze")refreshMazeModeBar("maze");
+}
+/* ---------------- state sync ---------------- */
+function mazePackActor(c){
+  if(!c)return null;
+  return [Math.round(c.x*1000)/1000,Math.round(c.y*1000)/1000,
+    c.dir?c.dir.x:0,c.dir?c.dir.y:0,c.face.x,c.face.y,
+    Math.round(c.mouth*100)/100,c.moving?1:0,c.active?1:0];
+}
+function mazeMakeNetState(){
+  return {t:"st",session:MZ.session,epoch:MZ.epoch,level:level,
+    mode:mode,state:MZ.state,stateT:MZ.stateT,readyT:MZ.readyT,
+    elapsed:elapsed,score:MZ.score,lives:MZ.lives,eaten:MZ.eaten,
+    dotsLeft:MZ.dotsLeft,dotsTotal:MZ.dotsTotal,
+    frightT:MZ.frightT,chain:MZ.chain,invulnT:MZ.invulnT,
+    freezeT:MZ.freezeT,dyingWho:MZ.dyingWho,
+    grid:MZ.grid.map(r=>r.join("")).join("/"),
+    fruit:{x:MZ.fruit.x,y:MZ.fruit.y,active:MZ.fruit.active,
+           spawned:MZ.fruit.spawned,t:MZ.fruit.t},
+    chomp:mazePackActor(MZ.chomp),
+    chomp2:mazePackActor(MZ.chomp2),
+    ghosts:MZ.ghosts.map(g=>[
+      Math.round(g.x*1000)/1000,Math.round(g.y*1000)/1000,
+      g.dir?g.dir.x:0,g.dir?g.dir.y:0,g.state,g.delay||0])};
+}
+function mazeApplyActor(c,a){
+  if(!c||!Array.isArray(a))return;
+  const num=(v,d)=>Number.isFinite(v)?v:d;
+  c.x=num(a[0],c.x);c.y=num(a[1],c.y);
+  c.dir=(a[2]||a[3])?{x:num(a[2],0),y:num(a[3],0)}:null;
+  c.face={x:num(a[4],c.face.x),y:num(a[5],c.face.y)};
+  c.want=c.dir?{x:c.dir.x,y:c.dir.y}:c.want;
+  c.mouth=num(a[6],c.mouth);c.moving=!!a[7];c.active=!!a[8];
+}
+function mazeApplyNetState(m){
+  if(!m||typeof m!=="object")return false;
+  if(view!=="game"||active!=="maze"||MZ.mode!=="guest"||
+     m.session!==MZ.session){
+    /* reconnect / late join: build the level, then apply */
+    if(Number.isInteger(m.level)&&m.level>=1&&m.level<=5&&
+       !MZNET.guestLeft){
+      hideMazeLobby();
+      startLevel("maze",m.level,
+        {mazeGuest:true,session:m.session,free:true});
+    }else return false;
+  }
+  const num=(v,d)=>Number.isFinite(v)?v:d;
+  const epochChanged=m.epoch!==MZ.epoch;
+  MZ.epoch=num(m.epoch,MZ.epoch);
+  MZ.state=typeof m.state==="string"?m.state:MZ.state;
+  MZ.stateT=num(m.stateT,0);MZ.readyT=num(m.readyT,0);
+  elapsed=num(m.elapsed,elapsed);
+  MZ.score=num(m.score,MZ.score);MZ.lives=num(m.lives,MZ.lives);
+  MZ.eaten=num(m.eaten,MZ.eaten);
+  MZ.dotsLeft=num(m.dotsLeft,MZ.dotsLeft);
+  MZ.dotsTotal=num(m.dotsTotal,MZ.dotsTotal);
+  MZ.frightT=num(m.frightT,0);MZ.chain=num(m.chain,0);
+  MZ.invulnT=num(m.invulnT,0);MZ.freezeT=num(m.freezeT,0);
+  MZ.dyingWho=m.dyingWho===2?2:1;
+  if(typeof m.grid==="string"){
+    const rows=m.grid.split("/");
+    if(rows.length===MZ.rows&&
+       rows.every(r=>r.length===MZ.cols))
+      MZ.grid=rows.map(r=>r.split(""));
+  }
+  /* predicted dots the host confirmed (or that never landed) */
+  const now=performance.now();
+  for(const [key,t0] of [...MZ.netAte]){
+    const x=key%MZ.cols,y=Math.floor(key/MZ.cols);
+    if(MZ.grid[y][x]===" "||now-t0>1500)MZ.netAte.delete(key);
+  }
+  if(m.fruit&&typeof m.fruit==="object"){
+    MZ.fruit.x=num(m.fruit.x,MZ.fruit.x);
+    MZ.fruit.y=num(m.fruit.y,MZ.fruit.y);
+    MZ.fruit.active=!!m.fruit.active;
+    MZ.fruit.spawned=!!m.fruit.spawned;
+    MZ.fruit.t=num(m.fruit.t,0);
+    if(!MZ.fruit.active)MZ.netFruitAt=0;
+  }
+  mazeApplyActor(MZ.chomp,m.chomp);
+  if(epochChanged&&MZ.chomp2){
+    /* death reset / respawn: snap the local teal Chomp home */
+    mazeApplyActor(MZ.chomp2,m.chomp2);
+    if(MZ.chomp2){MZ.chomp2.rx=MZ.chomp2.x;MZ.chomp2.ry=MZ.chomp2.y;}
+    MZ.netAte.clear();MZ.netFruitAt=0;
+  }else if(MZ.chomp2&&Array.isArray(m.chomp2)){
+    MZ.chomp2.active=!!m.chomp2[8];
+  }
+  if(Array.isArray(m.ghosts)){
+    m.ghosts.forEach((a,i)=>{
+      const g=MZ.ghosts[i];if(!g||!Array.isArray(a))return;
+      g.x=num(a[0],g.x);g.y=num(a[1],g.y);
+      g.dir=(a[2]||a[3])?{x:num(a[2],0),y:num(a[3],0)}:g.dir;
+      if(["house","leaving","active","eyes","entering"].includes(a[4]))
+        g.state=a[4];
+      g.delay=num(a[5],0);
+    });
+  }
+  MZ.lastStateAt=now;
+  if(now>=(MZ._bannerAt||0)&&$("mazeNetBanner").classList.contains("show")&&
+     mode==="playing")mazeBanner("");
+  /* follow the host's mode */
+  if(m.mode==="playing"&&mode!=="playing"&&mode!=="over"){
+    hideOverlay();mode="playing";$("pauseBtn").textContent="⏸";
+  }else if(m.mode==="paused"&&mode==="playing"){
+    mode="paused";$("pauseBtn").textContent="▶";
+    showOverlay("⏸ Paused by "+mazeOtherName(),
+      "Hang tight — the maze is waiting for both of you.",
+      "⏳ Waiting…",()=>{},
+      "Levels",()=>{mazeLeaveGame();goLevels("maze");});
+    $("ovBtn").disabled=true;
+  }else if(m.mode==="intro"&&mode!=="intro"&&mode!=="over"){
+    mode="intro";
+  }
+  updateMazeHud();
+  return true;
+}
+function mazeSendLevel(){
+  if(MZ.mode!=="host"||!MZNET.ok)return;
+  MZNET.guestInGame=true;MZNET.guestEnded=false;
+  if(MZ.chomp2)MZ.chomp2.active=true;
+  mazeNetSend({t:"lv",level:level,session:MZ.session,
+               name:mazeMyName()});
+  mazeNetSend(mazeMakeNetState());
+}
+function mazeHostGo(){
+  if(MZ.mode!=="host")return;
+  mazeNetSend({t:"go"});
+  mazeNetSend(mazeMakeNetState());
+}
+function mazeSendPause(paused){
+  if(MZ.mode!=="host")return;
+  mazeNetSend({t:"pause",paused:!!paused});
+  mazeNetSend(mazeMakeNetState());
+}
+function mazeSendFx(kind,x,y,pts){
+  if(MZ.mode!=="host"||!MZNET.ok)return;
+  mazeNetSend({t:"fx",kind:kind,x:x,y:y,pts:pts||0});
+}
+function mazeSendEnd(win,starCount){
+  if(MZ.mode!=="host"||!MZNET.ok)return;
+  MZNET.guestEnded=true;
+  mazeNetSend({t:"end",win:!!win,stars:starCount||0,
+    score:MZ.score,lives:MZ.lives,eaten:MZ.eaten,
+    dotsTotal:MZ.dotsTotal,elapsed:elapsed,level:level});
+  mazeNetSend(mazeMakeNetState());
+}
+function mazeNetTick(dt){
+  MZNET.tickAcc+=dt;
+  if(MZNET.tickAcc<0.05)return; /* ~20 syncs/second */
+  MZNET.tickAcc=0;
+  if(!MZNET.ok||view!=="game"||active!=="maze")return;
+  if(MZ.mode==="host"){
+    mazeNetSend(mazeMakeNetState());
+    /* guest silent for a while: park the teal Chomp */
+    if(MZNET.guestInGame&&MZ.lastGuestAt&&
+       performance.now()-MZ.lastGuestAt>4000&&
+       MZ.chomp2&&MZ.chomp2.active){
+      MZ.chomp2.active=false;
+      mazeBanner("⏳ Waiting for "+mazeOtherName()+"'s screen…",3000);
+    }
+  }else if(MZ.mode==="guest"&&MZ.chomp2){
+    const c=MZ.chomp2;
+    mazeNetSend({t:"p",session:MZ.session,epoch:MZ.epoch,
+      x:Math.round(c.x*1000)/1000,y:Math.round(c.y*1000)/1000,
+      dir:c.dir?[c.dir.x,c.dir.y]:null,
+      want:c.want?[c.want.x,c.want.y]:null,
+      face:[c.face.x,c.face.y],
+      mouth:Math.round(c.mouth*100)/100,moving:c.moving?1:0});
+  }
+}
+/* ---------------- messages ---------------- */
+function mazeNetOnMsg(m){
+  if(!m||typeof m!=="object"||!m.t)return;
+  if(m.t==="hi"){
+    const first=!MZNET.other;
+    MZNET.other={name:String(m.name||"Friend").slice(0,20)};
+    MZNET.status=MZNET.other.name+" is here!";
+    if(MZ.mode==="host"){MZ.name2=MZNET.other.name;}
+    if(MZ.mode==="guest"){MZ.name1=MZNET.other.name;}
+    if(view==="game"&&active==="maze"){
+      $("gameSub").textContent=mazeGameSub(level);
+      if(mode==="intro"&&MZ.mode==="host")
+        $("ovBtn").textContent="▶ Start together";
+    }
+    mazeRenderLobby();refreshMazeModeBar("maze");
+    if(first)sfx.win();
+    if(MZNET.role==="host"&&view==="game"&&active==="maze"&&
+       MZ.mode==="host"){
+      /* late join / reconnect mid-game: drop the guest in */
+      if(MZ.chomp2&&!MZ.chomp2.active&&MZ.start2){
+        MZ.chomp2.x=MZ.start2.x;MZ.chomp2.y=MZ.start2.y;
+        MZ.chomp2.rx=MZ.chomp2.x;MZ.chomp2.ry=MZ.chomp2.y;
+        MZ.chomp2.dir={x:-1,y:0};MZ.chomp2.want={x:-1,y:0};
+        MZ.chomp2.face={x:-1,y:0};
+        MZ.invulnT=Math.max(MZ.invulnT,1);
+        MZ.epoch++;
+      }
+      mazeSendLevel();
+      mazeBanner("🌐 "+mazeOtherName()+" joined the maze!",2600);
+    }else if(MZNET.role==="host"){
+      MZNET.status=MZNET.other.name+" is here! Pick a level together.";
+      mazeRenderLobby();
+    }
+    return;
+  }
+  if(m.t==="bye"){
+    const wasGuest=MZNET.role==="guest";
+    const inGame=view==="game"&&active==="maze";
+    hideMazeLobby();
+    mazeNetStop(false);
+    if(wasGuest&&inGame){
+      goLevels("maze");
+      mazeBanner("🌐 The room closed.",3000);
+    }else if(inGame){
+      mazeBanner("🌐 Your friend left — keep playing solo!",3000);
+    }
+    if(view==="levels"&&active==="maze")goLevels("maze");
+    return;
+  }
+  if(MZNET.role==="guest"){
+    if(m.t==="lv"){
+      if(m.name)MZNET.other={name:String(m.name).slice(0,20)};
+      hideMazeLobby();
+      MZNET.guestLeft=false;MZNET.guestEnded=false;
+      if(view==="game"&&active==="maze"&&MZ.mode==="guest"&&
+         m.session===MZ.session&&m.level===level){
+        MZ.lastStateAt=performance.now();
+        return; /* duplicate level note: keep playing */
+      }
+      if(Number.isInteger(m.level)&&m.level>=1&&m.level<=5)
+        startLevel("maze",m.level,
+          {mazeGuest:true,session:m.session,free:true});
+    }
+    else if(m.t==="st"){mazeApplyNetState(m);}
+    else if(m.t==="go"){
+      MZ.lastStateAt=performance.now();
+      if(view==="game"&&active==="maze"&&mode!=="over"){
+        hideOverlay();mode="playing";mazeBanner("");
+      }
+    }
+    else if(m.t==="pause"){
+      if(view!=="game"||active!=="maze")return;
+      if(m.paused&&mode==="playing"){
+        mode="paused";$("pauseBtn").textContent="▶";
+        showOverlay("⏸ Paused by "+mazeOtherName(),
+          "Hang tight — the maze is waiting for both of you.",
+          "⏳ Waiting…",()=>{},
+          "Levels",()=>{mazeLeaveGame();goLevels("maze");});
+        $("ovBtn").disabled=true;
+      }else if(!m.paused&&mode==="paused"){
+        hideOverlay();mode="playing";$("pauseBtn").textContent="⏸";
+      }
+    }
+    else if(m.t==="menu"){
+      MZNET.guestEnded=false;
+      if(view==="game"&&active==="maze")goLevels("maze");
+      else refreshMazeModeBar("maze");
+    }
+    else if(m.t==="fx"){
+      if(view!=="game"||active!=="maze")return;
+      const x=Number.isFinite(m.x)?m.x:0,y=Number.isFinite(m.y)?m.y:0;
+      if(m.kind==="power"){mazePopup(x,y-.6,"Power!","#9bd4ff");
+        mazeBurst(x,y,"#9bd4ff",18);}
+      else if(m.kind==="ghost"){mazePopup(x,y-.6,"+"+(m.pts||200),"#9bd4ff");
+        mazeBurst(x,y,"#9bd4ff",20);beep(520,.16,"square",.05,1040);}
+      else if(m.kind==="fruit"){mazePopup(x,y-.6,"+"+(m.pts||0),"#ffd9ec");
+        mazeBurst(x,y,"#ff8ab0",16);sfx.coin();}
+      else if(m.kind==="fruitSpawn"){
+        mazePopup(x,y-.7,MZ.cfg.fruit+" bonus!","#ffd9ec");sfx.crystal();}
+      else if(m.kind==="hurt"){
+        mazeBurst(x,y,m.pts===2?"#2ec4b6":"#ffd23e",22);sfx.hurt();}
+      else if(m.kind==="win"){mazeConfetti();}
+    }
+    else if(m.t==="end"){
+      if(view!=="game"||active!=="maze")return;
+      MZNET.guestEnded=true;mode="over";
+      const num=(v,d)=>Number.isFinite(v)?v:d;
+      MZ.score=num(m.score,MZ.score);MZ.lives=num(m.lives,MZ.lives);
+      MZ.eaten=num(m.eaten,MZ.eaten);
+      MZ.dotsTotal=num(m.dotsTotal,MZ.dotsTotal);
+      elapsed=num(m.elapsed,elapsed);
+      updateMazeHud();
+      if(m.win){
+        sfx.win();mazeConfetti();
+        showOverlay("Level "+level+" clear! 🎉",
+          "Great teamwork with <b>"+escapeHtml(mazeOtherName())+
+          "</b>! Every dot munched! Score: <b>"+MZ.score+"</b>"+
+          " · Hearts left: <b>"+"♥".repeat(Math.max(0,MZ.lives))+"</b>"+
+          "<br>Time: <b>"+fmtTime(elapsed)+"</b>"+
+          "<br>"+escapeHtml(mazeOtherName())+" picks what's next…",
+          "⏳ Waiting for "+mazeOtherName()+"…",()=>{},
+          "Levels",()=>{mazeLeaveGame();goLevels("maze");},
+          num(m.stars,0)||undefined);
+      }else{
+        sfx.lose();
+        showOverlay("The ghosts got you! 👻",
+          "Dots munched: <b>"+MZ.eaten+" / "+MZ.dotsTotal+
+          "</b> · Score: <b>"+MZ.score+"</b>"+
+          "<br>"+escapeHtml(mazeOtherName())+" picks what's next…",
+          "⏳ Waiting for "+mazeOtherName()+"…",()=>{},
+          "Levels",()=>{mazeLeaveGame();goLevels("maze");});
+      }
+      $("ovBtn").disabled=true;
+    }
+    return;
+  }
+  if(MZNET.role==="host"){
+    if(m.t==="leave-game"){
+      MZNET.guestInGame=false;
+      if(MZ.chomp2)MZ.chomp2.active=false;
+      if(view==="game"&&active==="maze")
+        mazeBanner("🌐 "+mazeOtherName()+
+          " left this level — keep playing solo!",3200);
+      MZNET.status=mazeOtherName()+" is waiting in the levels.";
+      refreshMazeModeBar("maze");
+    }
+    else if(m.t==="p"){
+      if(view!=="game"||active!=="maze"||MZ.mode!=="host"||
+         !MZ.chomp2)return;
+      if(m.session!==MZ.session||m.epoch!==MZ.epoch)return;
+      const c=MZ.chomp2;
+      const clampN=(v,lo,hi,d)=>Number.isFinite(v)
+        ?Math.min(hi,Math.max(lo,v)):d;
+      c.x=clampN(m.x,0,MZ.cols-1,c.x);
+      c.y=clampN(m.y,0,MZ.rows-1,c.y);
+      const dirOk=a=>Array.isArray(a)&&
+        ((Math.abs(a[0])===1&&a[1]===0)||(a[0]===0&&Math.abs(a[1])===1));
+      c.dir=dirOk(m.dir)?{x:m.dir[0],y:m.dir[1]}:null;
+      c.want=dirOk(m.want)?{x:m.want[0],y:m.want[1]}:c.want;
+      if(dirOk(m.face))c.face={x:m.face[0],y:m.face[1]};
+      if(Number.isFinite(m.mouth))c.mouth=m.mouth;
+      c.moving=!!m.moving;
+      if(!c.active){c.active=true;c.rx=c.x;c.ry=c.y;}
+      MZNET.guestInGame=true;
+      MZ.lastGuestAt=performance.now();
+      if(mode==="playing"&&MZ.state==="play")mazeCheckActorTile(c);
+    }
+  }
+}
+/* MAZE-END */
+
+
+/* ================================================================
+   GAME 6 — WEB HERO MATH (addition & subtraction for age 5)
+   An original friendly web-slinger swings between city rooftops.
+   Picture sums with huge tap targets and a count-first gate: the
+   child taps every picture to count it (number badges 1, 2, 3…)
+   before the three big answers unlock, so answers can't be brute-
+   forced by tapping through the choices. A wrong answer locks the
+   choices again, clears the badges, reshuffles the answers and
+   prompts a recount — gentle throughout (no lives, no timer, no
+   game over), with confetti and a rooftop kitten rescue at the end
+   of every level. The question and the count can be read aloud
+   with speechSynthesis where available.
+   ================================================================ */
+const MATH_LEVELS=[
+  {op:"add",  max:5, total:8,  theme:0, objects:["balloon","kitten","apple"]},
+  {op:"add",  max:10,total:8,  theme:1, objects:["apple","star","balloon"]},
+  {op:"sub",  max:5, total:8,  theme:2, objects:["balloon","apple","kitten"]},
+  {op:"sub",  max:10,total:8,  theme:3, objects:["star","balloon","kitten"]},
+  {op:"mixed",max:10,total:10, theme:4, objects:["balloon","star","kitten","apple","web"]}
+];
+const MATH_THEMES=[
+  {sky:["#2f9be8","#79c9f7","#d8f3ff"],sun:"#ffe27a",sunCore:"#fffbe0",sunX:.86,sunY:.16,
+   cloud:"rgba(255,255,255,.92)",far:"#7aa8cf",near:"#3d4a7d",nearD:"#2a3358",roof:"#57679e",
+   win:"#ffe98a",night:false},
+  {sky:["#5b2a86","#e86a7d","#ffb35c"],sun:"#ffd76e",sunCore:"#fff3c4",sunX:.14,sunY:.3,
+   cloud:"rgba(255,217,194,.85)",far:"#8a4a6b",near:"#3a2a5c",nearD:"#281c42",roof:"#54407d",
+   win:"#ffe98a",night:false},
+  {sky:["#1d9e8f","#5ec9b8","#d8f7e8"],sun:"#fff3b0",sunCore:"#ffffff",sunX:.85,sunY:.15,
+   cloud:"rgba(255,255,255,.9)",far:"#4a9e8f",near:"#2a5c54",nearD:"#1c423c",roof:"#3d7d70",
+   win:"#fff3c4",night:false},
+  {sky:["#070d2b","#1b2350","#35427d"],sun:"#f4f1d8",sunCore:"#ffffff",sunX:.86,sunY:.15,
+   cloud:"rgba(138,151,201,.5)",far:"#232f5c",near:"#1e2a52",nearD:"#141d3a",roof:"#31406e",
+   win:"#ffe98a",night:true},
+  {sky:["#3a3a8f","#c95a7d","#ffc96e"],sun:"#ffd76e",sunCore:"#fff3c4",sunX:.5,sunY:.34,
+   cloud:"rgba(255,217,194,.88)",far:"#6e5484",near:"#3a2f63",nearD:"#28204a",roof:"#544a85",
+   win:"#ffe98a",night:false}
+];
+const MATH_NOUNS={
+  balloon:{one:"balloon",many:"balloons",verb1:"floats away",verbN:"float away"},
+  apple:{one:"apple",many:"apples",verb1:"rolls away",verbN:"roll away"},
+  kitten:{one:"kitten",many:"kittens",verb1:"runs home",verbN:"run home"},
+  star:{one:"star",many:"stars",verb1:"twinkles out",verbN:"twinkle out"},
+  web:{one:"web",many:"webs",verb1:"blows away",verbN:"blow away"}
+};
+const MATH_PRAISE=["Great job! 🎉","You did it! ⭐","Great counting! 🎉",
+  "Web-tastic! 🕸️","Hooray! 🎉","That's right! ⭐"];
+const MATH_TRY=["Almost! Let's count together! 💪","Good try — let's count together!",
+  "You can do it — let's count together! 💪"];
+/* anti-mashing: pictures need a beat between taps, and the answers
+   need a beat after they unlock before a tap counts */
+const MATH_OBJECT_DEBOUNCE_MS=180;
+const MATH_ANSWER_GUARD_MS=600;
+const MH={token:0,phase:"counting",counted:new Set(),countTotal:0};
+const mathRand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const mathReduced=()=>{try{return window.matchMedia("(prefers-reduced-motion: reduce)").matches;}
+  catch(e){return false;}};
+
+/* One question, always inside the level's gentle limits:
+   addition sums never pass the level max, subtraction never
+   goes below 1, and the correct answer is always among the
+   three choices (two nearby distractors). */
+function genMathQuestion(lvl,avoid){
+  const cfg=MATH_LEVELS[lvl-1];
+  for(let tries=0;tries<80;tries++){
+    const op=cfg.op==="mixed"?(Math.random()<.5?"add":"sub"):cfg.op;
+    let a,b;
+    if(op==="add"){a=mathRand(1,cfg.max-1);b=mathRand(1,cfg.max-a);}
+    else{a=mathRand(2,cfg.max);b=mathRand(1,a-1);}
+    const answer=op==="add"?a+b:a-b;
+    const key=op+a+"_"+b;
+    if(avoid&&avoid.has(key)&&tries<50)continue;
+    const pool=[answer-2,answer-1,answer+1,answer+2]
+      .filter(n=>n>=1&&n<=cfg.max+2&&n!==answer)
+      .sort(()=>Math.random()-.5);
+    const choices=[answer,pool[0],pool[1]].sort(()=>Math.random()-.5);
+    return {op,a,b,answer,choices,key};
+  }
+}
+function mathKind(){
+  const objs=MATH_LEVELS[level-1].objects;
+  return objs[(MH.qIndex+MH.objOffset)%objs.length];
+}
+function mathPromptText(){
+  const q=MH.current,n=MATH_NOUNS[mathKind()];
+  if(q.op==="add")
+    return "Help Web Hero! "+q.a+" "+(q.a===1?n.one:n.many)+
+      " and "+q.b+" more. How many "+n.many+" in all?";
+  return q.a+" "+n.many+". "+q.b+" "+(q.b===1?n.verb1:n.verbN)+
+    ". How many are left?";
+}
+/* what "Hear it" (and the level start) reads aloud: the question,
+   plus the counting instruction while the gate is still locked */
+function mathSpokenPrompt(){
+  if(MH.celebrating)return "You saved the day! Web Hero rescued the kitten!";
+  return mathPromptText()+(MH.phase==="counting"
+    ?" Tap each picture to count it.":"");
+}
+/* counting pictures, drawn as little inline SVGs (original art) */
+function mathObjSVG(kind,i){
+  const pals={
+    balloon:[["#ff8ab0","#e83a6b"],["#7cc6f7","#2f7fe0"],["#ffe98a","#f5a623"],
+             ["#a4e982","#35b558"],["#c9a6ff","#8a4ae0"]],
+    apple:[["#ff8a76","#e83a30"],["#a4e982","#35b558"],["#ffe98a","#f5a623"]],
+    kitten:[["#ffb35c","#e87a1e"],["#cfd6e4","#8a94a8"],["#fff3d6","#d9b878"],
+            ["#8a94a8","#565e6e"]],
+    star:[["#ffe98a","#f5a623"]],
+    web:[["#8a94c9","#57679e"]]
+  }[kind];
+  const c=pals[i%pals.length];
+  if(kind==="balloon")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
+    '<path d="M32 46 q-5 7 1 12" fill="none" stroke="#8a94a8" stroke-width="2.4" stroke-linecap="round"/>'+
+    '<ellipse cx="32" cy="26" rx="19" ry="22" fill="'+c[1]+'"/>'+
+    '<ellipse cx="25" cy="17" rx="7" ry="10" fill="'+c[0]+'" opacity=".85"/>'+
+    '<path d="M28 47 h8 l-4 6 z" fill="'+c[1]+'"/></svg>';
+  if(kind==="apple")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
+    '<path d="M32 18 q2-9 9-11" fill="none" stroke="#7a4a16" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M36 10 q12-7 16 2 q-9 7-16-2z" fill="#35b558"/>'+
+    '<path d="M32 22 q-4-5-12-4 q-13 2-12 17 q1 16 13 21 q6 3 11 0 q5 3 11 0 q12-5 13-21 q1-15-12-17 q-8-1-12 4z" fill="'+c[1]+'"/>'+
+    '<ellipse cx="22" cy="32" rx="5" ry="8" fill="'+c[0]+'" opacity=".8"/></svg>';
+  if(kind==="kitten")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
+    '<path d="M14 22 L10 6 L27 13z" fill="'+c[1]+'"/><path d="M50 22 L54 6 L37 13z" fill="'+c[1]+'"/>'+
+    '<path d="M16 19 L13 10 L24 14z" fill="#ffb3c4"/><path d="M48 19 L51 10 L40 14z" fill="#ffb3c4"/>'+
+    '<circle cx="32" cy="36" r="23" fill="'+c[0]+'"/>'+
+    '<circle cx="24" cy="34" r="3.4" fill="#232946"/><circle cx="40" cy="34" r="3.4" fill="#232946"/>'+
+    '<path d="M29 42 h6 l-3 4z" fill="#e83a6b"/>'+
+    '<path d="M32 46 q0 4-6 4 M32 46 q0 4 6 4" fill="none" stroke="#8a5a3a" stroke-width="2.2" stroke-linecap="round"/>'+
+    '<path d="M6 40 h13 M8 48 l12-3 M58 40 H45 M56 48 l-12-3" stroke="#a8b0c4" stroke-width="2" stroke-linecap="round"/></svg>';
+  if(kind==="star")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
+    '<path d="M32 4 L40 24 L61 25 L45 38 L50 59 L32 47 L14 59 L19 38 L3 25 L24 24z" '+
+    'fill="'+c[0]+'" stroke="'+c[1]+'" stroke-width="3" stroke-linejoin="round"/>'+
+    '<circle cx="26" cy="30" r="2.6" fill="#8a5600"/><circle cx="38" cy="30" r="2.6" fill="#8a5600"/>'+
+    '<path d="M26 38 q6 5 12 0" fill="none" stroke="#8a5600" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  /* web */
+  let spokes="",rings="";
+  for(let k=0;k<8;k++){const an=k*Math.PI/4;
+    spokes+='<path d="M32 32 L'+(32+27*Math.cos(an)).toFixed(1)+" "+(32+27*Math.sin(an)).toFixed(1)+'"/>';}
+  [9,17,25].forEach(r=>{let d="";
+    for(let k=0;k<=8;k++){const an=k*Math.PI/4;
+      d+=(k?"L":"M")+(32+r*Math.cos(an)).toFixed(1)+" "+(32+r*Math.sin(an)).toFixed(1);}
+    rings+='<path d="'+d+'z"/>';});
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="'+c[1]+
+    '" stroke-width="2.6" stroke-linecap="round">'+spokes+rings+'</g>'+
+    '<circle cx="32" cy="32" r="3.4" fill="'+c[0]+'"/></svg>';
+}
+/* one tray of tappable counting pictures. Countable pictures are
+   buttons with an (initially empty) number badge; the faded
+   "leaving" pictures in subtraction are buttons too, so tapping
+   one can gently explain that those don't get counted. */
+function mathTray(count,kind,leavingFrom,cls,group){
+  const noun=MATH_NOUNS[kind].one;
+  let h='<div class="math-tray'+(cls?" "+cls:"")+'">';
+  for(let i=0;i<count;i++){
+    const leaving=leavingFrom!=null&&i>=leavingFrom;
+    h+='<button type="button" class="math-obj'+(leaving?" leaving":" countable")+
+      '" data-count-id="'+group+"-"+i+'" data-group="'+group+
+      '" data-leaving="'+(leaving?1:0)+'" aria-label="'+
+      (leaving?noun+" going away — don't count this one":"Count this "+noun)+'">'+
+      mathObjSVG(kind,i)+'<span class="math-count-badge" aria-hidden="true"></span></button>';
+  }
+  return h+"</div>";
+}
+function mathObjectButtons(){
+  return Array.from($("mathGroups").querySelectorAll(".math-obj"));
+}
+function mathFirstGroupCounted(){
+  let n=0;
+  MH.counted.forEach(id=>{if(id.startsWith("0-"))n++;});
+  return n;
+}
+/* addition counts in sequence: the first group, then the added
+   group continues the count — so the added group waits (greyed
+   halo) until the first group is fully counted */
+function updateMathWaiting(){
+  const q=MH.current;
+  const waiting=q&&q.op==="add"&&mathFirstGroupCounted()<q.a;
+  const noun=MATH_NOUNS[mathKind()].one;
+  mathObjectButtons().forEach(btn=>{
+    const isWaiting=waiting&&btn.dataset.group==="1"&&
+      !MH.counted.has(btn.dataset.countId);
+    btn.classList.toggle("waiting",!!isWaiting);
+    if(btn.dataset.leaving==="1"||MH.counted.has(btn.dataset.countId))return;
+    btn.setAttribute("aria-label",isWaiting
+      ?"Count the first group first, then this "+noun
+      :"Count this "+noun);
+  });
+}
+function mathCountFeedback(recount){
+  const done=MH.counted.size,total=MH.countTotal;
+  return "👆 Tap each picture "+(recount?"again ":"")+"to count — "+done+" of "+total;
+}
+/* keep the gate pill, the instruction line and the waiting group
+   in step with how much has been counted */
+function updateMathCountUI(recount){
+  const gate=$("mathAnswers").querySelector(".math-count-gate");
+  if(gate)gate.textContent="🔒 Count first · "+MH.counted.size+" of "+MH.countTotal;
+  if(MH.phase==="counting"){
+    const fb=$("mathFeedback");
+    fb.textContent=mathCountFeedback(recount);
+    fb.className="math-feedback count";
+  }
+  updateMathWaiting();
+}
+/* the three answers, visible immediately but locked behind the
+   count gate: dimmed, lock-badged, disabled and out of the tab
+   order until counting ends, then they light up */
+function renderMathAnswers(){
+  const box=$("mathAnswers");
+  box.innerHTML="";box.style.visibility="";
+  box.className="math-answers locked";
+  MH.current.choices.forEach(v=>{
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.className="math-answer";btn.textContent=v;
+    btn.disabled=true;btn.tabIndex=-1;
+    btn.setAttribute("aria-label","Answer "+v+" (locked — count the pictures first)");
+    box.appendChild(btn);
+  });
+  const gate=document.createElement("div");
+  gate.className="math-count-gate";
+  gate.setAttribute("aria-hidden","true");
+  box.appendChild(gate);
+  updateMathCountUI(MH.recounting);
+}
+function renderMathDots(){
+  const dots=$("mathDots");dots.innerHTML="";
+  for(let i=0;i<MH.total;i++){
+    const d=document.createElement("i");
+    if(i<MH.done)d.className="done";
+    else if(i===MH.qIndex&&!MH.celebrating)d.className="now";
+    dots.appendChild(d);
+  }
+}
+function renderMathQuestion(){
+  const q=MH.current,kind=mathKind();
+  /* every question starts at the count gate: badges empty,
+     answers locked. The count target is the answer itself —
+     addition counts both groups, subtraction counts what's left */
+  MH.phase="counting";MH.recounting=false;MH.lock=false;
+  MH.counted=new Set();MH.countTotal=q.answer;MH.countGatePassed=false;
+  MH.answersReady=false;MH.objectTapLocked=false;
+  renderMathDots();
+  $("mathPrompt").textContent=mathPromptText();
+  $("mathEq").innerHTML='<span class="na">'+q.a+'</span><span class="nop">'+
+    (q.op==="add"?"+":"−")+'</span><span class="nb">'+q.b+
+    '</span><span>=</span><span class="nq">?</span>';
+  $("mathGroups").innerHTML=q.op==="add"
+    ?mathTray(q.a,kind,null,"",0)+'<span class="math-plus">+</span>'+mathTray(q.b,kind,null,"b",1)
+    :mathTray(q.a,kind,q.a-q.b,"",0);
+  renderMathAnswers();
+  setHUD(MH.correct*100,(MH.qIndex+1)+" / "+MH.total,MH.firstTry);
+}
+/* counting finished: celebrate a little, pop the answers in, and
+   only make them tappable after the anti-mashing beat */
+function unlockMathAnswers(spokenCount){
+  if(MH.phase!=="counting"||MH.counted.size<MH.countTotal)return;
+  MH.phase="answering";
+  MH.answersReady=false;MH.unlockSeq=(MH.unlockSeq||0)+1;
+  if(!MH.countGatePassed){MH.countGatePassed=true;MH.countedQuestions++;}
+  $("mathPrompt").textContent=mathPromptText();
+  const fb=$("mathFeedback");
+  fb.textContent="Great counting! Now tap the answer ⭐";
+  fb.className="math-feedback";
+  const box=$("mathAnswers");
+  box.classList.remove("locked");
+  box.classList.add("unlocking","warming");
+  const token=MH.token,unlockSeq=MH.unlockSeq;
+  setTimeout(()=>{
+    if(token!==MH.token||MH.phase!=="answering"||
+       MH.unlockSeq!==unlockSeq||active!=="math"||view!=="game")return;
+    MH.answersReady=true;
+    box.classList.remove("unlocking","warming");
+    box.querySelectorAll(".math-answer").forEach(btn=>{
+      btn.disabled=false;btn.tabIndex=0;
+      btn.setAttribute("aria-label","Answer "+btn.textContent);
+    });
+  },MATH_ANSWER_GUARD_MS);
+  sfx.check();
+  const hp=mathHeroPos(performance.now()/1000);
+  spawnMathConfetti(hp.x,hp.y,26,false);
+  speakMath((spokenCount?spokenCount+"! ":"")+
+    "Great counting! Now tap the answer.");
+}
+/* one picture tap = one count. Already-counted pictures never
+   recount, the added group waits its turn, faded subtraction
+   pictures explain themselves, and mashing is debounced — so
+   the only way to the answers is counting every picture */
+function tapMathObject(btn){
+  if(SHOT||mode!=="playing"||MH.lock||MH.celebrating||
+     MH.phase!=="counting")return;
+  if(MH.objectTapLocked)return;
+  MH.objectTapLocked=true;
+  setTimeout(()=>{MH.objectTapLocked=false;},MATH_OBJECT_DEBOUNCE_MS);
+  const q=MH.current,noun=MATH_NOUNS[mathKind()].one;
+  const fb=$("mathFeedback");
+  const nudge=()=>{
+    btn.classList.remove("just-counted");void btn.offsetWidth;
+    btn.classList.add("just-counted");
+    setTimeout(()=>btn.classList.remove("just-counted"),520);
+  };
+  if(btn.dataset.leaving==="1"){
+    nudge();sfx.bump();
+    fb.textContent="Those are going away — count the ones that are left! 👆";
+    fb.className="math-feedback count";
+    return;
+  }
+  const id=btn.dataset.countId;
+  if(MH.counted.has(id)){
+    nudge();
+    const badge=btn.querySelector(".math-count-badge");
+    fb.textContent="You counted that "+noun+": "+(badge?badge.textContent:"")+
+      ". Find another one! 👆";
+    fb.className="math-feedback count";
+    return;
+  }
+  if(q.op==="add"&&btn.dataset.group==="1"&&mathFirstGroupCounted()<q.a){
+    nudge();sfx.bump();
+    fb.textContent="Count the first group first! 👈";
+    fb.className="math-feedback count";
+    speakMath("Count the first group first!");
+    return;
+  }
+  MH.counted.add(id);
+  const n=MH.counted.size;
+  const badge=btn.querySelector(".math-count-badge");
+  if(badge)badge.textContent=n;
+  btn.classList.add("counted");
+  btn.setAttribute("aria-label","Counted "+n+": "+noun);
+  nudge();
+  /* a little rising note as the count climbs */
+  beep(520+n*45,.13,"triangle",.06,760+n*45);
+  if(n>=MH.countTotal){updateMathWaiting();unlockMathAnswers(n);}
+  else{
+    updateMathCountUI(MH.recounting);
+    speakMath(n+"!");
+  }
+}
+/* delegated taps on the picture tray and the answer row:
+   pointerdown for a snappy touch response, click for keyboard
+   (Enter) activation, with the click that follows a physical
+   tap suppressed so one tap never counts twice */
+let lastMathPointerKey="";
+function mathTapTarget(e,selector){
+  const btn=e.target&&e.target.closest?e.target.closest(selector):null;
+  if(!btn)return null;
+  const key=selector+":"+(btn.dataset.countId||btn.textContent);
+  if(e.type==="click"&&lastMathPointerKey===key)return null;
+  if(e.type==="pointerdown"){
+    lastMathPointerKey=key;
+    setTimeout(()=>{if(lastMathPointerKey===key)lastMathPointerKey="";},800);
+  }
+  return btn;
+}
+$("mathGroups").addEventListener("pointerdown",e=>{
+  const btn=mathTapTarget(e,".math-obj");if(btn)tapMathObject(btn);
+});
+$("mathGroups").addEventListener("click",e=>{
+  const btn=mathTapTarget(e,".math-obj");if(btn)tapMathObject(btn);
+});
+$("mathAnswers").addEventListener("pointerdown",e=>{
+  const btn=mathTapTarget(e,".math-answer");
+  if(btn)chooseMathAnswer(btn,Number(btn.textContent));
+});
+$("mathAnswers").addEventListener("click",e=>{
+  const btn=mathTapTarget(e,".math-answer");
+  if(btn)chooseMathAnswer(btn,Number(btn.textContent));
+});
+/* read the question aloud where the browser can; the sound
+   toggle (and screenshot mode) always wins */
+function speakMath(text){
+  if(SHOT||!soundOn||!text)return;
+  try{
+    if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")return;
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.rate=.92;u.pitch=1.08;
+    window.speechSynthesis.speak(u);
+  }catch(e){/* no speech here: the big text still works */}
+}
+function stopMathSpeech(){
+  try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(e){}
+}
+$("mathSpeak").addEventListener("click",()=>{
+  if(active!=="math"||SHOT)return;
+  speakMath(mathSpokenPrompt());
+});
+function resetMath(){
+  const cfg=MATH_LEVELS[level-1];
+  MH.total=cfg.total;MH.qIndex=0;MH.done=0;MH.correct=0;MH.firstTry=0;
+  MH.mistakes=0;MH.lock=false;MH.celebrating=false;MH.celebrateT=0;
+  MH.countedQuestions=0;MH.phase="counting";MH.recounting=false;
+  MH.confetti=[];MH.swingT=1;MH.swingFrom=0;MH.wiggle=0;
+  MH.used=new Set();MH.objOffset=mathRand(0,4);
+  MH.token++;
+  MH.current=genMathQuestion(level,MH.used);MH.used.add(MH.current.key);
+  MH.tried=new Set();
+  renderMathQuestion();
+}
+function spawnMathConfetti(x,y,n,rain){
+  const cols=["#ff5d73","#ffc93c","#3d9bff","#5ee07f","#9b6bff","#ff8a3c"];
+  const count=mathReduced()?Math.ceil(n/3):n;
+  for(let i=0;i<count;i++)
+    MH.confetti.push({x:rain?Math.random()*viewW:x+(Math.random()-.5)*90,
+      y:rain?-20-Math.random()*viewH*.3:y+(Math.random()-.5)*40,
+      vx:(Math.random()-.5)*(rain?60:260),vy:rain?60+Math.random()*90:-160-Math.random()*190,
+      rot:Math.random()*6.3,vr:(Math.random()-.5)*9,
+      size:6+Math.random()*7,color:cols[i%cols.length],t:0,life:1.6+Math.random()});
+}
+/* shuffle the choices so the right answer moves — remembering
+   "it was the middle one" can't help on the recount */
+function reshuffleMathChoices(){
+  const q=MH.current,old=q.choices.slice();
+  const oldCorrect=old.indexOf(q.answer);
+  for(let tries=0;tries<24;tries++){
+    const shuffled=old.slice().sort(()=>Math.random()-.5);
+    if(shuffled.indexOf(q.answer)!==oldCorrect){q.choices=shuffled;return;}
+  }
+  q.choices=[old[1],old[2],old[0]];
+}
+/* a wrong answer doesn't just dim that button: everything locks,
+   the badges clear, the answers reshuffle and the hero asks for
+   a recount — tapping through the choices gets nowhere */
+function beginMathRecount(){
+  const noun=MATH_NOUNS[mathKind()].one;
+  MH.counted=new Set();MH.recounting=true;MH.answersReady=false;
+  MH.objectTapLocked=false;MH.phase="counting";MH.lock=false;
+  mathObjectButtons().forEach(btn=>{
+    btn.classList.remove("counted","just-counted");
+    const badge=btn.querySelector(".math-count-badge");
     if(badge)badge.textContent="";
     if(btn.dataset.leaving!=="1")
       btn.setAttribute("aria-label","Count this "+noun);
@@ -189,1205 +1526,4 @@ function drawMathKitten(x,y,s,t){
   ctx.fillStyle="#e87a1e";
   ctx.beginPath();ctx.ellipse(0,-8+bob,17,13,0,0,6.3);ctx.fill(); /* body */
   ctx.strokeStyle="#e87a1e";ctx.lineWidth=6;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(14,-12+bob);
-  ctx.quadraticCurveTo(30,-20+bob,27,-36+Math.sin(t*5)*4);ctx.stroke(); /* tail */
-  ctx.fillStyle="#ffb35c";
-  ctx.beginPath();ctx.moveTo(-13,-30+bob);ctx.lineTo(-16,-46+bob);ctx.lineTo(-3,-37+bob);ctx.closePath();ctx.fill();
-  ctx.beginPath();ctx.moveTo(13,-30+bob);ctx.lineTo(16,-46+bob);ctx.lineTo(3,-37+bob);ctx.closePath();ctx.fill();
-  ell(0,-28+bob,16,15,"#ffb35c");
-  ell(-6,-29+bob,2.4,3.2,"#232946");ell(6,-29+bob,2.4,3.2,"#232946");
-  ctx.fillStyle="#e83a6b";ctx.beginPath();
-  ctx.moveTo(-2.6,-23+bob);ctx.lineTo(2.6,-23+bob);ctx.lineTo(0,-19.6+bob);ctx.closePath();ctx.fill();
-  ctx.restore();
-}
-function drawMath(t){
-  const th=MATH_THEMES[MATH_LEVELS[level-1].theme];
-  ctx.setTransform(viewScale,0,0,viewScale,0,0);
-  ctx.fillStyle=vgrad(0,0,viewH,[[0,th.sky[0]],[.55,th.sky[1]],[1,th.sky[2]]]);
-  ctx.fillRect(0,0,viewW,viewH);
-  if(th.night||level===5)for(let i=0;i<90;i++){
-    ctx.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.6+i*2.7));
-    ell(h1(i*37)*viewW,h1(i*91)*viewH*.55,1.8,1.8,"#ffffff");
-  }
-  ctx.globalAlpha=1;
-  /* sun / moon */
-  const sx=viewW*th.sunX,sy=viewH*th.sunY;
-  const glow=ctx.createRadialGradient(sx,sy,8,sx,sy,viewH*.42);
-  glow.addColorStop(0,th.night?"rgba(244,241,216,.4)":"rgba(255,230,160,.55)");
-  glow.addColorStop(1,"rgba(255,230,160,0)");
-  ctx.fillStyle=glow;ctx.fillRect(0,0,viewW,viewH);
-  ell(sx,sy,34,34,th.sun);ell(sx-9,sy-9,22,22,th.sunCore);
-  if(th.night){ell(sx+16,sy-8,28,28,th.sky[0]);}
-  /* drifting clouds */
-  ctx.fillStyle=th.cloud;
-  for(let i=0;i<6;i++){
-    const cx=((h1(i*53)*1.3+(mathReduced()?0:t*.006*(1+i*.2)))%1.3)*viewW-viewW*.15;
-    const cy=viewH*(.06+h1(i*29)*.3),cs=.7+h1(i*71)*.9;
-    ell(cx,cy,52*cs,17*cs,th.cloud);ell(cx-26*cs,cy+5*cs,34*cs,13*cs,th.cloud);
-    ell(cx+28*cs,cy+5*cs,36*cs,14*cs,th.cloud);ell(cx+2*cs,cy-11*cs,32*cs,16*cs,th.cloud);
-  }
-  /* far skyline */
-  ctx.fillStyle=th.far;
-  for(let i=0;i<14;i++){
-    const bw=viewW/11,bx=i*bw-bw*.4,bh=viewH*(.2+.2*h1(i*17+level*3));
-    ctx.globalAlpha=.55;ctx.fillRect(bx,viewH-bh,bw*.82,bh);
-    if(h1(i*23)>.6)ctx.fillRect(bx+bw*.3,viewH-bh-16,bw*.2,16);
-  }
-  ctx.globalAlpha=1;
-  /* near rooftops with lit windows */
-  const step=viewW/7;
-  for(let i=0;i<8;i++){
-    const bw=step*(.86+.2*h1(i*13+level)),bx=i*step-step*.25;
-    const bh=viewH*(.17+.13*h1(i*41+level*7)),by=viewH-bh;
-    ctx.fillStyle=i%2?th.nearD:th.near;ctx.fillRect(bx,by,bw,bh);
-    ctx.fillStyle=th.roof;ctx.fillRect(bx-4,by-8,bw+8,10);
-    for(let r=0;r<4;r++)for(let c=0;c<4;c++){
-      if(h1(i*101+r*17+c*7+level)>.42){
-        ctx.globalAlpha=.55+.45*h1(i*57+r*3+c);
-        ctx.fillStyle=th.win;
-        ctx.fillRect(bx+12+c*(bw-24)/3.4,by+16+r*(bh-30)/3.6,11,15);
-      }
-    }
-    ctx.globalAlpha=1;
-    if(i===1){ /* water tower */
-      ctx.fillStyle=th.nearD;
-      ctx.fillRect(bx+bw*.32,by-52,bw*.36,38);
-      ctx.beginPath();ctx.moveTo(bx+bw*.28,by-52);ctx.lineTo(bx+bw*.5,by-72);
-      ctx.lineTo(bx+bw*.72,by-52);ctx.closePath();ctx.fill();
-      ctx.fillRect(bx+bw*.38,by-14,5,14);ctx.fillRect(bx+bw*.58,by-14,5,14);
-    }
-    if(i===4){ /* antenna with blinking light */
-      ctx.strokeStyle=th.nearD;ctx.lineWidth=4;ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(bx+bw*.5,by-8);ctx.lineTo(bx+bw*.5,by-64);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(bx+bw*.5-15,by-46);ctx.lineTo(bx+bw*.5+15,by-46);ctx.stroke();
-      if(Math.sin(t*2.6)>0)ell(bx+bw*.5,by-68,5,5,"#ff5d73");
-    }
-  }
-  /* rescue rooftop on the right: bunting + waiting kitten */
-  const rx=viewW*.8,rw=viewW*.2,ry=viewH*.72;
-  ctx.fillStyle=th.near;ctx.fillRect(rx,ry,rw,viewH-ry);
-  ctx.fillStyle=th.roof;ctx.fillRect(rx-5,ry-9,rw+10,11);
-  for(let r=0;r<3;r++)for(let c=0;c<3;c++){
-    ctx.globalAlpha=.8;ctx.fillStyle=th.win;
-    ctx.fillRect(rx+14+c*(rw-30)/2.6,ry+20+r*(viewH-ry-36)/2.8,12,16);
-  }
-  ctx.globalAlpha=1;
-  ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=2.4;
-  ctx.beginPath();ctx.moveTo(rx-6,ry-58);
-  ctx.quadraticCurveTo(rx+rw/2,ry-34,rx+rw+6,ry-58);ctx.stroke();
-  const bunt=["#ff5d73","#ffc93c","#3d9bff","#5ee07f","#9b6bff"];
-  for(let i=0;i<7;i++){
-    const fx=rx+4+i*(rw-8)/6,fy=ry-55+Math.sin(i/6*Math.PI)*13;
-    ctx.fillStyle=bunt[i%bunt.length];ctx.beginPath();
-    ctx.moveTo(fx-8,fy);ctx.lineTo(fx+8,fy);ctx.lineTo(fx,fy+15);ctx.closePath();ctx.fill();
-  }
-  drawMathKitten(rx+rw*.65,ry-8,clamp(viewH/540,.8,1.25),t);
-  /* hero + web line to a rooftop anchor ahead */
-  const hp=mathHeroPos(t);
-  const hs=clamp(viewH/540,.85,1.3);
-  const tilt=MH.celebrating?Math.sin(t*7)*.06:-.22-hp.arc*.18;
-  if(!MH.celebrating||MH.celebrateT<.5){
-    ctx.strokeStyle="rgba(255,255,255,.92)";ctx.lineWidth=3;ctx.lineCap="round";
-    ctx.beginPath();
-    ctx.moveTo(hp.x+34*hs*Math.cos(tilt)+59*hs*Math.sin(tilt),
-               hp.y+34*hs*Math.sin(tilt)-59*hs*Math.cos(tilt));
-    ctx.lineTo(hp.x+viewW*.16,-24);ctx.stroke();
-  }
-  drawWebHero(hp.x,hp.y,hs,tilt,t,MH.celebrating);
-  /* confetti */
-  for(const c of MH.confetti){
-    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
-    ctx.globalAlpha=clamp(1-c.t/c.life,0,1);
-    ctx.fillStyle=c.color;ctx.fillRect(-c.size/2,-c.size/3,c.size,c.size*.66);
-    ctx.restore();
-  }
-  ctx.globalAlpha=1;
-  const vg=ctx.createRadialGradient(viewW/2,viewH*.46,viewH*.44,viewW/2,viewH*.52,viewH*1.02);
-  vg.addColorStop(0,"rgba(10,16,40,0)");
-  vg.addColorStop(1,th.night?"rgba(4,6,24,.4)":"rgba(16,36,80,.2)");
-  ctx.fillStyle=vg;ctx.fillRect(0,0,viewW,viewH);
-  ctx.setTransform(1,0,0,1,0,0);
-}
-/* Screenshot mode for Web Hero Math: a representative question
-   mid-count — some pictures already badged, answers still locked
-   behind the count gate — hero part-way across, progress dots
-   part-filled. No overlay, no speech, progress never written. */
-function startShotMath(){
-  active="math";level=SHOT.level;elapsed=0;mode="intro";
-  $("gameTitle").textContent=GAMES.math.title;
-  $("gameSub").textContent="Level "+level;
-  cv.style.display="block";
-  $("memory").classList.remove("show");
-  $("math").classList.add("show");
-  $("padPlatform").classList.remove("show");
-  $("padTurbo").classList.remove("show");
-  $("padSnake").classList.remove("show");
-  $("enterBtn").classList.remove("show");
-  $("gameView").classList.add("immersive","math");
-  hideOverlay();hideUpdatePop();
-  document.title="Web Hero Math — Level "+level+" · "+
-    GAMES.math.names[level-1]+" (screenshot)";
-  showView("game");
-  resizeCanvas();
-  resetMath();
-  const demo=[{op:"add",a:3,b:2},{op:"add",a:6,b:3},{op:"sub",a:5,b:2},
-              {op:"sub",a:9,b:4},{op:"add",a:7,b:3}][level-1];
-  const answer=demo.op==="add"?demo.a+demo.b:demo.a-demo.b;
-  MH.qIndex=2;MH.done=2;MH.correct=2;MH.firstTry=2;
-  MH.objOffset=MATH_LEVELS[level-1].objects.length-2; /* first object kind */
-  MH.current={op:demo.op,a:demo.a,b:demo.b,answer,
-    choices:[answer,answer+1,answer-1],key:"shot"};
-  renderMathQuestion();
-  /* freeze mid-count: badge about half the countable pictures so
-     the shot shows the count-first gate doing its job */
-  const countable=mathObjectButtons().filter(b=>b.dataset.leaving!=="1");
-  const demoCounted=Math.max(1,Math.ceil(answer/2));
-  countable.slice(0,demoCounted).forEach((btn,i)=>{
-    MH.counted.add(btn.dataset.countId);
-    btn.classList.add("counted");
-    const badge=btn.querySelector(".math-count-badge");
-    if(badge)badge.textContent=i+1;
-  });
-  updateMathCountUI(false);
-  drawActive(performance.now()/1000);
-}
-/* small hook so question generation and the count gate can be
-   exercised in tests */
-window.__gamePortalMath={gen:genMathQuestion,levels:MATH_LEVELS,
-  state:()=>({phase:MH.phase,counted:MH.counted.size,
-    countTotal:MH.countTotal,answer:MH.current&&MH.current.answer,
-    choices:MH.current&&MH.current.choices.slice(),
-    firstTry:MH.firstTry,countedQuestions:MH.countedQuestions})};
-
-
-/* ================================================================
-   GAMES 7–8 — ABC LETTERS · LOGIC LAB
-   Educational games for age 5, earning the same +3 🎟️ per
-   finished level as Web Hero Math (replays included) and always
-   free to play. One shared question engine: huge tap targets,
-   gentle try-again, no timer, no lives. ABC Letters reads aloud
-   (speechSynthesis, guarded, sound toggle wins); Logic Lab is
-   visual-only — no sound needed to understand or answer, speech
-   only if 🔊 Hear it is tapped. Anti-brute-force: a wrong tap
-   shakes, then the choices lock and reshuffle — Simon must tap
-   the stage picture to re-engage with the prompt before
-   answering, so tapping through the choices gets nowhere. Taps
-   are debounced and answers need a beat after unlocking.
-   ================================================================ */
-const EDU_TOTAL=8;                 /* questions per level */
-const EDU_ANSWER_GUARD_MS=550;     /* beat after (re)unlocking */
-const EDU_TAP_DEBOUNCE_MS=300;
-const EDU_PRAISE=["Great job! 🎉","You did it! ⭐","Hooray! 🎉",
-  "That's right! ⭐","Super! 🎉","Well done! ⭐"];
-const EDU_TRY=["Almost! Look again! 💪","Good try — look once more!",
-  "You can do it — look again! 💪"];
-const eduShuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-const eduPick=a=>a[Math.floor(Math.random()*a.length)];
-const eduSample=(a,n,exclude)=>eduShuffle(a.filter(x=>!exclude||!exclude.includes(x))).slice(0,n);
-const ED={token:0,phase:"answering",confetti:[],done:0,total:EDU_TOTAL,qIndex:0};
-
-/* ---------- ABC Letters data ---------- */
-const LETTER_INFO={
-  A:{sound:"ah",word:"apple",pic:"🍎"},B:{sound:"buh",word:"balloon",pic:"🎈"},
-  C:{sound:"kuh",word:"cat",pic:"🐱"},D:{sound:"duh",word:"dog",pic:"🐶"},
-  E:{sound:"eh",word:"elephant",pic:"🐘"},F:{sound:"ffff",word:"fish",pic:"🐟"},
-  G:{sound:"guh",word:"grapes",pic:"🍇"},H:{sound:"huh",word:"house",pic:"🏠"},
-  I:{sound:"ih",word:"igloo",pic:"🧊"},J:{sound:"juh",word:"juice",pic:"🧃"},
-  K:{sound:"kuh",word:"kite",pic:"🪁"},L:{sound:"lll",word:"lion",pic:"🦁"},
-  M:{sound:"mmm",word:"moon",pic:"🌙"},N:{sound:"nnn",word:"nose",pic:"👃"},
-  O:{sound:"oh",word:"orange",pic:"🍊"},P:{sound:"puh",word:"pig",pic:"🐷"},
-  Q:{sound:"kwuh",word:"queen",pic:"👸"},R:{sound:"rrr",word:"rabbit",pic:"🐰"},
-  S:{sound:"ssss",word:"sun",pic:"☀️"},T:{sound:"tuh",word:"turtle",pic:"🐢"},
-  U:{sound:"uh",word:"umbrella",pic:"☂️"},V:{sound:"vvv",word:"violin",pic:"🎻"},
-  W:{sound:"wuh",word:"whale",pic:"🐳"},X:{sound:"ks",word:"fox",pic:"🦊"},
-  Y:{sound:"yuh",word:"yo-yo",pic:"🪀"},Z:{sound:"zzz",word:"zebra",pic:"🦓"}};
-const ALL_LETTERS=Object.keys(LETTER_INFO);
-const LETTER_COLORS=["#e83a30","#2f7fe0","#1d9e4e","#f5760a","#8a4ae0","#e83a6b","#0d9488"];
-const letterColor=L=>LETTER_COLORS[ALL_LETTERS.indexOf(L)%LETTER_COLORS.length];
-const letterChoice=(text,correct)=>({html:'<span style="color:#fff">'+text+"</span>",
-  label:"Letter "+text,correct:!!correct,
-  speak:LETTER_INFO[text.toUpperCase()].sound+"! Letter "+text.toUpperCase()+"."});
-function makeLetterQ(type,forced){
-  if(type==="sound"){
-    const pool=forced&&forced.pool?forced.pool:ALL_LETTERS;
-    const L=forced&&forced.letter?forced.letter:eduPick(pool);
-    const snd=LETTER_INFO[L].sound;
-    /* never offer a letter with the same sound (C/K) as a distractor */
-    const others=pool.filter(x=>x!==L&&LETTER_INFO[x].sound!==snd);
-    const choices=eduShuffle([letterChoice(L,true),
-      ...eduSample(others,2).map(x=>letterChoice(x,false))]);
-    return {kind:"sound",key:"sound"+L,
-      prompt:"👂 Listen! Which letter says “"+snd+"”?",
-      spoken:"Listen! Which letter says "+snd+"? "+snd+", "+snd+".",
-      stageHTML:'<span class="edu-pic" aria-hidden="true">👂</span>'+
-        '<span class="edu-big" style="color:#8a4ae0">♪</span>',
-      stageLabel:"Tap to hear the letter sound again",choices};
-  }
-  if(type==="case"){
-    const L=forced&&forced.letter?forced.letter:eduPick(ALL_LETTERS);
-    const bigFirst=forced&&forced.bigFirst!=null?forced.bigFirst:Math.random()<.6;
-    const shown=bigFirst?L:L.toLowerCase();
-    const want=bigFirst?L.toLowerCase():L;
-    const others=eduSample(ALL_LETTERS,2,[L]);
-    const choices=eduShuffle([letterChoice(want,true),
-      ...others.map(x=>letterChoice(bigFirst?x.toLowerCase():x,false))]);
-    return {kind:"case",key:"case"+L+(bigFirst?"B":"S"),
-      prompt:bigFirst?"Find the little letter that matches!"
-                     :"Find the BIG letter that matches!",
-      spoken:(bigFirst?"Find the little letter that matches big "
-                      :"Find the big letter that matches little ")+L+".",
-      stageHTML:'<span class="edu-big" style="color:'+letterColor(L)+'">'+shown+"</span>",
-      stageLabel:"Tap to hear the question again",choices};
-  }
-  /* first letter of a pictured word (X excluded: its word ends in x) */
-  const pool=ALL_LETTERS.filter(x=>x!=="X");
-  const L=forced&&forced.letter?forced.letter:eduPick(pool);
-  const info=LETTER_INFO[L];
-  const others=eduSample(pool,2,[L]);
-  const choices=eduShuffle([letterChoice(L,true),
-    ...others.map(x=>letterChoice(x,false))]);
-  return {kind:"first",key:"first"+L,
-    prompt:"Which letter does this word start with?",
-    spoken:info.word+"! Which letter does "+info.word+" start with?",
-    stageHTML:'<span class="edu-pic" aria-hidden="true">'+info.pic+"</span>",
-    stageLabel:"Tap to hear the word "+info.word+" again",choices};
-}
-function genLetterQuestion(lvl,avoid){
-  const types={1:["sound"],2:["sound"],3:["case"],4:["first"],
-    5:["sound","case","first"]}[lvl];
-  const pool=lvl===1?ALL_LETTERS.slice(0,13)
-            :lvl===2?ALL_LETTERS.slice(13):ALL_LETTERS;
-  for(let tries=0;tries<60;tries++){
-    const type=types[ED.qIndex%types.length]&&lvl===5
-      ?types[ED.qIndex%types.length]:eduPick(types);
-    const q=makeLetterQ(type,{pool});
-    if(avoid&&avoid.has(q.key)&&tries<40)continue;
-    return q;
-  }
-}
-
-/* ---------- Logic Lab data (visual only — no sound needed) ----------
-   Odd one out, sorting (category / color / size), patterns and
-   sequences, bigger/smaller/more/fewer, and mini mazes. Every
-   question is answerable by looking: big pictures, a short visual
-   prompt, and the stage picture re-engages after a wrong tap. */
-const LOGIC_CATS=[
-  {name:"animals",items:[["🐶","dog"],["🐱","cat"],["🐰","rabbit"],
-    ["🦁","lion"],["🐸","frog"],["🐷","pig"],["🐵","monkey"]]},
-  {name:"fruit",items:[["🍎","apple"],["🍌","banana"],["🍇","grapes"],
-    ["🍓","strawberry"],["🍐","pear"],["🍊","orange"],["🍉","watermelon"]]},
-  {name:"vehicles",items:[["🚗","car"],["🚌","bus"],["🚲","bicycle"],
-    ["✈️","plane"],["🚂","train"],["🚁","helicopter"],["⛵","boat"]]},
-  {name:"clothes",items:[["👕","shirt"],["👖","pants"],["🧢","cap"],
-    ["👟","shoe"],["🧦","sock"],["👗","dress"],["🧤","glove"]]},
-  {name:"toys",items:[["🧸","teddy bear"],["🪀","yo-yo"],["🎈","balloon"],
-    ["⚽","ball"],["🪁","kite"],["🎲","dice"],["🧩","puzzle"]]},
-  {name:"food",items:[["🍞","bread"],["🧀","cheese"],["🍕","pizza"],
-    ["🍰","cake"],["🥚","egg"],["🍪","cookie"],["🥕","carrot"]]}];
-const LOGIC_SHAPES=["circle","square","triangle","rectangle","star","heart",
-  "diamond","oval","pentagon","hexagon","crescent"];
-const LOGIC_COLORS=[{name:"red",hex:"#e83a30"},{name:"blue",hex:"#2f7fe0"},
-  {name:"green",hex:"#35b558"},{name:"yellow",hex:"#ffc93c"},
-  {name:"purple",hex:"#8a4ae0"},{name:"orange",hex:"#f5760a"},
-  {name:"pink",hex:"#ff5d9e"},{name:"brown",hex:"#8a5527"}];
-/* pick colors that are far apart in RGB space, so a question
-   never hinges on red-vs-pink or yellow-vs-orange */
-function logicFarColors(count,minDist){
-  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-  const dist=(a,b)=>{const x=rgb(a.hex),y=rgb(b.hex);
-    return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
-  for(let tries=0;tries<200;tries++){
-    const picked=[];
-    for(const c of eduShuffle(LOGIC_COLORS))
-      if(picked.every(p=>dist(p,c)>=minDist)){picked.push(c);
-        if(picked.length===count)return picked}
-  }
-  return eduShuffle(LOGIC_COLORS).slice(0,count);
-}
-function shapeSVG(shape,hex,size){
-  const s=size||92,open='<svg viewBox="0 0 100 100" width="'+s+'" height="'+s+
-    '" aria-hidden="true">',
-    /* dark outline: a white stroke vanishes on the pale tray/tile,
-       and pale fills (yellow) need an edge to read as a shape */
-    fill='fill="'+hex+'" stroke="rgba(35,40,80,.62)" stroke-width="4.5" stroke-linejoin="round"';
-  const body={
-    circle:'<circle cx="50" cy="50" r="42" '+fill+'/>',
-    oval:'<ellipse cx="50" cy="50" rx="46" ry="32" '+fill+'/>',
-    square:'<rect x="12" y="12" width="76" height="76" rx="10" '+fill+'/>',
-    rectangle:'<rect x="6" y="24" width="88" height="52" rx="10" '+fill+'/>',
-    triangle:'<path d="M50 8 L94 90 L6 90 Z" '+fill+'/>',
-    diamond:'<path d="M50 4 L92 50 L50 96 L8 50 Z" '+fill+'/>',
-    star:'<path d="M50 4 L62 38 L98 38 L69 59 L80 94 L50 72 L20 94 L31 59 L2 38 L38 38 Z" '+fill+'/>',
-    heart:'<path d="M50 90 C14 62 6 40 14 24 C22 9 44 10 50 28 C56 10 78 9 86 24 C94 40 86 62 50 90 Z" '+fill+'/>',
-    pentagon:'<path d="M50 6 L94 38 L77 90 L23 90 L6 38 Z" '+fill+'/>',
-    hexagon:'<path d="M28 8 L72 8 L96 50 L72 92 L28 92 L4 50 Z" '+fill+'/>',
-    /* both arc radii must exceed half the 76-unit chord, or SVG
-       rescales the inner arc and the crescent collapses to a sliver */
-    crescent:'<path d="M66 12 A44 44 0 1 0 66 88 A40 40 0 1 1 66 12 Z" '+fill+'/>'
-  }[shape];
-  return open+body+"</svg>";
-}
-const logicEmojiChoice=(item,correct)=>({
-  html:'<span class="logic-emoji" aria-hidden="true">'+item[0]+"</span>",
-  label:item[1],correct:!!correct});
-const logicShapeChoice=(shape,color,correct,size)=>({
-  html:'<span class="edu-shape">'+shapeSVG(shape,color.hex,size)+"</span>",
-  label:color.name+" "+shape,correct:!!correct});
-const logicStage=(icon,extra)=>'<span class="edu-pic" aria-hidden="true">'+icon+"</span>"+(extra||"");
-function makeLogicQ(type,forced){
-  forced=forced||{};
-  if(type==="odd"){
-    const sub=forced.sub||eduPick(["cat","cat","cat","color","size"]);
-    if(sub==="color"){
-      const cols=logicFarColors(2,180),shape=eduPick(LOGIC_SHAPES);
-      /* same shape four times, three of one color + one clearly
-         different color: color is the only difference, so there
-         is exactly one odd one by any reading */
-      const items=[logicShapeChoice(shape,cols[0],false),
-        logicShapeChoice(shape,cols[0],false),
-        logicShapeChoice(shape,cols[0],false),
-        logicShapeChoice(shape,cols[1],true)];
-      return {kind:"odd",key:"oddcolor"+cols[0].name+cols[1].name+shape,
-        prompt:"👀 Which one is different?",
-        spoken:"Which one is different? Tap the odd one out.",
-        stageHTML:logicStage("🧩"),stageLabel:"Tap to look at the question again",
-        choices:eduShuffle(items)};
-    }
-    if(sub==="size"){
-      const cat=eduPick(LOGIC_CATS),item=eduPick(cat.items);
-      const big=Math.random()<.5;
-      const mk=(isOdd)=>({html:'<span class="logic-emoji" aria-hidden="true" style="font-size:'+
-          ((isOdd!==big)?"clamp(4.2rem,14vmin,7rem)":"clamp(1.9rem,6.5vmin,3.2rem)")+'">'+item[0]+"</span>",
-        label:(isOdd!==big?"big ":"small ")+item[1],correct:isOdd});
-      return {kind:"odd",key:"oddsize"+item[1]+(big?"big":"small"),
-        prompt:"👀 Which one is different?",
-        spoken:"Which one is different? Tap the odd one out.",
-        stageHTML:logicStage("🧩"),stageLabel:"Tap to look at the question again",
-        choices:eduShuffle([mk(false),mk(false),mk(false),mk(true)])};
-    }
-    const cats=eduShuffle(LOGIC_CATS);
-    const main=forced.cat!=null?LOGIC_CATS[forced.cat]:cats[0];
-    const other=forced.oddCat!=null?LOGIC_CATS[forced.oddCat]
-      :cats.find(c=>c!==main);
-    const mains=eduSample(main.items,3),odd=eduPick(other.items);
-    return {kind:"odd",key:"odd"+main.name+odd[1]+mains.map(m=>m[1]).join(""),
-      prompt:"👀 Which one is different?",
-      spoken:"Three are "+main.name+". Which one is different? Tap the odd one out.",
-      stageHTML:logicStage("🧩"),stageLabel:"Tap to look at the question again",
-      choices:eduShuffle([...mains.map(m=>logicEmojiChoice(m,false)),
-        logicEmojiChoice(odd,true)])};
-  }
-  if(type==="sort"){
-    const sub=forced.sub||["belongs","color","size"][ED.qIndex%3];
-    if(sub==="color"){
-      /* target + two wrongs, all far apart: exactly one choice
-         matches the tray color and neither wrong is a near-miss */
-      const cols=logicFarColors(3,150),shapes=eduShuffle(LOGIC_SHAPES);
-      const tray='<span class="logic-tray">'+shapes.slice(0,3).map(sh=>
-        '<span class="edu-shape">'+shapeSVG(sh,cols[0].hex,72)+"</span>").join("")+"</span>"+
-        '<span class="logic-arrow" aria-hidden="true">➜ ?</span>';
-      return {kind:"sort",key:"sortcolor"+cols[0].name+shapes[3],
-        prompt:"🧪 Which one is the same color?",
-        spoken:"Which one is the same color as the group?",
-        stageHTML:tray,stageLabel:"Tap to look at the group again",
-        choices:eduShuffle([logicShapeChoice(shapes[3],cols[0],true),
-          logicShapeChoice(shapes[4],cols[1],false),
-          logicShapeChoice(shapes[5],cols[2],false)])};
-    }
-    if(sub==="size"){
-      const big=forced.big!=null?forced.big:Math.random()<.5;
-      const shapes=eduShuffle(LOGIC_SHAPES),cols=eduShuffle(LOGIC_COLORS);
-      const traySize=big?80:42,goodSize=big?88:44,badSize=big?44:88;
-      const tray='<span class="logic-tray">'+shapes.slice(0,3).map((sh,i)=>
-        '<span class="edu-shape">'+shapeSVG(sh,cols[i].hex,traySize)+"</span>").join("")+"</span>"+
-        '<span class="logic-arrow" aria-hidden="true">➜ ?</span>';
-      return {kind:"sort",key:"sortsize"+(big?"big":"small")+shapes[3],
-        prompt:big?"🧪 Which one is BIG like these?":"🧪 Which one is small like these?",
-        spoken:"Which one is "+(big?"big":"small")+" like the group?",
-        stageHTML:tray,stageLabel:"Tap to look at the group again",
-        choices:eduShuffle([logicShapeChoice(shapes[3],cols[3],true,goodSize),
-          logicShapeChoice(shapes[4],cols[4],false,badSize),
-          logicShapeChoice(shapes[5],cols[5],false,badSize)])};
-    }
-    const cats=eduShuffle(LOGIC_CATS);
-    const main=forced.cat!=null?LOGIC_CATS[forced.cat]:cats[0];
-    const others=cats.filter(c=>c!==main);
-    const trayItems=eduSample(main.items,3);
-    const good=eduPick(main.items.filter(m=>!trayItems.includes(m)));
-    const tray='<span class="logic-tray">'+trayItems.map(m=>
-      '<span class="edu-pic" aria-hidden="true">'+m[0]+"</span>").join("")+"</span>"+
-      '<span class="logic-arrow" aria-hidden="true">➜ ?</span>';
-    return {kind:"sort",key:"sort"+main.name+good[1],
-      prompt:"🧪 Which one belongs with these?",
-      spoken:"Which one belongs with these "+main.name+"?",
-      stageHTML:tray,stageLabel:"Tap to look at the group again",
-      choices:eduShuffle([logicEmojiChoice(good,true),
-        logicEmojiChoice(eduPick(others[0].items),false),
-        logicEmojiChoice(eduPick(others[1].items),false)])};
-  }
-  if(type==="pattern"){
-    const sub=forced.sub||eduPick(["emoji","emoji","shape","grow","size"]);
-    if(sub==="shape"){
-      const kinds=eduSample(LOGIC_SHAPES,3),cols=logicFarColors(3,130);
-      const unit=kinds.map((sh,i)=>({shape:sh,color:cols[i]}));
-      const patLen=forced.patLen||eduPick([2,2,3]);
-      const seq=[];for(let i=0;i<5;i++)seq.push(unit[i%patLen]);
-      const next=unit[5%patLen];
-      /* 2-item pattern: wrongs are the other item and a hybrid
-         (right shape, wrong color) — never a shape/color that
-         appears nowhere in the sequence */
-      const wrongs=patLen===2
-        ?[unit.find(u=>u!==next),
-          {shape:next.shape,color:unit.find(u=>u!==next).color}]
-        :unit.filter(u=>u!==next);
-      return {kind:"pattern",
-        key:"patshape"+unit.slice(0,patLen).map(u=>u.shape+u.color.name).join("-"),
-        prompt:"👀 What comes next in the pattern?",
-        spoken:"Look at the pattern. What comes next?",
-        stageHTML:'<span class="edu-seq">'+seq.map(u=>
-          '<span class="edu-shape">'+shapeSVG(u.shape,u.color.hex,66)+"</span>").join("")+
-          '<span class="qmark">?</span></span>',
-        stageLabel:"Tap to look at the pattern again",
-        choices:eduShuffle([logicShapeChoice(next.shape,next.color,true,80),
-          ...wrongs.slice(0,2).map(u=>logicShapeChoice(u.shape,u.color,false,80))])};
-    }
-    if(sub==="grow"){
-      const pic=eduPick([["⭐","stars"],["🍎","apples"],["🎈","balloons"],["🌸","flowers"]]);
-      const group=n=>'<span class="edu-group">'+
-        ('<span class="edu-pic" aria-hidden="true">'+pic[0]+"</span>").repeat(n)+"</span>";
-      return {kind:"pattern",key:"patgrow"+pic[1],
-        prompt:"1, 2, 3 … What comes next?",
-        spoken:"One, two, three. What comes next?",
-        stageHTML:'<span class="edu-seq">'+group(1)+group(2)+group(3)+
-          '<span class="qmark">?</span></span>',
-        stageLabel:"Tap to look at the pattern again",
-        choices:eduShuffle([2,4,5].map(n=>({html:group(n),
-          label:n+" "+pic[1],correct:n===4})))};
-    }
-    if(sub==="size"){
-      const shape=eduPick(LOGIC_SHAPES),color=eduPick(LOGIC_COLORS);
-      const seq=[92,48,92,48,92]; /* next is small */
-      return {kind:"pattern",key:"patsize"+shape+color.name,
-        prompt:"Big, small, big, small … What comes next?",
-        spoken:"Big, small, big, small, big. What comes next?",
-        stageHTML:'<span class="edu-seq">'+seq.map(sz=>
-          '<span class="edu-shape">'+shapeSVG(shape,color.hex,sz)+"</span>").join("")+
-          '<span class="qmark">?</span></span>',
-        stageLabel:"Tap to look at the pattern again",
-        choices:eduShuffle([92,48,70].map(sz=>
-          logicShapeChoice(shape,color,sz===48,sz)))};
-    }
-    /* emoji pattern: ABAB / AABB / ABC */
-    const cat=eduPick(LOGIC_CATS),items=eduSample(cat.items,3);
-    const style=forced.style||eduPick(["ab","aabb","abc"]);
-    const unit=style==="abc"?items:items.slice(0,2);
-    const seqIdx=style==="aabb"?[0,0,1,1,0]:[0,1,0,1,0];
-    const seq=style==="abc"?[items[0],items[1],items[2],items[0],items[1]]
-      :seqIdx.map(i=>unit[i]);
-    /* aabb shows A A B B A, so the pair completes with A again */
-    const next=style==="abc"?items[2]:style==="aabb"?unit[0]:unit[1];
-    const wrongs=items.filter(m=>m!==next);
-    return {kind:"pattern",key:"pat"+style+seq.map(m=>m[1]).join("-"),
-      prompt:"👀 What comes next in the pattern?",
-      spoken:"Look at the pattern. What comes next?",
-      stageHTML:'<span class="edu-seq">'+seq.map(m=>
-        '<span class="edu-pic" aria-hidden="true">'+m[0]+"</span>").join("")+
-        '<span class="qmark">?</span></span>',
-      stageLabel:"Tap to look at the pattern again",
-      choices:eduShuffle([logicEmojiChoice(next,true),
-        ...wrongs.slice(0,2).map(m=>logicEmojiChoice(m,false))])};
-  }
-  if(type==="maze"){
-    /* mini mazes: exactly one first step can reach the star
-       (verified by the test hook's solver) */
-    const tpl=LOGIC_MAZES[forced.tpl!=null?forced.tpl
-      :Math.floor(Math.random()*LOGIC_MAZES.length)];
-    const cols=tpl.rows[0].length;
-    let cells="";
-    for(const row of tpl.rows)for(const ch of row)
-      cells+='<i class="'+(ch==="#"?"wall":"")+'" aria-hidden="true">'+
-        (ch==="R"?"🤖":ch==="*"?"⭐":ch==="#"?"🪨":"")+"</i>";
-    const arrows={up:"↑",down:"↓",left:"←",right:"→"};
-    return {kind:"maze",key:"maze"+tpl.rows.join("/"),
-      prompt:"🤖 Which way first to reach the ⭐?",
-      spoken:"Which way should the robot go first to reach the star?",
-      stageHTML:'<span class="edu-maze" style="grid-template-columns:repeat('+cols+',auto)">'+
-        cells+"</span>",
-      stageLabel:"Tap to look at the maze again",
-      choices:eduShuffle(Object.keys(arrows).map(d=>({
-        html:'<span class="logic-emoji" aria-hidden="true">'+arrows[d]+"</span>",
-        label:"Go "+d,correct:d===tpl.first})))};
-  }
-  /* compare: bigger / smaller / more / fewer / longer / shorter */
-  const mode=forced.mode||eduPick(["bigger","smaller","more","fewer","longer","shorter"]);
-  if(mode==="bigger"||mode==="smaller"){
-    const shape=eduPick(LOGIC_SHAPES),color=eduPick(LOGIC_COLORS);
-    const sizes=[44,72,104],target=mode==="bigger"?104:44;
-    return {kind:"compare",key:"cmp"+mode+shape+color.name,
-      prompt:"Tap the "+mode+" one! "+(mode==="bigger"?"🐘":"🐭"),
-      spoken:"Tap the "+mode+" "+shape+".",
-      stageHTML:logicStage(mode==="bigger"?"🐘":"🐭"),
-      stageLabel:"Tap to look at the question again",
-      choices:eduShuffle(sizes.map(sz=>logicShapeChoice(shape,color,sz===target,sz)))};
-  }
-  if(mode==="longer"||mode==="shorter"){
-    /* all three bars the same color: length is the only cue */
-    const barColor=eduPick(LOGIC_COLORS);
-    const widths=[52,96,140],target=mode==="longer"?140:52;
-    return {kind:"compare",key:"cmp"+mode+barColor.name,
-      prompt:"Tap the "+mode+" bar! 📏",
-      spoken:"Tap the "+mode+" bar.",
-      stageHTML:logicStage("📏"),
-      stageLabel:"Tap to look at the question again",
-      choices:eduShuffle(widths.map(w=>({
-        html:'<span aria-hidden="true" style="display:block;width:'+w+
-          'px;max-width:24vw;height:36px;border-radius:12px;background:'+barColor.hex+
-          ';box-shadow:inset 0 4px 0 rgba(255,255,255,.5),0 5px 10px rgba(15,20,55,.3)"></span>',
-        label:(w===140?"longest":w===52?"shortest":"middle")+" bar",
-        correct:w===target})))};
-  }
-  const pics=[["⭐","stars"],["🍎","apples"],["🎈","balloons"],["🐱","cats"],["🌸","flowers"]];
-  const pic=eduPick(pics),counts=eduShuffle([2,4,6]);
-  const target=mode==="more"?6:2;
-  const group=n=>'<span class="edu-group">'+
-    ('<span class="edu-pic" aria-hidden="true">'+pic[0]+"</span>").repeat(n)+"</span>";
-  return {kind:"compare",key:"cmp"+mode+pic[1],
-    prompt:"Where are there "+mode+"? 👀",
-    spoken:"Where are there "+mode+"? Tap the group with "+mode+".",
-    stageHTML:logicStage("👀"),
-    stageLabel:"Tap to look at the question again",
-    choices:eduShuffle(counts.map(n=>({html:group(n),
-      label:n+" "+pic[1],correct:n===target})))};
-}
-const LOGIC_MAZES=[
-  {rows:["####","R##*","...."],first:"down"},
-  {rows:["...*","##R#","####"],first:"up"},
-  {rows:["..*..",".###.","..R#.","#####"],first:"left"},
-  {rows:["....","*##R","####"],first:"up"},
-  {rows:["R#.*",".#..","...#"],first:"down"},
-  {rows:["##.R","##.#","*..."],first:"left"}];
-function genLogicQuestion(lvl,avoid){
-  const plan={1:["odd"],2:["sort"],3:["pattern"],
-    4:["compare","maze"],
-    5:["odd","sort","pattern","compare","maze"]}[lvl];
-  for(let tries=0;tries<60;tries++){
-    const type=plan[(ED.qIndex||0)%plan.length];
-    const q=makeLogicQ(type);
-    if(avoid&&avoid.has(q.key)&&tries<40)continue;
-    return q;
-  }
-}
-
-function genEduQuestion(game,lvl,avoid){
-  return game==="letters"?genLetterQuestion(lvl,avoid)
-    :genLogicQuestion(lvl,avoid);
-}
-function eduSpokenPrompt(){
-  if(ED.celebrating)return "Hooray! You finished the level!";
-  return ED.current?ED.current.spoken:"";
-}
-
-/* ---------- shared engine ---------- */
-function renderEduDots(){
-  const dots=$("eduDots");dots.innerHTML="";
-  for(let i=0;i<ED.total;i++){
-    const d=document.createElement("i");
-    if(i<ED.done)d.className="done";
-    else if(i===ED.qIndex&&!ED.celebrating)d.className="now";
-    dots.appendChild(d);
-  }
-}
-/* Logic Lab odd-one-out / compare and ABC Letters letter-sound
-   questions: the choices ARE the question, so there is no stage
-   picture — the prompt itself is the tap-to-look/listen-again
-   target after a wrong answer. Sorting, patterns and mazes keep
-   their tray/sequence/board on stage; letter matching and
-   first-letter questions keep the letter / pictured word. */
-const eduNoStage=()=>!!ED.current&&
-  ((active==="logic"&&(ED.current.kind==="odd"||ED.current.kind==="compare"))||
-   (active==="letters"&&ED.current.kind==="sound"));
-function renderEduChoices(){
-  const box=$("eduChoices");
-  box.innerHTML="";
-  box.className="edu-choices"+(ED.current.choices.length>3?" four":" three");
-  ED.current.choices.forEach((c,i)=>{
-    const btn=document.createElement("button");
-    btn.type="button";btn.className="edu-choice"+(c.used?" used":"");
-    btn.innerHTML=c.html;btn.dataset.idx=i;
-    btn.disabled=true;btn.tabIndex=-1;
-    btn.setAttribute("aria-label",c.label);
-    box.appendChild(btn);
-  });
-  const gate=document.createElement("div");
-  gate.className="edu-gate";gate.setAttribute("aria-hidden","true");
-  gate.textContent=active==="letters"
-    ?(eduNoStage()?"👂 Listen first — tap the question!"
-                  :"👂 Listen first — tap the picture!")
-    :eduNoStage()?"👀 Look again — tap the question!"
-    :"👀 Look again — tap the picture!";
-  box.appendChild(gate);
-}
-function setEduChoicesEnabled(on){
-  $("eduChoices").querySelectorAll(".edu-choice").forEach((btn,i)=>{
-    const used=ED.current.choices[i]&&ED.current.choices[i].used;
-    btn.disabled=!on||!!used;btn.tabIndex=on&&!used?0:-1;
-  });
-}
-/* choices become tappable only after the anti-mashing beat */
-function unlockEduChoices(){
-  ED.phase="answering";ED.answersReady=false;
-  const box=$("eduChoices");
-  box.classList.remove("locked");box.classList.add("unlocking");
-  $("eduStage").classList.remove("reengage");
-  $("eduPrompt").classList.remove("reengage");
-  const token=ED.token,seq=(ED.unlockSeq=(ED.unlockSeq||0)+1);
-  setTimeout(()=>{
-    if(token!==ED.token||ED.phase!=="answering"||ED.unlockSeq!==seq||
-       view!=="game"||!isEdu(active)||active==="math")return;
-    ED.answersReady=true;box.classList.remove("unlocking");
-    setEduChoicesEnabled(true);
-  },EDU_ANSWER_GUARD_MS);
-}
-function lockEduChoices(){
-  ED.phase="locked";ED.answersReady=false;
-  const box=$("eduChoices");
-  box.classList.remove("unlocking");box.classList.add("locked");
-  setEduChoicesEnabled(false);
-  (eduNoStage()?$("eduPrompt"):$("eduStage")).classList.add("reengage");
-  const fb=$("eduFeedback");
-  fb.textContent=active==="letters"
-    ?(eduNoStage()?"👂 Tap the question to listen again!"
-                  :"👂 Tap the picture to listen again!")
-    :eduNoStage()?"👀 Tap the question to look again!"
-    :"👀 Tap the picture to look again!";
-  fb.className="edu-feedback listen";
-}
-/* reshuffle so remembering "it was the middle one" can't help;
-   build tiles keep their used state, only the order moves */
-function reshuffleEduChoices(){
-  const old=ED.current.choices.slice();
-  for(let tries=0;tries<24;tries++){
-    const sh=eduShuffle(old);
-    if(sh.some((c,i)=>c!==old[i])){ED.current.choices=sh;return;}
-  }
-  ED.current.choices=old.slice(1).concat(old[0]);
-}
-function renderEduQuestion(){
-  ED.phase="answering";ED.lock=false;ED.mistake=false;
-  ED.buildProgress=0;ED.answersReady=false;ED.tapLocked=false;
-  renderEduDots();
-  $("edu").classList.toggle("logic",active==="logic");
-  $("edu").classList.toggle("letters",active==="letters");
-  $("edu").classList.toggle("no-stage",eduNoStage());
-  const prompt=$("eduPrompt");
-  prompt.textContent=ED.current.prompt;
-  prompt.classList.remove("reengage");
-  if(eduNoStage()){prompt.setAttribute("role","button");prompt.tabIndex=0;
-    prompt.setAttribute("aria-label",ED.current.prompt+
-      (active==="letters"?" Tap to listen again.":" Tap to look again."));}
-  else{prompt.removeAttribute("role");prompt.removeAttribute("aria-label");
-    prompt.tabIndex=-1;}
-  const stage=$("eduStage");
-  stage.innerHTML=eduNoStage()?"":ED.current.stageHTML;
-  stage.classList.remove("reengage");
-  stage.setAttribute("aria-label",ED.current.stageLabel);
-  const fb=$("eduFeedback");
-  fb.textContent="👆 Tap your answer!";
-  fb.className="edu-feedback listen";
-  renderEduChoices();
-  setHUD(ED.correct*100,(ED.qIndex+1)+" / "+ED.total,ED.firstTry);
-  unlockEduChoices();
-}
-function resetEdu(){
-  ED.total=EDU_TOTAL;ED.qIndex=0;ED.done=0;ED.correct=0;ED.firstTry=0;
-  ED.mistakes=0;ED.lock=false;ED.celebrating=false;ED.celebrateT=0;
-  ED.confetti=[];ED.used=new Set();ED.token++;
-  ED.current=genEduQuestion(active,level,ED.used);
-  ED.used.add(ED.current.key);
-  renderEduQuestion();
-}
-/* tapping the stage (or Hear it) re-engages with the prompt:
-   it speaks the question and, after a wrong tap, unlocks the
-   reshuffled choices */
-function eduReengage(fromSpeakBtn){
-  if(SHOT||mode!=="playing"||ED.celebrating)return;
-  if(ED.tapLocked)return;
-  ED.tapLocked=true;
-  setTimeout(()=>{ED.tapLocked=false;},EDU_TAP_DEBOUNCE_MS);
-  sfx.pop();
-  /* Logic Lab is visual-only: the stage tap just re-engages the
-     eyes; speech happens only from the 🔊 Hear it button */
-  if(active==="letters"||fromSpeakBtn)
-    speakMath(ED.current.hear||ED.current.spoken);
-  if(ED.phase==="locked"){
-    const fb=$("eduFeedback");
-    fb.textContent="👆 Now tap your answer!";
-    fb.className="edu-feedback listen";
-    unlockEduChoices();
-  }
-}
-$("eduStage").addEventListener("click",()=>eduReengage(false));
-/* no stage picture to tap: the prompt is the look-again target */
-$("eduPrompt").addEventListener("click",()=>{if(eduNoStage())eduReengage(false);});
-$("eduPrompt").addEventListener("keydown",e=>{
-  if(eduNoStage()&&(e.key==="Enter"||e.key===" ")){
-    e.preventDefault();eduReengage(false);}});
-$("eduSpeak").addEventListener("click",()=>{
-  if(active==="math"||!isEdu(active)||SHOT)return;
-  eduReengage(true);
-});
-function spawnEduConfetti(x,y,n,rain){
-  const cols=["#ff5d73","#ffc93c","#3d9bff","#5ee07f","#9b6bff","#ff8a3c"];
-  const count=mathReduced()?Math.ceil(n/3):n;
-  for(let i=0;i<count;i++)
-    ED.confetti.push({x:rain?Math.random()*viewW:x+(Math.random()-.5)*90,
-      y:rain?-20-Math.random()*viewH*.3:y+(Math.random()-.5)*40,
-      vx:(Math.random()-.5)*(rain?60:260),vy:rain?60+Math.random()*90:-160-Math.random()*190,
-      rot:Math.random()*6.3,vr:(Math.random()-.5)*9,
-      size:6+Math.random()*7,color:cols[i%cols.length],t:0,life:1.6+Math.random()});
-}
-function eduConfettiPos(t){
-  const prog=ED.total?ED.done/ED.total:0;
-  return {x:viewW*(.12+.74*prog)+(mathReduced()?0:Math.sin(t*1.6)*6),
-          y:viewH*.8};
-}
-function eduWrong(btn,choice){
-  if(!ED.mistake){ED.mistake=true;ED.mistakes++;}
-  ED.phase="wrong";ED.lock=true;
-  setEduChoicesEnabled(false);
-  btn.classList.remove("wrong");void btn.offsetWidth;
-  btn.classList.add("wrong");
-  const fb=$("eduFeedback");
-  fb.textContent=EDU_TRY[mathRand(0,EDU_TRY.length-1)];
-  fb.className="edu-feedback try";
-  sfx.bump();
-  const token=ED.token;
-  if(active==="letters"){
-    const say=()=>{if(token===ED.token)
-      speakMath(eduNoStage()?"Almost! Tap the question to listen again."
-                           :"Almost! Tap the picture to listen again.");};
-    if(choice.speak){speakMath(choice.speak);setTimeout(say,750);}
-    else say();
-  }
-  setTimeout(()=>{
-    if(token!==ED.token||view!=="game"||ED.phase!=="wrong")return;
-    ED.lock=false;
-    reshuffleEduChoices();
-    renderEduChoices();
-    lockEduChoices(); /* must listen again before answering */
-  },mathReduced()?450:850);
-}
-function eduCorrect(btn,choice){
-  ED.phase="correct";ED.lock=true;
-  setEduChoicesEnabled(false);
-  if(btn)btn.classList.add("correct");
-  ED.correct++;
-  if(!ED.mistake)ED.firstTry++;
-  const praise=EDU_PRAISE[mathRand(0,EDU_PRAISE.length-1)];
-  const fb=$("eduFeedback");fb.textContent=praise;fb.className="edu-feedback";
-  sfx.yay();
-  const token=ED.token;
-  if(active==="letters"){
-    const say=()=>{if(token===ED.token)
-      speakMath(praise.replace(/[^a-zA-Z0-9 !?]/g,""));};
-    if(choice&&choice.speak){speakMath(choice.speak);setTimeout(say,750);}
-    else say();
-  }
-  ED.done++;renderEduDots();
-  const mp=eduConfettiPos(performance.now()/1000);
-  spawnEduConfetti(mp.x,mp.y-60,42,false);
-  setHUD(ED.correct*100,(ED.qIndex+1)+" / "+ED.total,ED.firstTry);
-  const advance=()=>{
-    if(token!==ED.token||view!=="game")return;
-    if(mode==="paused"){setTimeout(advance,600);return;}
-    if(mode!=="playing")return;
-    if(ED.qIndex+1>=ED.total)finishEdu();
-    else{
-      ED.qIndex++;
-      ED.current=genEduQuestion(active,level,ED.used);
-      ED.used.add(ED.current.key);
-      renderEduQuestion();
-      if(active==="letters")speakMath(eduSpokenPrompt());
-    }
-  };
-  setTimeout(advance,mathReduced()?500:1300);
-}
-function chooseEdu(btn){
-  if(SHOT||mode!=="playing"||ED.lock||ED.celebrating||
-     ED.phase!=="answering"||!ED.answersReady)return;
-  if(ED.tapLocked)return;
-  ED.tapLocked=true;
-  setTimeout(()=>{ED.tapLocked=false;},EDU_TAP_DEBOUNCE_MS);
-  const choice=ED.current.choices[Number(btn.dataset.idx)];
-  if(!choice||choice.used)return;
-  if(choice.correct)eduCorrect(btn,choice);
-  else eduWrong(btn,choice);
-}
-let lastEduPointerKey="";
-function eduTapTarget(e){
-  const btn=e.target&&e.target.closest?e.target.closest(".edu-choice"):null;
-  if(!btn||btn.parentElement.id!=="eduChoices")return null;
-  const key="edu:"+btn.dataset.idx+":"+ED.qIndex+":"+ED.done;
-  if(e.type==="click"&&lastEduPointerKey===key)return null;
-  if(e.type==="pointerdown"){
-    lastEduPointerKey=key;
-    setTimeout(()=>{if(lastEduPointerKey===key)lastEduPointerKey="";},800);
-  }
-  return btn;
-}
-$("eduChoices").addEventListener("pointerdown",e=>{
-  const btn=eduTapTarget(e);if(btn)chooseEdu(btn);
-});
-$("eduChoices").addEventListener("click",e=>{
-  const btn=eduTapTarget(e);if(btn)chooseEdu(btn);
-});
-function finishEdu(){
-  ED.celebrating=true;ED.celebrateT=0;ED.lock=true;ED.phase="celebrating";
-  renderEduDots();
-  const titles={letters:"Alphabet star! 🎉",logic:"Logic star! 🎉"};
-  $("edu").classList.toggle("logic",active==="logic");
-  $("edu").classList.toggle("letters",active==="letters");
-  $("edu").classList.add("no-stage");
-  $("eduPrompt").classList.remove("reengage");
-  $("eduPrompt").removeAttribute("role");
-  $("eduPrompt").removeAttribute("aria-label");
-  $("eduPrompt").tabIndex=-1;
-  $("eduPrompt").textContent=titles[active];
-  const fb=$("eduFeedback");
-  fb.textContent="You answered them all! ⭐";fb.className="edu-feedback";
-  $("eduChoices").style.visibility="hidden";
-  sfx.win();
-  if(active==="letters")
-    speakMath("Hooray! You finished the level! Great job!");
-  spawnEduConfetti(viewW/2,viewH*.3,70,true);
-  const starsEarned=ED.firstTry>=ED.total-2?3
-    :ED.firstTry>=Math.ceil(ED.total/2)?2:1;
-  const detail={letters:"You answered <b>"+ED.total+" letter questions</b>! 🔤",
-    logic:"You solved <b>"+ED.total+" logic puzzles</b>! 🧪"}[active]+
-    "<br>First-try answers: <b>"+ED.firstTry+" / "+ED.total+"</b>";
-  const token=ED.token;
-  setTimeout(()=>{
-    if(token!==ED.token||view!=="game")return;
-    $("eduChoices").style.visibility="";
-    levelCleared(starsEarned,detail);
-  },mathReduced()?700:1900);
-}
-function updateEdu(dt){
-  if(ED.celebrating){
-    ED.celebrateT+=dt;
-    if(Math.random()<dt*7)spawnEduConfetti(viewW/2,0,10,true);
-  }
-  for(const c of ED.confetti){
-    c.t+=dt;c.vy+=430*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;
-    c.vx*=(1-dt*.7);
-  }
-  ED.confetti=ED.confetti.filter(c=>c.t<c.life&&c.y<viewH+40);
-}
-
-/* ---------- painted scenes (canvas, original art) ---------- */
-const EDU_THEMES={
-  letters:[["#2f9be8","#79c9f7","#d8f3ff"],["#5b2a86","#e86a7d","#ffb35c"],
-    ["#1d9e8f","#5ec9b8","#d8f7e8"],["#070d2b","#1b2350","#35427d"],
-    ["#3a3a8f","#c95a7d","#ffc96e"]],
-  logic:[["#123a6e","#1d7a8f","#7ae0c9"],["#2f9be8","#79c9f7","#d8f3ff"],
-    ["#5b2a86","#e86a7d","#ffb35c"],["#070d2b","#1b2350","#35427d"],
-    ["#3a1d66","#8a4ae0","#ffc96e"]]};
-function drawEdu(t){
-  const sky=EDU_THEMES[active][level-1];
-  const night=level===4;
-  ctx.setTransform(viewScale,0,0,viewScale,0,0);
-  ctx.fillStyle=vgrad(0,0,viewH,[[0,sky[0]],[.55,sky[1]],[1,sky[2]]]);
-  ctx.fillRect(0,0,viewW,viewH);
-  if(night||level===5)for(let i=0;i<80;i++){
-    ctx.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.6+i*2.7));
-    ell(h1(i*37)*viewW,h1(i*91)*viewH*.5,1.8,1.8,"#ffffff");
-  }
-  ctx.globalAlpha=1;
-  const sx=viewW*.86,sy=viewH*.15;
-  const glow=ctx.createRadialGradient(sx,sy,8,sx,sy,viewH*.42);
-  glow.addColorStop(0,night?"rgba(244,241,216,.4)":"rgba(255,230,160,.55)");
-  glow.addColorStop(1,"rgba(255,230,160,0)");
-  ctx.fillStyle=glow;ctx.fillRect(0,0,viewW,viewH);
-  ell(sx,sy,32,32,night?"#f4f1d8":"#ffe27a");
-  ell(sx-8,sy-8,20,20,night?"#ffffff":"#fffbe0");
-  if(night)ell(sx+15,sy-7,26,26,sky[0]);
-  /* drifting clouds */
-  const cloudCol=night?"rgba(138,151,201,.5)":"rgba(255,255,255,.92)";
-  for(let i=0;i<6;i++){
-    const cx=((h1(i*53)*1.3+(mathReduced()?0:t*.006*(1+i*.2)))%1.3)*viewW-viewW*.15;
-    const cy=viewH*(.05+h1(i*29)*.28),cs=.7+h1(i*71)*.9;
-    ell(cx,cy,52*cs,17*cs,cloudCol);ell(cx-26*cs,cy+5*cs,34*cs,13*cs,cloudCol);
-    ell(cx+28*cs,cy+5*cs,36*cs,14*cs,cloudCol);ell(cx+2*cs,cy-11*cs,32*cs,16*cs,cloudCol);
-  }
-  /* distant hills / dunes */
-  ctx.fillStyle=active==="logic"?"rgba(29,122,143,.5)":"rgba(63,140,90,.5)";
-  ctx.beginPath();ctx.moveTo(0,viewH*.78);
-  for(let x=0;x<=viewW;x+=40)
-    ctx.lineTo(x,viewH*.78-Math.sin(x*.006+level)*viewH*.05-viewH*.03);
-  ctx.lineTo(viewW,viewH);ctx.lineTo(0,viewH);ctx.closePath();ctx.fill();
-  /* ground */
-  const groundY=viewH*.84;
-  ctx.fillStyle=vgrad(groundY,0,viewH-groundY,active==="logic"
-    ?[[0,"#35c9a7"],[1,"#1d7a5c"]]:[[0,"#58c95c"],[1,"#2f7a35"]]);
-  ctx.fillRect(0,groundY,viewW,viewH-groundY);
-  /* No scene dressing in either game: floating letter balloons,
-     shape tiles, a mascot or a stepping-stone path all read as
-     extra items to choose — the balloons even look like extra
-     letter answers. Sky, hills and ground only; the prompt,
-     progress dots and the big centered choices are the screen. */
-  ctx.textAlign="center";ctx.textBaseline="middle";
-  /* confetti */
-  for(const c of ED.confetti){
-    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
-    ctx.globalAlpha=clamp(1-c.t/c.life,0,1);
-    ctx.fillStyle=c.color;ctx.fillRect(-c.size/2,-c.size/3,c.size,c.size*.66);
-    ctx.restore();
-  }
-  ctx.globalAlpha=1;
-  const vg=ctx.createRadialGradient(viewW/2,viewH*.46,viewH*.44,viewW/2,viewH*.52,viewH*1.02);
-  vg.addColorStop(0,"rgba(10,16,40,0)");
-  vg.addColorStop(1,night?"rgba(4,6,24,.4)":"rgba(16,36,80,.2)");
-  ctx.fillStyle=vg;ctx.fillRect(0,0,viewW,viewH);
-  ctx.setTransform(1,0,0,1,0,0);
-}
-/* Screenshot mode for the learning games: a representative
-   question for the level, progress dots part-filled. No overlay,
-   no speech, and progress is never written. */
-function startShotEdu(){
-  active=SHOT.game;level=SHOT.level;elapsed=0;mode="intro";
-  $("gameTitle").textContent=GAMES[active].title;
-  $("gameSub").textContent="Level "+level;
-  cv.style.display="block";
-  $("memory").classList.remove("show");
-  $("math").classList.remove("show");
-  $("edu").classList.add("show");
-  $("padPlatform").classList.remove("show");
-  $("padTurbo").classList.remove("show");
-  $("padSnake").classList.remove("show");
-  $("enterBtn").classList.remove("show");
-  $("gameView").classList.add("immersive","edu");
-  hideOverlay();hideUpdatePop();
-  document.title=GAMES[active].title+" — Level "+level+" · "+
-    GAMES[active].names[level-1]+" (screenshot)";
-  showView("game");
-  resizeCanvas();
-  resetEdu();
-  const demo={
-    letters:[()=>makeLetterQ("sound",{letter:"B"}),
-             ()=>makeLetterQ("sound",{letter:"S"}),
-             ()=>makeLetterQ("case",{letter:"A",bigFirst:true}),
-             ()=>makeLetterQ("first",{letter:"A"}),
-             ()=>makeLetterQ("first",{letter:"C"})],
-    logic:[()=>makeLogicQ("odd",{sub:"cat",cat:0,oddCat:2}),
-           ()=>makeLogicQ("sort",{sub:"belongs",cat:1}),
-           ()=>makeLogicQ("pattern",{sub:"shape",patLen:2}),
-           ()=>makeLogicQ("maze",{tpl:0}),
-           ()=>makeLogicQ("pattern",{sub:"emoji",style:"abc"})]
-  }[active][level-1]();
-  ED.qIndex=2;ED.done=2;ED.correct=2;ED.firstTry=2;
-  ED.current=demo;
-  renderEduQuestion();
-  drawActive(performance.now()/1000);
-}
-/* small hook so question generation and the listen-again gate
-   can be exercised in tests */
-window.__gamePortalEdu={gen:genEduQuestion,mazes:LOGIC_MAZES,
-  makeLogic:makeLogicQ,shapeSVG:shapeSVG,
-  state:()=>({game:active,phase:ED.phase,answersReady:ED.answersReady,
-    qIndex:ED.qIndex,done:ED.done,firstTry:ED.firstTry,
-    kind:ED.current&&ED.current.kind,
-    choices:ED.current&&ED.current.choices.map(c=>({label:c.label,
-      correct:!!c.correct,used:!!c.used}))})};
-
-
-
-/* ================================================================
-   GAME 9 — LITTLE CODER (visual coding, no sound needed)
-   Tap arrow tiles to build a program, press ▶ GO!, and watch the
-   robot follow it step by step to the star. Levels grow: straight
-   lines, turns, rocks to go around, gems to collect first, and a
-   🔁 repeat tile that does your arrows again. Gentle failure:
-   bonking a rock or stopping short just invites editing the
-   program and trying again — no lives, no timer. Three missions
-   per level; finishing earns the same +3 🎟️ as the other
-   learning games, replays included, always free to play.
-   R = robot start, * = star, G = gem, # = rock.
-   ================================================================ */
-const CODER_LEVELS=[
-  [ /* 1 First Arrows */
-    ["....","R..*","...."],
-    ["R...","...*","...."],
-    ["...*","....","R..."]],
-  [ /* 2 Turns */
-    ["R....",".###.","....*"],
-    ["....*",".##..","R...."],
-    ["..*..","..#..","R....",".###."]],
-  [ /* 3 Around the Rocks */
-    ["R.#.*","..#..","....."],
-    ["....*",".##.#","..#..","R...."],
-    ["R..#.","##.#.","....*"]],
-  [ /* 4 Gem Collector */
-    ["R.G..",".###.","....*"],
-    ["G...*",".##..","R...."],
-    ["R....",".#G#.","....*"]],
-  [ /* 5 Repeat Power */
-    ["....*","#....","#....","....#","R..#."],
-    [".......","R.G...*","......."],
-    ["R....","...#.","#.G..",".#...","....*"]]];
-const CODER_DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-const CODER_GLYPH={up:"↑",down:"↓",left:"←",right:"→",loop:"🔁"};
-const CODER_TILE_BG={up:"linear-gradient(160deg,#c9a6ff,#8a4ae0)",
-  down:"linear-gradient(160deg,#ff8a76,#e83a30)",
-  left:"linear-gradient(160deg,#7cc6f7,#2f7fe0)",
-  right:"linear-gradient(160deg,#8ee06f,#35b558)"};
-const CD={token:0,qIndex:0,done:0,firstTry:0,mistakes:0,program:[],
-  running:false,celebrating:false,confetti:[],missionMistake:false};
-function coderParse(rows){
-  const m={rows,cols:rows[0].length,nRows:rows.length,walls:new Set(),
-    gems:new Set(),start:null,goal:null};
-  rows.forEach((row,y)=>{[...row].forEach((ch,x)=>{
-    if(ch==="#")m.walls.add(x+","+y);
-    else if(ch==="G")m.gems.add(x+","+y);
-    else if(ch==="R")m.start={x,y};
-    else if(ch==="*")m.goal={x,y};
-  });});
-  return m;
-}
-/* a 🔁 tile repeats every step built before it, once more */
-function coderExpand(program){
-  const out=[];
-  program.forEach((tile,i)=>{
-    if(tile==="loop"){
-      const snap=out.slice();
-      for(const st of snap)out.push({dir:st.dir,src:i});
-    }else out.push({dir:tile,src:i});
-  });
-  return out;
-}
-function renderCoderDots(){
-  const dots=$("coderDots");dots.innerHTML="";
-  for(let i=0;i<3;i++){
-    const d=document.createElement("i");
-    if(i<CD.done)d.className="done";
-    else if(i===CD.qIndex&&!CD.celebrating)d.className="now";
-    dots.appendChild(d);
-  }
-}
-function coderPlaceRobot(){
-  const board=$("coderBoard"),robot=board.querySelector(".coder-robot");
-  if(!robot||!CD.mission)return;
-  const cell=board.children[CD.robot.y*CD.mission.cols+CD.robot.x];
-  if(!cell)return;
-  robot.style.left=cell.offsetLeft+"px";
-  robot.style.top=cell.offsetTop+"px";
-  robot.style.width=cell.offsetWidth+"px";
-  robot.style.height=cell.offsetHeight+"px";
-}
-function renderCoderBoard(){
-  const m=CD.mission,board=$("coderBoard");
-  board.style.gridTemplateColumns="repeat("+m.cols+",auto)";
-  board.innerHTML="";
-  for(let y=0;y<m.nRows;y++)for(let x=0;x<m.cols;x++){
-    const key=x+","+y,cell=document.createElement("div");
-    cell.className="coder-cell"+
-      (m.walls.has(key)?" wall":key===m.goal.x+","+m.goal.y?" goal":
-       CD.path.has(key)?" path":"");
-    cell.setAttribute("aria-hidden","true");
-    cell.textContent=m.walls.has(key)?"🪨":
-      key===m.goal.x+","+m.goal.y?"⭐":
-      m.gems.has(key)&&!CD.gotGems.has(key)?"💎":"";
-    board.appendChild(cell);
-  }
-  const robot=document.createElement("div");
-  robot.className="coder-robot";robot.textContent="🤖";
-  robot.setAttribute("aria-hidden","true");
-  board.appendChild(robot);
-  coderPlaceRobot();
-  /* cell sizes settle after layout (fonts/fullscreen) */
-  requestAnimationFrame(coderPlaceRobot);
-}
-function renderCoderProgram(runningSrc){
-  const box=$("coderProgram");box.innerHTML="";
-  if(!CD.program.length){
-    box.innerHTML='<span class="empty">👆 Tap arrows to build your program!</span>';
-    return;
-  }
-  CD.program.forEach((tile,i)=>{
-    const b=document.createElement("button");
-    b.type="button";
-    b.className="coder-step"+(tile==="loop"?" loop":"")+
-      (i===runningSrc?" running":"");
-    if(tile!=="loop")b.style.background=CODER_TILE_BG[tile];
-    b.innerHTML="<small>"+(i+1)+"</small>"+CODER_GLYPH[tile];
-    b.setAttribute("aria-label","Remove step "+(i+1)+
-      (tile==="loop"?" (repeat)":" ("+tile+")"));
-    b.addEventListener("click",()=>coderRemoveStep(i));
-    box.appendChild(b);
-  });
-}
-function coderFeedback(text,tryAgain){
-  const fb=$("coderFeedback");
-  fb.textContent=text;
-  fb.className="coder-feedback"+(tryAgain?" try":"");
-}
-function loadCoderMission(idx){
-  CD.qIndex=idx;CD.program=[];CD.running=false;CD.missionMistake=false;
-  CD.mission=coderParse(CODER_LEVELS[level-1][idx]);
-  CD.robot={...CD.mission.start};
-  CD.gotGems=new Set();CD.path=new Set([CD.robot.x+","+CD.robot.y]);
-  $("coder").classList.remove("running");
-  $("coderLoop").style.display=level>=5?"":"none";
-  const hasGem=CD.mission.gems.size>0;
-  $("coderPrompt").textContent=
-    (hasGem?"🤖 ➜ 💎 ➜ ⭐  Guide the robot!":"🤖 ➜ ⭐  Guide the robot to the star!")+
-    (level>=5?"  🔁 = repeat!":"");
-  coderFeedback("👆 Tap arrows, then ▶ GO!");
-  renderCoderDots();renderCoderBoard();renderCoderProgram(-1);
-  setHUD(CD.done*100,(idx+1)+" / 3",CD.firstTry);
-}
-function resetCoder(){
-  CD.done=0;CD.firstTry=0;CD.mistakes=0;CD.celebrating=false;
-  CD.confetti=[];CD.token++;
-  loadCoderMission(0);
-}
-function coderEditable(){
-  return !SHOT&&active==="coder"&&mode==="playing"&&
-    !CD.running&&!CD.celebrating;
-}
-function coderAddStep(dir){
-  if(!coderEditable())return;
-  if(dir==="loop"&&level<5)return;
-  if(dir==="loop"&&!CD.program.some(t=>t!=="loop")){
-    coderFeedback("👆 Add some arrows first, then 🔁 repeats them!",true);
-    sfx.bump();return;
-  }
-  if(CD.program.length>=16||
-     coderExpand([...CD.program,dir]).length>28){
-    coderFeedback("🧺 Program full! Press ▶ GO! or ⌫ Undo.",true);
-    sfx.bump();return;
-  }
-  CD.program.push(dir);
-  sfx.pop();
-  renderCoderProgram(-1);
-  coderFeedback(dir==="loop"
-    ?"🔁 Repeat! GO will do your arrows again!"
-    :"👆 "+CD.program.length+" tile"+(CD.program.length>1?"s":"")+
-     " — add more or press ▶ GO!");
-}
-function coderRemoveStep(i){
-  if(!coderEditable())return;
-  CD.program.splice(i,1);sfx.pop();renderCoderProgram(-1);
-}
-function coderUndo(){
-  if(!coderEditable()||!CD.program.length)return;
-  CD.program.pop();sfx.pop();renderCoderProgram(-1);
-}
-function coderClear(){
-  if(!coderEditable()||!CD.program.length)return;
-  CD.program=[];sfx.pop();renderCoderProgram(-1);
-  coderFeedback("👆 Tap arrows, then ▶ GO!");
-}
-function spawnCoderConfetti(x,y,n,rain){
-  const cols=["#ff5d73","#ffc93c","#3d9bff","#5ee07f","#9b6bff","#ff8a3c"];
-  const count=mathReduced()?
+  c
