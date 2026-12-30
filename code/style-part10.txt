@@ -1,0 +1,79 @@
+#updatePop button{border:0;border-radius:999px;font-weight:900;min-height:50px;
+    padding:12px 22px;font-size:1.05rem}
+  #updateRefresh{background:linear-gradient(#8ee06f,#35c759 55%,#1d9e4e);color:#fff;
+    box-shadow:0 4px 0 #14703a;text-shadow:0 1px 3px rgba(10,70,30,.4)}
+  #updateRefresh:active{transform:translateY(3px);box-shadow:0 1px 0 #14703a}
+  #updateLater{background:#e3e8f5;color:#4a5068}
+  /* during gameplay: compact strip at the top, clear of the controls */
+  #updatePop.compact{padding:9px 12px;border-radius:999px;gap:10px}
+  #updatePop.compact .up-text{font-size:.95rem;white-space:nowrap}
+  #updatePop.compact .up-text small{display:none}
+  #updatePop.compact button{min-height:40px;padding:8px 16px;font-size:.95rem}
+  @media (max-width:560px){
+    #updatePop{flex-wrap:wrap;justify-content:center;text-align:center}
+    #updatePop.compact{flex-wrap:nowrap}
+    #updatePop.compact .up-text{white-space:normal}
+  }
+  @media (prefers-reduced-motion:reduce){#updatePop{transition:none}}
+  @media (max-width:560px){
+    .home-head{gap:7px}
+    .home-head h1{font-size:1.32rem}
+    .keys-pill{font-size:.84rem;padding:5px 10px}
+    /* phone home: the two balance pills matter more than the star
+       total (stars still show on every game card) */
+    .home-head .stars-total{display:none}
+    .topbar{gap:6px}
+    .topbar .keys-pill{font-size:.82rem;padding:5px 9px}
+    /* phone level select: the key pill matters more than the
+       star total (stars still show on tiles and the home page) */
+    #levelView .stars-total{display:none}
+    .shelf{gap:11px}
+    .art-platform .sun{width:34px;height:34px;right:8%;top:6%}
+    .art-platform .cloud{transform:scale(.62);transform-origin:top left}
+    .art-platform .tree{transform:scale(.62);transform-origin:bottom center;left:4%}
+    .art-platform .coin{width:21px;height:27px;left:44%;top:24%}
+    .art-platform .qblock{width:33px;height:33px;font-size:1.05rem;right:27%;top:17%}
+    .art-platform .pipe{width:38px;height:46px;right:5%;bottom:19%}
+    .art-platform .pipe::before{left:-7px;top:-15px;width:48px;height:17px}
+    .art-platform .pipe::after{width:34px}
+    .art-platform .hero-dot{transform:scale(.72);transform-origin:bottom left;left:19%;bottom:21%}
+    .art-snake .seg{width:15%}
+    .art-snake .apple{width:15%}
+    .art-break .brow i{height:16px}
+    .art-memory .tile{width:25%;border-radius:10px}
+    .art-turbo .tsun{width:32px;height:32px}
+    .art-turbo .tcloud{transform:scale(.62);transform-origin:top left}
+    .art-turbo .tring{width:20px;height:20px;border-width:5px}
+    .card{border-radius:20px}
+    .card .name{padding:10px 13px}
+    .card .name .lv{display:none}
+    .topbar h2{font-size:.88rem}
+    .levels{gap:11px}
+    .levels.many{align-content:flex-start}
+    .levels.many .level-tile{flex:0 1 calc(33.333% - 8px);min-height:112px;padding:10px 6px 8px}
+    .level-tile{padding:14px 6px 12px;border-radius:19px}
+    .level-tile .lname{font-size:.82rem}
+    .chip{padding:5px 10px}.chip b{font-size:1rem}
+    .icon-btn{width:44px;height:44px;border-radius:14px}
+  }
+  @media (max-width:760px) and (orientation:portrait){
+    .shelf{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(148px,1fr);gap:11px}
+    .art-letters .lbal{width:46px;height:46px;font-size:1.5rem}
+    .art-letters .lblock{width:34px;height:34px;font-size:1.1rem}
+    .art-logic .lg-tile{width:40px;height:40px;font-size:1.3rem}
+    .art-logic .lg-flask{font-size:2.2rem}
+    .art-logic .lg-odd{font-size:1.05rem;padding:5px 9px}
+    .art-coder .cd-robot{font-size:2.4rem}
+    .art-coder .cd-arrow{width:36px;height:36px;font-size:1.25rem}
+    .art-letters .lowl{display:none}
+    .art-math .bubble{top:36%;right:4%;font-size:.92rem;padding:6px 11px}
+    .edu-badge{font-size:.68rem;padding:4px 8px;left:7px;top:7px}
+    .card .name{font-size:.94rem;line-height:1.15;padding:9px 11px;gap:6px}
+    .art-turbo .loop{width:62px;height:62px;border-width:10px;right:7%;bottom:24%}
+    .art-turbo .palm{transform:scale(.52) rotate(7deg);left:1%}
+    .art-turbo .bolt{transform:scale(.66);left:15%}
+    .art-turbo .tring{transform:scale(.8)}
+    .art-turbo .cliff{display:none}
+    .art-turbo .fall{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){.card,.level-tile,.mem-card{transition:none}}
