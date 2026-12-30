@@ -1,4 +1,519 @@
-ids,coins,enemies,flagX:6960,width:7220,flagY:470,underY:0,
+190,"pom");
+    coinRow(4810,U-206,3);
+    foe(4450,4280,4620,"beetle",U);
+    enemies.push({x:4950,y:U-178,w:38,h:30,min:4820,max:5120,dir:1,dead:false,
+      squash:0,ph:1,speed:70,kind:"bat",baseY:U-178});
+    pipeAt(5120,U,88);
+    portals.push({cx:5152,topY:U-88,dir:"up",destX:5480,destY:424,label:"Back to Jerusalem"});
+    return {solids,coins,enemies,flagX:6680,width:6940,flagY:470,underY:U_CEIL,
+      portals,movers,rockSpawners:[],props,walkways,plane:null,
+      train:{x:980,y:356,state:"parked",vx:0,t:0,dest:"ירושלים",
+        welcome:"Welcome to Jerusalem! 🌅",stopX:3980}};
+  }
+
+  if(lvl===17){ /* Paris: fly in, rooftops, balloon over the Seine */
+    ground(-60,1560,"nyc");
+    ground(3480,1500,"paris");ground(5560,1700,"paris");
+    sign(220,292,"NEW YORK","✈ PARIS","#1760b8");
+    solids.push({x:300,y:398,w:196,h:72,type:"taxi"});
+    block(560,300,"q");coinRow(180,400,3);coinArc(540,400);
+    foe(660,580,760,"pigeon");
+    skyCoins(2120,2820);
+    bird(2460,112,2280,2640);bird(3060,118,2920,3220);
+    for(let x=2050;x<3400;x+=430)props.push({kind:"cloudpuff",x,y:300+h1(x)*70,s:.8+h1(x*3)*.5});
+    /* bonjour Paris: café awnings, Métro, rooftops */
+    sign(3980,300,"PARIS","bonjour!","#e83a5c");
+    props.push({kind:"metro",x:4380,y:470});
+    props.push({kind:"lamp",x:4180,y:470});props.push({kind:"lamp",x:5800,y:470});
+    stall(4520,2);awning(4760,300,180,0);
+    block(4860,206,"q");
+    coinRow(4560,326,3,44,"croissant");coinArc(4800,240,"croissant");
+    coinRow(4040,400,3,44,"croissant");
+    foe(4280,4180,4460,"pigeon");
+    /* the Seine: docks + hot-air balloon ferry */
+    bridge(4970,428,150);bridge(5360,428,200);
+    ride(5140,404,170,90,.55,"balloon",50);
+    coinArc(5060,300,"croissant");
+    coins.push({x:5225,y:236,taken:false,ph:1,kind:"star"});
+    /* rooftops toward the tower */
+    stall(5620,1);awning(5840,300,180,2);
+    roofPlat(6060,218,190);roofPlat(6280,150,190);
+    block(6120,124,"q");
+    coinRow(5660,326,3,44,"croissant");coinRow(5880,240,3,44,"croissant");
+    coinRow(6310,92,3,44,"croissant");coinArc(6520,400,"croissant");
+    foe(5960,5880,6040,"pigeon");foe(6680,6580,6840,"pigeon");
+    stall(6520,0);
+    sign(6760,300,"TOUR EIFFEL","🗼 presque là!","#e83a5c");
+    checkpoints.push(3600,4880,5565);
+    return {solids,coins,enemies,flagX:7000,width:7260,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#1d3a8f",c2:"#2e5ce8",c3:"#7aa8ff",emblem:"🗼"},
+      plane:{x:820,y:352,state:"parked",vx:0,t:0,dest:"PARIS",welcome:"Bienvenue à Paris! 🗼",
+        liftX:1460,cruiseX:1980,descendX:2920,landX:3480,stopX:3720,cruiseY:198}};
+  }
+  if(lvl===18){ /* Norway Fjords: cabins, boat crossing, aurora */
+    ground(-60,1960);ground(2680,1500);ground(4480,1200);ground(5860,1240);
+    sign(240,292,"NORWAY","the fjords · fjordene","#1d7a8f");
+    cabin(420);cabin(1180);
+    props.push({kind:"pine",x:820,y:470});props.push({kind:"pine",x:1520,y:470});
+    props.push({kind:"pine",x:3300,y:470});props.push({kind:"pine",x:5120,y:470});
+    props.push({kind:"pine",x:6020,y:470});
+    block(900,300,"q");block(3560,300,"q");
+    coinRow(460,318,3,44,"berry");coinArc(980,400,"berry");
+    coinRow(1220,318,3,44,"berry");coinRow(1600,400,3,44,"berry");
+    foe(1020,940,1140,"gull");foe(1660,1560,1820,"gull");
+    /* the fjord crossing: dock, boat ferry, far shore */
+    bridge(1840,420,230);
+    ride(2100,398,270,245,.42,"boat",26);
+    coinArc(2140,318,"fish");coinArc(2400,318,"fish");
+    coins.push({x:2320,y:252,taken:false,ph:2,kind:"star"});
+    sign(2860,300,"FJORD","⛵ velkommen!","#1d7a8f");
+    cabin(3050);
+    coinRow(3090,318,3,44,"berry");coinArc(3480,400,"fish");
+    foe(3680,3560,3920,"gull");foe(4040,3940,4140,"beetle");
+    /* wooden bridge over the stream, then a rocky climb */
+    bridge(4160,404,340);
+    coinArc(4240,330,"berry");
+    rockPlat(4720,384,150);rockPlat(4940,300,150);
+    block(4990,206,"q");
+    coinRow(4760,326,3,44,"berry");coinRow(4970,242,3,44,"berry");
+    cabin(5280);
+    coinRow(5320,318,3,44,"berry");coinArc(5560,400,"fish");
+    foe(5480,5400,5620,"gull");
+    bridge(5660,420,220);
+    /* aurora shore: flag by the cabin under the northern lights */
+    sign(6060,292,"NORTHERN LIGHTS","aurora ✨","#1d9e8f");
+    cabin(6240);
+    coinRow(6280,318,3,44,"berry");coinArc(6520,400,"berry");
+    foe(6480,6400,6560,"gull");
+    checkpoints.push(1750,2750,4550,5920);
+    return {solids,coins,enemies,flagX:6720,width:7100,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#a81f2e",c2:"#e83a47",c3:"#ff8a7a",emblem:"★"}};
+  }
+  if(lvl===19){ /* Rocket to the Moon: blast off, floaty landing */
+    ground(-60,1760,"pad");ground(4380,1100,"moon");ground(5620,1440,"moon");
+    sign(240,292,"SPACEPORT","🚀 to the Moon!","#4a1d9e");
+    props.push({kind:"tower",x:760,y:470});
+    props.push({kind:"lamp",x:420,y:470});
+    block(520,300,"q");coinRow(220,400,3,44,"star");coinArc(560,400);
+    foe(640,560,720,"beetle");
+    /* stars strung along the flight path */
+    for(let x=2050;x<4050;x+=400){
+      coinArc(x,238,"star");
+      coins.push({x:x+250,y:132,taken:false,ph:x*.01,kind:"star"});
+    }
+    /* the Moon: craters, a friendly alien, the flag */
+    sign(4920,300,"THE MOON","🌕 welcome, astronaut!","#4a5a8f");
+    rockPlat(5500,404,150);
+    props.push({kind:"alien",x:5920,y:470});
+    props.push({kind:"lander",x:6380,y:470});
+    block(6060,300,"q");
+    coinRow(5000,400,3,44,"star");coinArc(5460,320,"star");
+    coinRow(5960,400,3,44,"star");coinArc(6300,400,"star");
+    foe(5260,5140,5420,"moonbug");foe(6160,6060,6300,"moonbug");
+    checkpoints.push(4450);
+    return {solids,coins,enemies,flagX:6720,width:7060,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#2e4a8f",c2:"#3d7ae8",c3:"#a8d4ff",emblem:"🌕"},
+      rocket:{x:1120,y:306,state:"parked",vx:0,vy:0,t:0,dest:"MOON",
+        welcome:"Touchdown on the Moon! 🌕",cruiseY:176,descendX:3680,stopX:4720}};
+  }
+  if(lvl===20){ /* Mars Adventure: canyons, rover ferry, dome finale */
+    ground(-60,2160,"mars");ground(2400,1560,"mars");
+    ground(4380,1560,"mars");ground(6120,1000,"mars");
+    sign(240,292,"MARS","the red planet 🔴","#c94a1e");
+    props.push({kind:"rocketship",x:560,y:470});
+    block(940,300,"q");
+    coinRow(220,400,3,44,"crystal");coinArc(980,400,"crystal");
+    foe(1280,1180,1420,"devil");foe(1720,1620,1900,"beetle");
+    /* canyon crossing on rock ledges */
+    rockPlat(2150,396,230);
+    coinArc(2220,300,"crystal");
+    sign(2660,300,"DUSTY CANYON","watch the dust devils!","#c94a1e");
+    coinRow(2760,400,3,44,"crystal");coinArc(3160,400,"crystal");
+    foe(2980,2860,3120,"devil");foe(3560,3440,3720,"beetle");
+    block(3320,300,"q");
+    /* rover ferry over the crater gap */
+    ride(4020,392,190,155,.5,"rover",78);
+    coinArc(4020,300,"crystal");
+    coins.push({x:4170,y:240,taken:false,ph:3,kind:"star"});
+    /* crystal climb, then the station dome */
+    rockPlat(4720,360,150);rockPlat(4940,272,150);
+    block(4990,178,"q");
+    coinRow(4760,302,3,44,"crystal");coinRow(4970,214,3,44,"crystal");
+    foe(5320,5200,5480,"devil");foe(5680,5560,5840,"beetle");
+    solids.push({x:5980,y:350,w:320,h:120,type:"dome"});
+    sign(6400,292,"MARS BASE","🏠 home sweet dome","#c94a1e");
+    coinRow(6040,292,3,44,"crystal");coinArc(6480,400,"crystal");
+    foe(6560,6460,6640,"devil");
+    checkpoints.push(1950,2500,4450,5500);
+    return {solids,coins,enemies,flagX:6820,width:7120,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#c94a06",c2:"#f5760a",c3:"#ffb35c",emblem:"★",scale:1.35}};
+  }
+  if(lvl===21){ /* Ski Mountain: lodge, chairlift, ski slope,
+                    frozen pond, snowboard park, big board slope */
+    ground(-60,1560,"winter");ground(1500,2850,"winter");
+    ground(4650,2750,"winter");
+    /* the lodge meadow */
+    sign(240,292,"SKI MOUNTAIN","winter fun! ❄","#1760b8");
+    chalet(430);
+    props.push({kind:"snowman",x:770,y:470});
+    props.push({kind:"snowpine",x:920,y:470});
+    props.push({kind:"skirack",x:1040,y:470});
+    props.push({kind:"snowpine",x:1420,y:470});
+    block(1130,300,"q");
+    coinRow(180,400,3,44,"snow");coinRow(470,300,3,44,"cocoa");
+    coinArc(820,400,"snow");coinRow(1220,400,3,44,"cocoa");
+    penguin(1300,1180,1440);
+    /* chairlift up the cliff face (diagonal mover) */
+    props.push({kind:"lifttower",x:1452,y:470,h:56});
+    const chair=plat(1600,368,140,"chairlift");
+    movers.push({s:chair,axis:"diag",range:105,speed:.55,ph:0,
+      baseX:1600,baseY:368,diag:.65});
+    sign(1330,180,"CHAIRLIFT","hop on! 🚡","#1d7a8f");
+    /* cliff top: the ski slope start */
+    snowcliff(1820,250,900,220);
+    props.push({kind:"snowpine",x:1960,y:250});
+    props.push({kind:"lifttower",x:1862,y:250,h:102});
+    sign(2380,118,"SKI SLOPE","⛷ wheee!","#e83a30");
+    block(2160,148,"q");
+    coinRow(2040,192,3,44,"cocoa");coinRow(2480,192,3,44,"snow");
+    penguin(2280,2060,2400,250);
+    /* the ski slope itself, with slalom gates */
+    slope(2760,259,3670,470,"ski");
+    gate(2950,303,0);gate(3200,361,1);gate(3450,419,0);
+    coinArc(2880,232,"snow");coinArc(3180,292,"cocoa");
+    coins.push({x:3380,y:330,taken:false,ph:1,kind:"star"});
+    /* bottom run-out, penguins and the frozen pond */
+    sign(3980,292,"FROZEN POND","jump! 🧊","#1d7a8f");
+    props.push({kind:"snowpine",x:3820,y:470});
+    coinRow(3760,400,3,44,"cocoa");
+    penguin(4080,3920,4240);
+    plat(4460,404,150,"snowplat"); /* ice floe stepping stone */
+    coinArc(4380,330,"snow");
+    coins.push({x:4500,y:300,taken:false,ph:2,kind:"star"});
+    /* snowboard park: moguls, a rail and the board rack */
+    sign(4860,292,"SNOWBOARD PARK","🏂 tricks!","#7a3ae8");
+    props.push({kind:"boardrack",x:5120,y:470});
+    props.push({kind:"snowpine",x:4720,y:470});
+    mogul(4960);rail(5240,170);
+    block(5320,300,"q");
+    coinRow(4780,400,3,44,"cocoa");coinArc(4990,352,"snow");
+    coinRow(5260,326,3,44,"cocoa");
+    penguin(5420,5320,5460);
+    /* steps up to the big snowboard slope */
+    steps(5480,4);
+    snowcliff(5656,294,260,176);
+    sign(5786,162,"BIG SLOPE","🏂 go go go!","#7a3ae8");
+    coinRow(5700,238,3,44,"snow");
+    slope(5956,302,6816,470,"board");
+    gate(6140,338,1);gate(6400,389,0);gate(6640,436,1);
+    coinArc(6060,262,"cocoa");coinArc(6420,318,"snow");
+    coins.push({x:6280,y:292,taken:false,ph:3,kind:"star"});
+    coins.push({x:6560,y:336,taken:false,ph:4,kind:"star"});
+    /* finish by the igloo */
+    props.push({kind:"igloo",x:6940,y:470});
+    props.push({kind:"snowman",x:7060,y:470});
+    sign(7100,292,"FINISH","hot cocoa! ☕","#e83a30");
+    coinRow(6880,400,3,44,"cocoa");
+    checkpoints.push(1420,4280,4720,5420);
+    return {solids,coins,enemies,flagX:7280,width:7540,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,slopes,
+      flagStyle:{c1:"#1760b8",c2:"#3d9bff",c3:"#bde6ff",emblem:"❄",scale:1.2}};
+  }
+
+  if(lvl===22){ /* London: red bus ride, Thames bridge, Big Ben */
+    ground(-60,1760,"london");ground(2480,1420,"london");
+    ground(5020,1980,"london");
+    sign(240,292,"LONDON","mind the gap!","#c93a2e");
+    props.push({kind:"phonebox",x:520,y:470});
+    props.push({kind:"lamp",x:900,y:470});props.push({kind:"lamp",x:2900,y:470});
+    props.push({kind:"lamp",x:5600,y:470});props.push({kind:"lamp",x:6400,y:470});
+    stall(1080,0);awning(1330,300,180,2);
+    block(620,300,"q");block(1420,206,"q");
+    coinRow(200,400,3,44,"tea");coinArc(760,400,"tea");
+    coinRow(1120,326,3,44,"tea");coinRow(1360,240,3,44,"tea");
+    foe(820,720,1020,"pigeon");foe(1520,1440,1660,"pigeon");
+    /* the big red double-decker bus ferry across the roadworks gap */
+    sign(1560,180,"BUS STOP","hop on top! 🚌","#c93a2e");
+    ride(1900,352,320,205,.5,"bus",118);
+    coinArc(1900,262,"tea");
+    coins.push({x:2060,y:196,taken:false,ph:1,kind:"star"});
+    /* market street on the far side */
+    sign(2760,292,"MARKET","tea time! ☕","#1d7a35");
+    stall(3060,1);stall(3480,2);awning(3260,300,180,0);
+    block(3300,206,"q");
+    coinRow(3100,326,3,44,"tea");coinArc(3360,240,"tea");
+    coinRow(3520,326,3,44,"tea");
+    foe(3180,3080,3400,"pigeon");foe(3680,3580,3840,"pigeon");
+    /* the Thames bridge: deck hops over the river */
+    sign(3980,240,"RIVER THAMES","the bridge! 🌉","#1760b8");
+    bridge(3900,428,300);bridge(4280,404,260);bridge(4620,428,300);
+    props.push({kind:"lamp",x:4040,y:428});props.push({kind:"lamp",x:4780,y:428});
+    coinArc(4200,330,"tea");coinArc(4520,320,"tea");
+    coins.push({x:4410,y:292,taken:false,ph:2,kind:"star"});
+    foe(4400,4320,4500,"pigeon",404);
+    /* Westminster: Big Ben and the flag */
+    sign(5320,292,"BIG BEN","ding dong! 🕐","#c9862e");
+    stall(5560,2);steps(5860,3);awning(6120,300,180,1);
+    block(6180,206,"q");block(6480,330,"q");
+    coinRow(5600,326,3,44,"tea");coinArc(5960,330,"tea");
+    coinRow(6150,240,3,44,"tea");coinArc(6460,400,"tea");
+    foe(5740,5640,5840,"pigeon");foe(6560,6460,6680,"pigeon");
+    checkpoints.push(1620,2520,3840,5060);
+    return {solids,coins,enemies,flagX:6820,width:7080,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#a81f2e",c2:"#e83a47",c3:"#3d7ae8",emblem:"🕐",scale:1.2}};
+  }
+  if(lvl===23){ /* Egypt: camel ferry, pyramid climb, Nile boat */
+    ground(-60,1860,"egypt");ground(2620,1880,"egypt");
+    ground(5520,1580,"egypt");
+    sign(240,292,"EGYPT","pyramids! 🔺","#c9862e");
+    props.push({kind:"palm",x:620,y:470});props.push({kind:"palm",x:1420,y:470});
+    props.push({kind:"palm",x:5740,y:470});props.push({kind:"palm",x:6540,y:470});
+    tier(880,386,300,84,"sphinx");
+    block(520,300,"q");
+    coinRow(200,400,3,44,"scarab");coinArc(700,400,"scarab");
+    coinRow(950,326,3,44,"scarab");coinArc(1330,400,"scarab");
+    foe(1260,1160,1380,"scarab");foe(1620,1520,1760,"scarab");
+    /* camel ride across the sandy wadi */
+    sign(1640,196,"CAMEL RIDE","hop on! 🐪","#c9862e");
+    ride(2010,384,260,210,.48,"camel",86);
+    coinArc(2020,300,"scarab");
+    coins.push({x:2140,y:238,taken:false,ph:1,kind:"star"});
+    /* the great pyramid: climb the stone tiers to the golden top */
+    sign(2820,292,"PYRAMID","climb up! 🔺","#c9862e");
+    tier(3060,426,760,44,"pyramid");tier(3170,382,540,44,"pyramid");
+    tier(3280,338,320,44,"pyramid");tier(3370,294,140,44,"pyramid");
+    block(3400,200,"q");
+    coinRow(3120,382,3,44,"scarab");coinRow(3300,294,3,44,"scarab");
+    coins.push({x:3440,y:240,taken:false,ph:2,kind:"star"});
+    coinArc(3980,400,"scarab");
+    foe(4020,3920,4180,"scarab");foe(4320,4220,4440,"crab");
+    props.push({kind:"obelisk",x:4280,y:470});
+    /* the Nile: dock, felucca boat ferry, far bank */
+    sign(4580,262,"RIVER NILE","sail away! ⛵","#1d8fa8");
+    bridge(4500,420,220);
+    ride(4880,398,270,245,.42,"boat",26);
+    coinArc(4920,318,"scarab");coinArc(5180,318,"scarab");
+    coins.push({x:5050,y:252,taken:false,ph:3,kind:"star"});
+    sign(5820,292,"OASIS","welcome! 🌴","#1d7a35");
+    stall(6000,2);steps(6320,3);
+    block(6120,300,"q");block(6600,330,"q");
+    coinRow(6040,326,3,44,"scarab");coinArc(6400,330,"scarab");
+    coinRow(6680,400,3,44,"scarab");
+    foe(6220,6120,6400,"scarab");foe(6760,6660,6880,"crab");
+    checkpoints.push(1740,2660,4440,5560);
+    return {solids,coins,enemies,flagX:6940,width:7200,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#c9862e",c2:"#f5b93c",c3:"#1d8fa8",emblem:"☀",scale:1.2}};
+  }
+  if(lvl===24){ /* Tokyo: bullet train, neon street, pagoda */
+    ground(-60,1760,"station");
+    ground(3860,3140,"tokyo");
+    sign(220,292,"TOKYO","東京 · 🚆","#e83a5c");
+    props.push({kind:"cherry",x:520,y:470});
+    plat(360,384,170,"bench");
+    props.push({kind:"board",x:620,y:110,title:"🚄 BULLET TRAINS",rows:[
+      ["TOKYO · 東京","BOARDING","#5ee07f"],
+      ["KYOTO · 京都","ON TIME","#7ae0ff"],
+      ["OSAKA · 大阪","ON TIME","#7ae0ff"],
+      ["SAPPORO · 札幌","DELAYED","#ff9e8a"]]});
+    solids.push({x:820,y:404,w:56,h:66,type:"suitcase",hue:2});
+    block(500,300,"q");coinRow(200,400,3,44,"sushi");
+    foe(700,630,800,"pigeon");
+    /* the ride past the cherry blossoms */
+    coinArc(2200,290,"sushi");coinRow(2900,300,4,44,"sushi");
+    coinArc(3400,290,"sushi");
+    bird(2600,168,2440,2780);
+    for(let x=2050;x<3700;x+=520)props.push({kind:"cloudpuff",x,y:150+h1(x)*60,s:.7+h1(x*3)*.4});
+    /* neon Tokyo */
+    sign(4280,292,"TOKYO","東京 · welcome!","#e83a5c");
+    props.push({kind:"neon",x:4660,y:470,text:"すし",hue:0});
+    props.push({kind:"neon",x:5160,y:470,text:"ラーメン",hue:1});
+    props.push({kind:"neon",x:6260,y:470,text:"カラオケ",hue:2});
+    props.push({kind:"cherry",x:4920,y:470});
+    props.push({kind:"cherry",x:6560,y:470});
+    props.push({kind:"lamp",x:4480,y:470});props.push({kind:"lamp",x:5960,y:470});
+    stall(4780,0);awning(5020,300,180,2);
+    block(5080,206,"q");
+    coinRow(4820,326,3,44,"sushi");coinArc(5100,240,"sushi");
+    coinRow(5320,400,3,44,"sushi");
+    foe(4960,4860,5060,"pigeon");foe(5440,5340,5560,"pigeon");
+    /* climb the pagoda tiers */
+    sign(5660,240,"PAGODA","climb up! 🏯","#c93a2e");
+    tier(5800,426,360,44,"pagoda");tier(5860,382,240,44,"pagoda");
+    tier(5910,338,140,44,"pagoda");
+    block(5940,244,"q");
+    coinRow(5840,382,3,44,"sushi");coinRow(5920,294,3,44,"sushi");
+    coins.push({x:5980,y:250,taken:false,ph:2,kind:"star"});
+    stall(6320,1);steps(6600,3);
+    coinRow(6360,326,3,44,"sushi");coinArc(6680,330,"sushi");
+    foe(6460,6360,6560,"pigeon");
+    checkpoints.push(3920,5620);
+    return {solids,coins,enemies,flagX:6860,width:7120,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#e83a5c",c2:"#ff8ab0",c3:"#ffd9ec",emblem:"🌸",scale:1.2},
+      train:{x:980,y:356,state:"parked",vx:0,t:0,dest:"東京",bullet:true,maxV:440,
+        welcome:"Welcome to Tokyo! 🌸",stopX:3980}};
+  }
+  if(lvl===25){ /* Australia: kangaroo bounces, harbour, beach finale */
+    ground(-60,1960,"grass");ground(3680,1720,"promenade");
+    ground(5360,1840,"sand");
+    sign(240,292,"AUSTRALIA","g'day! 🦘","#f5760a");
+    props.push({kind:"gumtree",x:620,y:470});
+    props.push({kind:"gumtree",x:1240,y:470});
+    props.push({kind:"gumtree",x:4520,y:470});
+    block(520,300,"q");block(1460,300,"q");
+    coinRow(200,400,3,44,"boomerang");coinArc(820,400,"boomerang");
+    coinRow(1280,400,3,44,"boomerang");
+    foe(980,880,1120,"gull");foe(1640,1540,1780,"gull");
+    /* kangaroo bounce pads across the harbour */
+    sign(1740,230,"BOUNCE!","kangaroo pads 🦘","#f5760a");
+    bouncePad(1960);bouncePad(2280);bouncePad(2600);bouncePad(2920);
+    bouncePad(3240);bouncePad(3560);
+    coinArc(2080,300,"boomerang");coinArc(2400,300,"boomerang");
+    coinArc(2720,300,"boomerang");coinArc(3040,300,"boomerang");
+    coins.push({x:2460,y:210,taken:false,ph:1,kind:"star"});
+    coins.push({x:3140,y:210,taken:false,ph:2,kind:"star"});
+    /* harbour promenade: opera sails + bridge behind */
+    sign(3980,292,"SYDNEY","the harbour! ⛵","#1760b8");
+    tier(4200,392,340,78,"opera");
+    stall(4740,1);awning(4980,300,180,0);
+    block(5040,206,"q");
+    coinRow(4260,332,3,44,"boomerang");coinArc(5040,240,"boomerang");
+    coinRow(4780,326,3,44,"boomerang");
+    foe(4880,4780,4980,"gull");foe(5240,5140,5360,"crab");
+    /* sunny beach finale */
+    sign(5760,292,"BEACH","confetti time! 🎉","#f5760a");
+    props.push({kind:"palm",x:5960,y:470});
+    props.push({kind:"umbrella",x:6180,y:470,hue:0});
+    props.push({kind:"umbrella",x:6520,y:470,hue:1});
+    hut(6280);bouncePad(6640);
+    coinRow(5820,400,3,44,"boomerang");coinArc(6120,400,"boomerang");
+    coinRow(6320,326,3,44,"boomerang");coinArc(6620,300,"boomerang");
+    coins.push({x:6700,y:196,taken:false,ph:3,kind:"star"});
+    foe(6060,5960,6160,"crab");foe(6820,6720,6920,"gull");
+    checkpoints.push(1820,3720,5520);
+    return {solids,coins,enemies,flagX:7000,width:7260,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#1760b8",c2:"#3d9bff",c3:"#f5760a",emblem:"🦘",scale:1.35}};
+  }
+  if(lvl===26){ /* Sarasota: white sand, manatee ferry, circus museum */
+    ground(-60,1900,"whitesand");ground(2760,1560,"promenade");
+    ground(4460,900,"whitesand");ground(5680,1500,"whitesand");
+    sign(240,292,"SARASOTA","white sand + manatees! 🌴","#1d8fa8");
+    props.push({kind:"palm",x:620,y:470});props.push({kind:"palm",x:1380,y:470});
+    props.push({kind:"palm",x:2980,y:470});props.push({kind:"palm",x:4860,y:470});
+    props.push({kind:"palm",x:6120,y:470});props.push({kind:"palm",x:6760,y:470});
+    props.push({kind:"umbrella",x:940,y:470,hue:0});
+    props.push({kind:"umbrella",x:4760,y:470,hue:1});
+    props.push({kind:"umbrella",x:6340,y:470,hue:2});
+    hut(1080);
+    block(520,300,"q");block(1500,300,"q");
+    coinRow(200,400,3,44,"shell");coinArc(760,400,"shell");
+    coinRow(1120,326,3,44,"shell");coinArc(1580,400,"shell");
+    foe(860,760,1020,"pelican");foe(1640,1540,1780,"crab");
+    /* the bay: dock, gentle manatee ferry, far dock */
+    sign(1660,196,"MANATEE BAY","ride the manatee! 💙","#1d8fa8");
+    bridge(1760,420,240);
+    ride(2080,404,300,235,.42,"manatee",66);
+    bridge(2620,420,220); /* far dock */
+    props.push({kind:"pelicanpost",x:1980,y:512});
+    props.push({kind:"pelicanpost",x:2560,y:512});
+    coinArc(2060,316,"shell");coinArc(2340,316,"shell");
+    coins.push({x:2230,y:250,taken:false,ph:1,kind:"star"});
+    /* circus museum shore: pink Venetian building to hop over */
+    sign(3060,292,"CIRCUS MUSEUM","🎪 Sarasota!","#e86a8a");
+    stall(2920,2);
+    tier(3320,362,430,108,"circusmuseum");
+    awning(3860,300,180,0);
+    block(3920,206,"q");
+    coinRow(2960,326,3,44,"shell");coinRow(3400,302,4,44,"shell");
+    coinArc(3900,240,"shell");coinRow(4080,400,3,44,"shell");
+    coins.push({x:3535,y:262,taken:false,ph:2,kind:"star"});
+    foe(4020,3940,4200,"pelican");foe(3160,3080,3280,"gull");
+    /* little bridge, then the sandbar inlet bounce */
+    bridge(4300,428,220);
+    sign(4700,292,"SANDBAR","bounce over! 🐬","#1d8fa8");
+    block(5000,300,"q");
+    coinRow(4560,400,3,44,"shell");coinArc(5060,400,"shell");
+    foe(5160,5060,5320,"crab");
+    bouncePad(5380);
+    coinArc(5400,300,"shell");
+    coins.push({x:5510,y:212,taken:false,ph:3,kind:"star"});
+    /* sunset beach finale */
+    sign(5960,292,"SUNSET","flag ahead! 🌅","#e86a3c");
+    hut(6220);steps(6520,3);
+    block(6580,300,"q");
+    coinRow(5780,400,3,44,"shell");coinArc(6160,400,"shell");
+    coinRow(6260,326,3,44,"shell");coinArc(6620,330,"shell");
+    foe(6000,5900,6140,"pelican");foe(6700,6600,6840,"crab");
+    checkpoints.push(1700,2820,4520,5740);
+    return {solids,coins,enemies,flagX:6920,width:7180,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#1d8fa8",c2:"#3dc9d9",c3:"#ffd76e",emblem:"🌅",scale:1.25}};
+  }
+  if(lvl===27){ /* Orlando Theme Parks: castle, coaster, ferris wheel,
+                    rocket ride, parade balloons, fireworks finale.
+                    An original magical park — no borrowed characters. */
+    ground(-60,1800,"park");ground(2860,1700,"park");
+    ground(5120,2100,"park");
+    sign(240,292,"ORLANDO","theme park day! 🎡","#e83a5c");
+    stall(420,0);stall(1520,1);
+    props.push({kind:"paradeballoon",x:760,y:300,hue:0});
+    props.push({kind:"paradeballoon",x:1620,y:280,hue:1});
+    block(480,300,"q");
+    coinRow(180,400,3,44,"popcorn");coinRow(460,326,3,44,"popcorn");
+    foe(680,600,820,"pigeon");
+    /* climb the fairytale castle */
+    sign(900,196,"CASTLE","climb up! 🏰","#7a3ae8");
+    steps(820,3);
+    tier(1020,358,400,112,"castle");
+    coinRow(1080,298,4,44,"popcorn");
+    coins.push({x:1220,y:238,taken:false,ph:1,kind:"star"});
+    coinArc(1480,400,"popcorn");coinRow(1560,326,3,44,"popcorn");
+    foe(1600,1500,1700,"pigeon");
+    /* the roller coaster ride across to the midway */
+    sign(1740,196,"COASTER","hold on tight! 🎢","#e83a5c");
+    roofPlat(1720,336,240);
+    props.push({kind:"coastertrack",x:1700,y:470});
+    ride(2080,330,260,300,.55,"coaster",54);
+    roofPlat(2620,336,240);
+    coinArc(2060,238,"popcorn");coinArc(2380,238,"popcorn");
+    coins.push({x:2230,y:172,taken:false,ph:2,kind:"star"});
+    /* the midway: ferris wheel + rocket ride behind the stalls */
+    sign(3120,292,"MIDWAY","games + popcorn! 🍿","#f5760a");
+    stall(3220,2);awning(3560,300,180,1);stall(3980,0);
+    props.push({kind:"paradeballoon",x:3420,y:270,hue:2});
+    props.push({kind:"paradeballoon",x:4380,y:290,hue:0});
+    block(3620,206,"q");block(4320,300,"q");
+    coinRow(3260,326,3,44,"popcorn");coinArc(3620,240,"popcorn");
+    coinRow(4020,326,3,44,"popcorn");coinArc(4340,400,"popcorn");
+    foe(3480,3380,3580,"pigeon");foe(4140,4040,4260,"beetle");
+    foe(4460,4360,4520,"pigeon");
+    /* rocket bounce pads over the lagoon */
+    sign(4620,230,"ROCKET BOUNCE","boing boing! 🚀","#7a3ae8");
+    bouncePad(4580);bouncePad(4840);
+    coinArc(4700,300,"popcorn");coinArc(4940,300,"popcorn");
+    coins.push({x:4820,y:206,taken:false,ph:3,kind:"star"});
+    /* parade street to the fireworks finale */
+    sign(5400,292,"PARADE","balloons! 🎈","#e83a5c");
+    props.push({kind:"paradeballoon",x:5660,y:280,hue:1});
+    props.push({kind:"paradeballoon",x:6180,y:260,hue:2});
+    props.push({kind:"paradeballoon",x:6680,y:290,hue:0});
+    stall(5780,1);awning(6060,300,180,2);steps(6400,3);
+    block(6120,206,"q");block(6620,300,"q");
+    coinRow(5240,400,3,44,"popcorn");coinRow(5820,326,3,44,"popcorn");
+    coinArc(6120,240,"popcorn");coinArc(6480,330,"popcorn");
+    coinRow(6740,400,3,44,"popcorn");
+    foe(5560,5460,5700,"pigeon");foe(6260,6160,6380,"beetle");
+    foe(6800,6700,6900,"pigeon");
+    sign(6860,196,"FIREWORKS","finale! 🎆","#7a3ae8");
+    checkpoints.push(1460,2920,4500,5180);
+    return {solids,coins,enemies,flagX:6960,width:7220,flagY:470,underY:0,
       portals,movers,rockSpawners:[],props,walkways,checkpoints,
       flagStyle:{c1:"#7a3ae8",c2:"#ff5d9e",c3:"#ffe98a",emblem:"🎆",scale:1.35}};
   }
@@ -382,6 +897,145 @@ ids,coins,enemies,flagX:6960,width:7220,flagY:470,underY:0,
                {x:4680,w:170,top:160,bottom:530}],
       flagStyle:{c1:"#e85c2e",c2:"#ff8a3c",c3:"#7ae0ff",emblem:"🌋",scale:1.4}};
   }
+  if(lvl===35){ /* Drone Sky Ride: jump on a drone, steer it
+                    over the rooftops, hop drone to drone */
+    ground(-60,1560,"rooftop");ground(2680,1300,"rooftop");
+    ground(5980,1220,"rooftop");
+    const drones=[];
+    const drone=(x,y,minX,maxX,hue)=>{
+      const s2={x,y,w:216,h:20,type:"drone",hue:hue||0};
+      solids.push(s2);
+      drones.push({s:s2,vx:0,vy:0,ax:x,ay:y,minX,maxX,
+        minY:150,maxY:410,ph:drones.length*2.1,piloted:false});
+      return s2;
+    };
+    sign(240,292,"DRONE SKY RIDE","jump on + fly! 🚁","#0d7a8a");
+    props.push({kind:"antenna",x:900,y:470});
+    props.push({kind:"solar",x:1180,y:470});
+    block(520,300,"q");
+    coinRow(200,400,3,44,"star");coinArc(820,400);
+    coinRow(1120,400,3,44,"star");
+    foe(980,860,1120,"pigeon");
+    /* drone 1: rooftop A -> rooftop B */
+    sign(1240,196,"HOLD ▲ = UP","tap ▲ = hop!","#0d7a8a");
+    drone(1520,404,1400,2520,0);
+    bouncePad(1640,446,"cloud"); /* safety cloud under the gap */
+    coinArc(1760,268,"star");coinRow(2100,196,3,44,"star");
+    coinArc(2340,268,"star");
+    bird(2250,150,1850,2620);
+    /* rooftop B */
+    sign(2820,292,"ROOFTOP PARK","nice flying! 🌳","#1d7a35");
+    props.push({kind:"solar",x:3560,y:470});
+    block(3300,300,"q");
+    coinRow(2780,400,3,44,"star");coinArc(3120,400);
+    coinRow(3660,400,3,44,"star");
+    foe(3480,3360,3620,"pigeon");
+    /* drones 2 + 3: steer up, hop across, ride to the flag roof */
+    sign(3680,196,"DRONE HOP","steer close, tap ▲!","#7a3ae8");
+    drone(4020,380,3900,4780,1);
+    drone(4920,268,4780,5720,2);
+    bouncePad(4300,446,"cloud");
+    bouncePad(5320,446,"cloud");
+    coinArc(4180,238,"star");coinRow(4520,176,3,44,"star");
+    coinArc(5000,196,"star");coinArc(5440,268,"star");
+    coins.push({x:4780,y:150,taken:false,ph:2,kind:"star"});
+    bird(5300,140,4920,5680);
+    /* flag rooftop */
+    sign(6120,292,"YOU FLEW IT!","flag ahead ⭐","#0d7a8a");
+    props.push({kind:"antenna",x:6620,y:470});
+    block(6420,300,"q");
+    coinRow(6060,400,3,44,"star");coinArc(6460,400,"star");
+    coinRow(6740,400,3,44,"star");
+    foe(6260,6140,6380,"pigeon");
+    checkpoints.push(2700,6000);
+    return {solids,coins,enemies,flagX:6920,width:7200,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,drones,
+      flagStyle:{c1:"#0d7a8a",c2:"#14b8a6",c3:"#ffe98a",emblem:"🛸",scale:1.35}};
+  }
+  if(lvl===36){ /* Rocket Launch: board, pilot through the
+                    asteroid field, land on the Moon pad */
+    ground(-60,1760,"pad");ground(4980,2220,"moon");
+    const asteroid=(x,y)=>enemies.push({x,y,w:58,h:54,
+      min:x-280,max:x+40,dir:-1,dead:false,squash:0,
+      ph:Math.random()*6,speed:34,kind:"asteroid",baseY:y});
+    sign(240,292,"SPACEPORT","🚀 to the Moon!","#4a1d9e");
+    props.push({kind:"tower",x:760,y:470});
+    props.push({kind:"lamp",x:420,y:470});
+    block(520,300,"q");
+    coinRow(220,400,3,44,"star");coinArc(560,400);
+    foe(640,560,720,"beetle");
+    /* steerable space flight: asteroids to dodge, stars to grab */
+    sign(1500,196,"PILOT THE ROCKET","hold ▲ climb · ▼ dive","#4a1d9e");
+    asteroid(2180,118);asteroid(2620,296);asteroid(3060,106);
+    asteroid(3500,288);asteroid(3940,126);asteroid(4260,300);
+    coinArc(2280,300,"star");coinArc(2720,150,"star");
+    coinArc(3160,300,"star");coinArc(3600,150,"star");
+    coinArc(4020,300,"star");
+    coins.push({x:2900,y:216,taken:false,ph:1,kind:"star"});
+    coins.push({x:3780,y:216,taken:false,ph:2,kind:"star"});
+    /* the Moon pad */
+    sign(5780,292,"MOON PAD","🌕 touchdown!","#4a5a8f");
+    props.push({kind:"alien",x:6180,y:470});
+    props.push({kind:"lander",x:6440,y:470});
+    block(6060,300,"q");block(6680,300,"q");
+    coinRow(5660,400,3,44,"star");coinArc(6000,400,"star");
+    coinRow(6300,400,3,44,"star");
+    foe(5920,5820,6020,"moonbug");
+    checkpoints.push(5020,5600);
+    return {solids,coins,enemies,flagX:6920,width:7200,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#4a1d9e",c2:"#8a4ae8",c3:"#a8d4ff",emblem:"🚀",scale:1.35},
+      rocket:{x:1120,y:306,state:"parked",vx:0,vy:0,t:0,dest:"MOON",
+        welcome:"Touchdown! Next: Moon Base 🌕",cruiseY:210,
+        descendX:4280,stopX:5480,steer:true}};
+  }
+  if(lvl===37){ /* Moon Landing 2: low-gravity Moon base,
+                    rover crater crossing, dome, big flag */
+    ground(-60,1980,"moon");ground(2280,1680,"moon");
+    ground(4480,2720,"moon");
+    sign(240,292,"MOON BASE","🌕 one small hop…","#4a5a8f");
+    props.push({kind:"rocketship",x:560,y:470});
+    props.push({kind:"lander",x:1080,y:470});
+    props.push({kind:"alien",x:1420,y:470});
+    block(1620,300,"q");
+    coinRow(200,400,3,44,"crystal");coinArc(880,330,"crystal");
+    coinRow(1320,400,3,44,"crystal");
+    foe(1760,1660,1860,"moonbug");
+    /* crater hop, then the base yard */
+    rockPlat(2020,404,170);
+    coinArc(1980,300,"crystal");
+    coins.push({x:2105,y:236,taken:false,ph:1,kind:"star"});
+    sign(2480,292,"BASE YARD","solar power! ☀️","#b86a1e");
+    props.push({kind:"solar",x:2860,y:470});
+    props.push({kind:"antenna",x:3180,y:470});
+    props.push({kind:"moonflag",x:2380,y:470});
+    block(3380,300,"q");
+    coinRow(2520,400,3,44,"crystal");coinArc(3000,400,"crystal");
+    coinRow(3560,400,3,44,"crystal");
+    foe(3660,3540,3800,"moonbug");
+    /* rover ferry over the big crater */
+    sign(3720,196,"ROVER RIDE","all aboard! 🌕","#b86a1e");
+    ride(4020,392,190,155,.5,"rover",78);
+    coinArc(4020,300,"crystal");
+    coins.push({x:4170,y:230,taken:false,ph:2,kind:"star"});
+    /* habitat dome + flag finale */
+    sign(4680,292,"HABITAT DOME","home sweet dome 🏠","#4a5a8f");
+    props.push({kind:"moonflag",x:4620,y:470});
+    props.push({kind:"solar",x:5020,y:470});
+    solids.push({x:5480,y:350,w:320,h:120,type:"dome"});
+    block(6120,300,"q");
+    props.push({kind:"alien",x:6320,y:470});
+    props.push({kind:"moonflag",x:6560,y:470});
+    coinRow(4720,400,3,44,"crystal");coinRow(5560,292,3,44,"crystal");
+    coinArc(5960,400,"crystal");coinRow(6400,400,3,44,"crystal");
+    coins.push({x:5640,y:230,taken:false,ph:3,kind:"star"});
+    foe(5240,5120,5360,"moonbug");
+    sign(6500,196,"PLANT THE FLAG","you did it, astronaut! 🎉","#4a5a8f");
+    checkpoints.push(2300,4500,5420);
+    return {solids,coins,enemies,flagX:6920,width:7200,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,checkpoints,
+      flagStyle:{c1:"#2e4a8f",c2:"#3d7ae8",c3:"#ffb35c",emblem:"🌕",scale:1.45}};
+  }
   /* lvl 16: Ashkelon — Shvat Street first, then the marina,
      ruins and beach at sunset. The marina level below is built
      as before and shifted right by DX to make room for the
@@ -437,6 +1091,7 @@ function resetPlatform(){
   P.flagStyle=L.flagStyle||null;
   P.swim=L.swim||null;P.bubbles=L.bubbles||[];P.chest=L.chest||null;
   P.vines=L.vines||[];P.geysers=L.geysers||[];P.geyserCd=0;
+  P.drones=L.drones||[];P.dronePressT=-1;P.droneHeldAir=false;
   P.swimming=false;P.swimCd=0;P.fishCd=0;
   P.boarding=null;P.nearPlane=null;P.nearTrain=null;P.nearRocket=null;
   if(P.plane){ /* the fuselage roof is a rideable platform */
@@ -452,7 +1107,7 @@ function resetPlatform(){
     P.solids.push(P.rocket.solid);
   }
   /* surface look per level; the underground look takes over below */
-  P.theme=THEMES[[0,1,2,3,4,0,1,0,0,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28][level-1]];
+  P.theme=THEMES[[0,1,2,3,4,0,1,0,0,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31][level-1]];
   P.uTheme=level===12?UTHEMES[5]:level===15?UTHEMES[6]:
     level>5&&level<=10?UTHEMES[level-6]:UTHEMES[0];
   P.x=70;P.y=400;P.w=34;P.h=46;P.vx=0;P.vy=0;P.face=1;P.ground=false;
@@ -473,7 +1128,7 @@ function resetPlatform(){
     level===25?"Boomerangs":level===26?"Shells":
     level===27?"Popcorn":level===28?"Oranges":level===29?"Pearls":
     level===30?"Bananas":level===31?"Candies":level===32?"Stars":
-    level===33?"Eggs":level===34?"Gems":
+    level===33?"Eggs":level===34?"Gems":level===37?"Moon Gems":
     level>=11?"Stars":"Coins";
   plantMushrooms();
   /* every collectible: loose coins plus the coin inside each ? block
@@ -612,10 +1267,19 @@ function updateRocket(dt){
     rk.y+=rk.vy*dt;
     if(rk.y<=rk.cruiseY){rk.y=rk.cruiseY;rk.vy=0;rk.state="flight";}
   }else if(rk.state==="flight"){
-    rk.vx=Math.min(315,rk.vx+230*dt);
+    if(rk.steer){ /* Pip pilots: hold ▲ climb, ▼ dive, ← → speed */
+      const tvx=keys.right?430:keys.left?185:315;
+      rk.vx+=(tvx-rk.vx)*Math.min(1,dt*2.2);
+      const tvy=((keys.down?1:0)-(keys.jump?1:0))*265;
+      rk.vy+=(tvy-rk.vy)*Math.min(1,dt*5);
+      rk.y=clamp(rk.y+rk.vy*dt,96,332);
+      if(keys.right)P.face=1;
+    }else{
+      rk.vx=Math.min(315,rk.vx+230*dt);
+      rk.y=rk.cruiseY+Math.sin(elapsed*1.4)*6;
+    }
     rk.x+=rk.vx*dt;
-    rk.y=rk.cruiseY+Math.sin(elapsed*1.4)*6;
-    if(rk.x>=rk.descendX)rk.state="descend";
+    if(rk.x>=rk.descendX){rk.state="descend";rk.vy=0;}
   }else if(rk.state==="descend"){
     rk.vx=clamp((rk.stopX-rk.x)*.7,55,315);
     rk.x+=rk.vx*dt;
@@ -623,770 +1287,4 @@ function updateRocket(dt){
     if(rk.x>=rk.stopX){
       rk.x=rk.stopX;rk.y=306;rk.vx=0;rk.state="done";
       P.popups.push({x:rk.x+120,y:rk.y-80,t:0,text:rk.welcome});
-      sparkleAt(rk.x,rk.y-40,24);dustAt(rk.x,470,16,130);sfx.land();
-    }
-  }
-  /* exhaust trail while the engine burns */
-  if(rk.state!=="done"&&Math.random()<.85)
-    spawnP(rk.x+(Math.random()-.5)*26,rk.y+168,2,
-      {color:Math.random()<.5?"rgba(255,180,90,.9)":"rgba(255,240,220,.85)",
-       sp:36,vy:190,life:.55,size:8,grav:-40});
-  rk.solid.x=rk.x-78;rk.solid.y=rk.y;
-  if(P.standing===rk.solid){P.x+=rk.solid.x-ox;P.y+=rk.solid.y-oy;}
-  /* child-friendly rails: Pip stays aboard until touchdown */
-  if(rk.state!=="done"){
-    P.x=clamp(P.x,rk.x-72,rk.x+38);
-    if(P.y>rk.y+120){P.x=rk.x-40;P.y=rk.y-P.h;P.vx=0;P.vy=0;
-      P.inv=Math.max(P.inv,.8);sparkleAt(P.x+17,P.y+20,10);}
-  }
-}
-function startPortal(p){
-  if(P.trans||P.portalCd>0||mode!=="playing")return;
-  P.trans={t:0,dur:.9,portal:p,fromX:P.x,fromY:P.y,teleported:false};
-  P.vx=0;P.vy=0;P.inv=Math.max(P.inv,1.2);
-  if(p.dir==="down")sfx.down();else sfx.up();
-  dustAt(p.cx,p.topY+4,10,70);
-  refreshEnterBtn();
-}
-const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.5-10-10C.5 7 3 3.5 6.5 3.5c2 0 4 1.2 5.5 3 1.5-1.8 3.5-3 5.5-3C21 3.5 23.5 7 22 11c-2 4.5-10 10-10 10z"/></svg>';
-function pipHUD(){
-  setHUD(P.score,P.coinCount+" / "+P.coinTotal,"");
-  let hearts="";
-  for(let i=0;i<Math.max(3,P.lives);i++)
-    hearts+='<span class="'+(i<P.lives?"heart-on":"heart-off")+'">'+HEART+"</span>";
-  $("hudB").innerHTML=hearts;
-  $("hudChipB").setAttribute("aria-label","Lives: "+Math.max(0,P.lives));
-  refreshFxHud();
-}
-function hurtPlayer(knockDir){
-  if(P.inv>0||P.won||P.starT>0)return; /* star power: untouchable */
-  if(P.big){ /* the mushroom shield takes the hit: shrink, no heart lost */
-    setBig(false);sfx.shrink();pipHUD();
-    P.popups.push({x:P.x+P.w/2,y:P.y-26,t:0,text:"🍄 Ouch! Small again"});
-    spawnP(P.x+P.w/2,P.y+P.h/2,14,{color:"#ff8a76",sp:120,vy:-60,life:.55,size:6,grav:200});
-    P.inv=1.6;P.vy=-420;P.vx=knockDir*260;
-    return;
-  }
-  P.lives--;sfx.hurt();pipHUD();
-  if(P.lives<=0){levelFailed("Out of lives!","The beetles win this round. Score: <b>"+P.score+"</b>");return;}
-  P.inv=1.6;P.vy=-420;P.vx=knockDir*260;
-}
-
-/* ================= MUSHROOM BONUSES =================
-   Bonk a ? block (or a twinkling secret spot) and a mushroom
-   sprouts out and toddles away — catch it!
-   red   = grow big: an extra shield, a hit shrinks instead of
-           costing a heart
-   green = +1 heart (up to 5)
-   blue  = zoom: faster run/swim + higher jumps for 12s
-   gold  = star power: invincible sparkle, bop enemies by
-           touching them, for 10s
-   In the reef they float in bubbles instead of walking. */
-const MUSH={
-  red:{cap:"#e83a30",capD:"#a91f18",label:"Big",speed:62},
-  green:{cap:"#35c759",capD:"#1d7a35",label:"+1 ♥",speed:54},
-  blue:{cap:"#3d9bff",capD:"#1760b8",label:"Zoom",speed:94},
-  gold:{cap:"#ffc93c",capD:"#c97a05",label:"Star",speed:78}
-};
-const BOOST_SECS=12,STAR_SECS=10;
-function setBig(on){
-  if(!!on===!!P.big)return;
-  P.big=!!on;P.growT=.38;
-  if(on){P.y-=12;P.h=58;P.w=40;P.x-=3;}
-  else{P.y+=12;P.h=46;P.w=34;P.x+=3;}
-}
-/* Decide where this level's mushrooms live: kinds are assigned to
-   existing ? blocks (red first, the rest spread along the level)
-   and two secret spots are hidden in the air over solid ground. */
-function plantMushrooms(){
-  const qs=P.solids.filter(s=>s.type==="q")
-    .sort((a,b)=>a.x-b.x||a.y-b.y);
-  for(const s of qs)s.mush=null;
-  const n=qs.length,odd=level%2===1;
-  if(n>0)qs[0].mush="red";
-  if(n>1)qs[n-1].mush=odd?"gold":"blue";
-  if(n>2)qs[Math.floor(n/2)].mush=odd?"green":"gold";
-  if(n>5)qs[2].mush=qs[2].mush||(odd?"blue":"green");
-  const planted=new Set(qs.map(s=>s.mush).filter(Boolean));
-  /* secret spots fill in the kinds the ? blocks missed */
-  const missing=["green","blue","gold","red"].filter(k=>!planted.has(k));
-  const rot=["gold","green","blue","red"];
-  plantHidden(missing[0]||rot[level%4],.40);
-  plantHidden(missing[1]||rot[(level+2)%4],.74);
-  /* reef: bubble mushrooms drift in the swim zone */
-  if(P.swim){
-    const sw=P.swim;
-    for(const b of[{fx:.26,y:sw.surface+150,kind:"blue"},
-                   {fx:.74,y:sw.surface+104,kind:"gold"}])
-      P.mushrooms.push({x:sw.x1+(sw.x2-sw.x1)*b.fx,y:b.y,w:36,h:34,
-        vx:0,vy:0,kind:b.kind,state:"bubble",t:Math.random()*6,dir:1,dead:false});
-  }
-}
-function plantHidden(kind,frac){
-  const grounds=P.solids.filter(s=>s.type==="ground"&&s.w>=260&&
-    !(P.swim&&s.y>P.swim.floor-60)); /* not the seabed */
-  const veh=P.plane||P.train||P.rocket;
-  for(let d=0;d<P.levelW;d+=44){
-    for(const sgn of d?[1,-1]:[1]){
-      const x=Math.round((P.levelW*frac+sgn*d)/44)*44+5;
-      const g=grounds.find(g=>x>=g.x+30&&x+44<=g.x+g.w-30);
-      if(!g)continue;
-      const y=g.y-196; /* a good jump above the ground */
-      if(x<260||Math.abs(x-P.flagX)<300)continue;
-      if(veh&&x>veh.x-140&&x<veh.x+2700&&y<470)continue; /* vehicle route */
-      if(P.portals.some(p=>Math.abs(x+22-p.cx)<180&&Math.abs(y-p.topY)<280))continue;
-      if(P.hidden.some(h=>Math.abs(h.x-x)<420))continue;
-      const rect={x:x-8,y:y-8,w:60,h:60};
-      if(P.solids.some(s=>overlap(rect,s)))continue;
-      if((P.movers||[]).some(m=>Math.abs(m.baseX-x)<(m.range||0)+180&&
-        Math.abs(m.baseY-y)<210))continue;
-      P.hidden.push({x,y,w:44,h:44,kind,used:false,bump:0});
-      return true;
-    }
-  }
-  return false;
-}
-function spawnMushroom(kind,cx,topY){
-  const inWater=P.swim&&cx>P.swim.x1&&cx<P.swim.x2&&topY>P.swim.surface;
-  const m={x:cx-18,y:topY-4,w:36,h:34,vx:0,vy:0,kind,
-    state:inWater?"bubble":"rise",t:0,clipY:topY,dead:false,
-    dir:P.x+P.w/2<cx?-1:1}; /* toddle toward Pip: catchable */
-  if(inWater)m.y=topY-40;
-  P.mushrooms.push(m);
-  sfx.sprout();
-  sparkleAt(cx,topY-16,12);
-  return m;
-}
-function collectMushroom(m){
-  m.dead=true;
-  const cx=P.x+P.w/2,top=P.y-26;
-  if(m.kind==="red"){
-    if(!P.big){setBig(true);P.score+=500;
-      P.popups.push({x:cx,y:top,t:0,text:"🍄 Grow! Big Pip!"});
-      spawnP(cx,P.y+P.h/2,20,{color:"#ff8a76",sp:150,vy:-90,life:.7,size:6.4,grav:160,star:true});
-    }else{P.score+=1000;
-      P.popups.push({x:cx,y:top,t:0,text:"🍄 Super! +1000"});}
-    sfx.powerup();
-  }else if(m.kind==="green"){
-    P.lives=Math.min(5,P.lives+1);P.score+=500;
-    P.popups.push({x:cx,y:top,t:0,text:"💚 +1 Heart!"});
-    spawnP(cx,P.y+6,16,{color:"#7ae08a",sp:110,vy:-130,life:.8,size:6,grav:120,star:true});
-    sfx.oneup();
-  }else if(m.kind==="blue"){
-    P.boostT=BOOST_SECS;P.score+=300;
-    P.popups.push({x:cx,y:top,t:0,text:"💙 Zoom! Fast + high jump!"});
-    spawnP(cx,P.y+P.h/2,18,{color:"#7ac2ff",sp:160,vy:-70,life:.6,size:6,grav:80,star:true});
-    sfx.powerup();
-  }else{ /* gold */
-    P.starT=STAR_SECS;P.score+=500;
-    P.popups.push({x:cx,y:top,t:0,text:"⭐ Star Power! Invincible!"});
-    sparkleAt(cx,P.y+P.h/2,26);
-    sfx.star();
-  }
-  pipHUD();
-}
-function updateMushrooms(dt){
-  /* secret spots: bonk from below to reveal */
-  if(P.vy<0)for(const h of P.hidden){
-    if(h.used)continue;
-    if(overlap({x:P.x,y:P.y-8,w:P.w,h:16},h)){
-      h.used=true;P.vy=70;
-      P.solids.push({x:h.x,y:h.y,w:44,h:44,type:"q",used:true,bump:1});
-      P.popups.push({x:h.x+22,y:h.y-16,t:0,text:"🍄 Secret!"});
-      sfx.bump();
-      spawnMushroom(h.kind,h.x+22,h.y);
-    }
-  }
-  for(const m of P.mushrooms){
-    if(m.dead)continue;
-    m.t+=dt;
-    if(m.state==="rise"){
-      const k=clamp(m.t/.5,0,1);
-      m.y=m.clipY-4-k*32;
-      if(k>=1)m.state="walk";
-    }else if(m.state==="bubble"){
-      m.y+=Math.sin(m.t*2.1)*16*dt;
-      m.x+=Math.sin(m.t*.7)*22*dt;
-      if(Math.random()<.25)
-        spawnP(m.x+18,m.y+2,1,{color:"rgba(225,250,255,.85)",sp:14,vy:-80,
-          life:.7,size:4,grav:-160});
-    }else{ /* walk: toddle along, turn at walls, fall off edges */
-      m.vx=m.dir*MUSH[m.kind].speed;
-      const prevX=m.x,prevBottom=m.y+m.h;
-      m.x+=m.vx*dt;
-      for(const s of P.solids)if(overlap(m,s)&&m.y+m.h>s.y+14){
-        m.x=prevX;m.dir*=-1;break;
-      }
-      m.vy=Math.min(900,m.vy+1500*dt);
-      m.y+=m.vy*dt;
-      for(const s of P.solids)if(overlap(m,s)){
-        if(m.vy>=0&&prevBottom<=s.y+16){m.y=s.y-m.h;m.vy=0;}
-        else if(m.vy<0){m.y=s.y+s.h;m.vy=0;}
-      }
-      if(P.swim&&m.x>P.swim.x1&&m.x<P.swim.x2&&m.y>P.swim.surface){
-        m.state="bubble";m.t=0; /* splashed in: float in a bubble */
-      }
-      if(m.y>1650||m.x<-60||m.x>P.levelW+60)m.dead=true;
-    }
-    if(m.state!=="rise"&&overlap(P,m))collectMushroom(m);
-  }
-  P.mushrooms=P.mushrooms.filter(m=>!m.dead);
-}
-/* HUD power-up chip: mushroom icon + label + countdown bar */
-function mushSvg(kind){
-  const c=MUSH[kind];
-  return '<svg viewBox="0 0 24 24" aria-hidden="true">'+
-    '<path d="M12 2.6C6.4 2.6 2.4 6.8 2.4 11.4c0 1 .8 1.8 1.8 1.8h15.6c1 0 1.8-.8 1.8-1.8C21.6 6.8 17.6 2.6 12 2.6z" fill="'+c.cap+'"/>'+
-    '<circle cx="8" cy="7.6" r="2.1" fill="#fff"/><circle cx="15.6" cy="6.2" r="1.6" fill="#fff"/>'+
-    '<circle cx="12.4" cy="10" r="1.3" fill="#fff"/>'+
-    '<path d="M8.6 13.2h6.8l.9 6.2c.1 1.2-.8 2-2 2H9.7c-1.2 0-2.1-.8-2-2z" fill="#fff3d9"/>'+
-    '<circle cx="10.4" cy="17.4" r=".9" fill="#232946"/><circle cx="13.6" cy="17.4" r=".9" fill="#232946"/></svg>';
-}
-function refreshFxHud(){
-  const chip=$("hudFxChip");
-  if(!chip)return;
-  if(active!=="platform"||view!=="game"){
-    if(chip.classList.contains("show"))chip.classList.remove("show");
-    return;
-  }
-  const items=[];
-  if(P.big)items.push({kind:"red",label:"Big",secs:null,frac:1});
-  if(P.boostT>0)items.push({kind:"blue",label:"Zoom",
-    secs:Math.ceil(P.boostT),frac:P.boostT/BOOST_SECS});
-  if(P.starT>0)items.push({kind:"gold",label:"Star",
-    secs:Math.ceil(P.starT),frac:P.starT/STAR_SECS});
-  const sig=items.map(i=>i.kind+i.secs).join(",");
-  if(sig===(P.fxSig||""))return;
-  P.fxSig=sig;
-  chip.classList.toggle("show",items.length>0);
-  chip.innerHTML=items.map(i=>'<span class="fx">'+mushSvg(i.kind)+
-    '<span>'+i.label+(i.secs!=null?" "+i.secs+"s":"")+'</span>'+
-    '<span class="fx-bar"><i style="width:'+Math.round(clamp(i.frac,0,1)*100)+
-    '%;background:'+MUSH[i.kind].cap+'"></i></span></span>').join("");
-  chip.setAttribute("aria-label","Mushroom power-ups: "+
-    items.map(i=>i.label+(i.secs!=null?" "+i.secs+" seconds":"")).join(", "));
-}
-
-/* dust, sparkles and stomp bursts — pooled in one small array */
-function spawnP(x,y,n,opts){
-  for(let i=0;i<n;i++){
-    if(P.particles.length>220)return;
-    const a=Math.random()*Math.PI*2,sp=(opts.sp||70)*(0.35+Math.random());
-    P.particles.push({x,y,vx:Math.cos(a)*sp+(opts.vx||0),vy:Math.sin(a)*sp*.7+(opts.vy||0),
-      t:0,life:(opts.life||.55)*(.6+Math.random()*.8),size:(opts.size||5)*(.6+Math.random()*.9),
-      color:opts.color,grav:opts.grav||0,star:!!opts.star});
-  }
-}
-function dustAt(x,y,n,spread){
-  spawnP(x,y,n,{color:"rgba(255,240,215,.85)",sp:spread||55,vy:-26,life:.5,size:6,grav:-60});
-}
-function sparkleAt(x,y,n){
-  spawnP(x,y,n,{color:"#ffe98a",sp:95,vy:-30,life:.6,size:5,grav:130,star:true});
-}
-function updateCamY(dt,rate){
-  const veh=(P.plane&&P.plane.state!=="parked"&&P.plane.state!=="done")?P.plane
-    :(P.rocket&&P.rocket.state!=="parked"&&P.rocket.state!=="done")?P.rocket:null;
-  if(veh){
-    const target=clamp(veh.y-viewH*.60,-280,surfaceCamY());
-    P.camY+=(target-P.camY)*Math.min(1,(rate||3.2)*dt);
-    return;
-  }
-  if(P.swim){ /* reef: follow Pip down into the water and back up */
-    const target=P.swimming
-      ?clamp(P.y+P.h-viewH*.58,surfaceCamY(),P.swim.floor-viewH*.78)
-      :surfaceCamY();
-    P.camY+=(target-P.camY)*Math.min(1,(rate||3.4)*dt);
-    if(Math.abs(target-P.camY)<.6)P.camY=target;
-    return;
-  }
-  if(!P.underY){
-    P.camY+=(surfaceCamY()-P.camY)*Math.min(1,3.2*dt);
-    if(Math.abs(surfaceCamY()-P.camY)<.6)P.camY=surfaceCamY();
-    return;
-  }
-  const feet=P.y+P.h;
-  const target=feet<800?surfaceCamY()
-    :clamp(feet-viewH*.72,surfaceCamY(),U_FLOOR-viewH*.72);
-  P.camY+=(target-P.camY)*Math.min(1,(rate||4)*dt);
-  if(Math.abs(target-P.camY)<.6)P.camY=target;
-}
-/* falling rocks (mine / core): a long, clear warning — growing
-   shadow, trickling pebbles and a "!" — before anything drops */
-function rockState(sp){
-  const cycle=(elapsed+sp.off)%3.4;
-  const warn=.95,fallDur=Math.sqrt(2*(sp.floorY-U_CEIL-120)/1500);
-  if(cycle<warn)return{phase:"warn",k:cycle/warn,x:sp.x,floorY:sp.floorY};
-  if(cycle<warn+fallDur){
-    const t=cycle-warn;
-    return{phase:"fall",x:sp.x,y:U_CEIL+70+.5*1500*t*t,floorY:sp.floorY};
-  }
-  if(cycle<warn+fallDur+.45)return{phase:"hit",x:sp.x,floorY:sp.floorY};
-  return{phase:"rest",x:sp.x,floorY:sp.floorY};
-}
-function updatePlatform(dt){
-  for(const pt of P.particles){
-    pt.t+=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=pt.grav*dt;pt.vx*=1-1.6*dt;
-  }
-  P.particles=P.particles.filter(pt=>pt.t<pt.life);
-  P.squash*=Math.pow(.0001,dt*2.2); /* spring back fast */
-  if(Math.abs(P.squash)<.004)P.squash=0;
-  P.portalCd=Math.max(0,(P.portalCd||0)-dt);
-  if(P.won){P.x+=90*dt;P.runPh+=dt*10;updateCamY(dt);
-    if(level>=17&&Math.random()<([25,27,28,29,30,31,32,33,34].includes(level)?.85:.4)) /* finale confetti */
-      sparkleAt(P.flagX-30+Math.random()*90,P.flagY-120-Math.random()*110,3);
-    return;}
-  /* pipe transition: sink in, fade, pop out the other end */
-  if(P.trans){
-    const tr=P.trans,p=tr.portal;
-    tr.t+=dt;
-    const k=clamp(tr.t/tr.dur,0,1);
-    P.fade=Math.sin(k*Math.PI)*.88;
-    if(k<.5){
-      const e=k*2;
-      P.x=tr.fromX+((p.cx-P.w/2)-tr.fromX)*e;
-      P.y=tr.fromY+e*e*64;
-    }else{
-      if(!tr.teleported){
-        tr.teleported=true;
-        P.x=p.destX;P.y=p.destY+58;P.vx=0;P.vy=0;P.ground=false;
-        P.cam=clamp(P.x-viewW*.38,0,Math.max(0,P.levelW-viewW));
-        if(p.destY>800)P.checkpoint={x:p.destX,y:p.destY};
-        dustAt(P.x+P.w/2,p.destY+46,12,80);
-      }
-      const e=(k-.5)*2;
-      P.y=p.destY+58*(1-e)*(1-e);
-    }
-    updateCamY(dt,5.5);
-    P.cam=clamp(P.x-viewW*.38,0,Math.max(0,P.levelW-viewW));
-    if(k>=1){
-      P.y=p.destY;P.trans=null;P.fade=0;P.portalCd=.8;P.inv=Math.max(P.inv,.6);
-      P.nearPortal=findNearPortal();
-    }
-    for(const pp of P.popups)pp.t+=dt;
-    P.popups=P.popups.filter(pp=>pp.t<.9);
-    return;
-  }
-  /* boarding: climb the stairs and pop onto the vehicle roof */
-  if(P.boarding){
-    const b=P.boarding,pl=b.veh||P.plane,isTrain=pl===P.train,
-      isRocket=pl===P.rocket;
-    b.t+=dt;
-    const k=clamp(b.t/.85,0,1),e=k*k*(3-2*k);
-    P.x=b.fromX+((pl.x+(isRocket?-40:isTrain?200:150))-b.fromX)*e;
-    P.y=b.fromY+((pl.y-P.h)-b.fromY)*e-Math.sin(k*Math.PI)*36;
-    P.face=1;P.runPh+=dt*11;
-    P.cam=clamp(P.x-viewW*.38,0,Math.max(0,P.levelW-viewW));
-    updateCamY(dt,5);
-    if(k>=1){
-      P.boarding=null;P.y=pl.y-P.h;P.ground=true;P.standing=pl.solid;
-      pl.state=isRocket?"launch":isTrain?"ride":"takeoff";pl.t=0;
-      if(isRocket)sfx.rocket();else if(isTrain)sfx.train();else sfx.plane();
-      P.popups.push({x:pl.x+(isRocket?0:260),y:pl.y-64,t:0,
-        text:(isRocket?"🚀 ":isTrain?"🚆 ":"✈ ")+pl.dest+"!"});
-      dustAt(pl.x+90,470,12,90);
-    }
-    for(const pp of P.popups)pp.t+=dt;
-    P.popups=P.popups.filter(pp=>pp.t<.9);
-    return;
-  }
-  updatePlane(dt);
-  updateTrain(dt);
-  updateRocket(dt);
-  /* vine swings: pendulum leaf platforms carry Pip along */
-  for(const v of P.vines||[]){
-    const s=v.s,ox=s.x,oy=s.y;
-    const ang=Math.sin(elapsed*v.speed+v.ph)*v.amp;
-    s.x=v.ax+Math.sin(ang)*v.len-s.w/2;
-    s.y=v.ay+Math.cos(ang)*v.len;
-    if(P.standing===s){P.x+=s.x-ox;P.y+=s.y-oy;}
-  }
-  /* moving platforms / mine cart carry Pip along */
-  for(const m of P.movers||[]){
-    const s=m.s,ox=s.x,oy=s.y;
-    const off=Math.sin(elapsed*m.speed+m.ph)*m.range;
-    if(m.axis==="x")s.x=m.baseX+off;
-    else if(m.axis==="diag"){s.x=m.baseX+off;s.y=m.baseY-off*(m.diag||.6);}
-    else s.y=m.baseY+off;
-    const dx=s.x-ox,dy=s.y-oy;
-    if(P.standing===s){P.x+=dx;P.y+=dy;}
-  }
-  P.nearPortal=findNearPortal();
-  P.nearPlane=findNearPlane();
-  P.nearTrain=findNearTrain();
-  P.nearRocket=findNearRocket();
-  if(P.nearPlane&&(keys.jump||keys.board)){startBoarding(P.plane);return;}
-  if(P.nearTrain&&(keys.jump||keys.board)){startBoarding(P.train);return;}
-  if(P.nearRocket&&(keys.jump||keys.board)){startBoarding(P.rocket);return;}
-  if(keys.down&&P.nearPortal){startPortal(P.nearPortal);return;}
-  /* child-friendly chairlift: Pip stays seated for the ride
-     instead of sliding off the bench (jump to hop off) */
-  if(P.ground&&P.standing&&P.standing.type==="chairlift")
-    P.vx*=Math.pow(.0005,dt);
-  /* --- swimming (Underwater Reef): enter by diving in, leave
-     by leaping at the surface or floating onto the island.
-     Gentle buoyancy, slow sink, NO drowning timer — the
-     snorkel handles breathing. --- */
-  P.swimCd=Math.max(0,(P.swimCd||0)-dt);
-  P.fishCd=Math.max(0,(P.fishCd||0)-dt);
-  if(P.swim){
-    const cx0=P.x+P.w/2,feet0=P.y+P.h;
-    const inWater=cx0>P.swim.x1&&cx0<P.swim.x2;
-    if(!P.swimming&&inWater&&feet0>P.swim.surface+14&&P.swimCd<=0){
-      P.swimming=true;
-      if(P.vy>150){ /* splashdown! */
-        sfx.splash();
-        spawnP(cx0,P.swim.surface+4,16,
-          {color:"rgba(190,240,255,.92)",sp:130,vy:-150,life:.55,size:6,grav:520});
-        P.popups.push({x:cx0,y:P.swim.surface-26,t:0,text:"💦 Splash!"});
-      }
-    }
-    if(P.swimming&&(!inWater||feet0<P.swim.surface-26))P.swimming=false;
-  }else P.swimming=false;
-  const slippery=(level===12||level===21)&&P.ground; /* snow: gentle slide */
-  P.skiBoost=Math.max(0,(P.skiBoost||0)-dt);
-  /* mushroom effect timers + grow/shrink animation + trails */
-  P.boostT=Math.max(0,(P.boostT||0)-dt);
-  P.starT=Math.max(0,(P.starT||0)-dt);
-  P.growT=Math.max(0,(P.growT||0)-dt);
-  const bigTarget=P.big?1.34:1;
-  P.bigScale=(P.bigScale||1)+(bigTarget-(P.bigScale||1))*Math.min(1,dt*11);
-  if(P.starT>0&&Math.random()<.75)
-    spawnP(P.x+P.w/2+(Math.random()-.5)*44,P.y+Math.random()*P.h,2,
-      {color:["#ffe98a","#ff8ab0","#7ae0ff","#a4e982"][Math.floor(Math.random()*4)],
-       sp:36,vy:-46,life:.55,size:5.4,grav:-40,star:true});
-  if(P.boostT>0&&Math.abs(P.vx)>210)
-    spawnP(P.x+P.w/2-P.face*20,P.y+P.h*.55+(Math.random()-.5)*26,2,
-      {color:"rgba(122,194,255,.85)",sp:26,vx:-P.vx*.45,vy:0,life:.34,size:4.6,grav:0});
-  /* blue mushroom zoom only raises the accel/speed caps — it
-     applies no force of its own and friction below is unchanged,
-     so releasing the direction still stops Pip while zoomed */
-  const boost=P.boostT>0;
-  const ACC=(P.swimming?1500:P.ground?(slippery?1450:2600):1700)*(boost?1.35:1),
-    MAX=(P.swimming?278:330+270*clamp(P.skiBoost,0,1))*(boost?1.45:1); /* ski/board speed carries off the slope */
-  if(keys.left){P.vx-=ACC*dt;P.face=-1;}
-  if(keys.right){P.vx+=ACC*dt;P.face=1;}
-  if(!keys.left&&!keys.right){
-    const f=(P.swimming?820:P.ground?(P.onSlope?110:slippery?620:2400):300)*dt;
-    P.vx=Math.abs(P.vx)<=f?0:P.vx-Math.sign(P.vx)*f;
-  }
-  P.vx=clamp(P.vx,-MAX,MAX);
-  /* gravity zones: Earth everywhere except the Moon surface
-     (level 19 past the landing pad) and all of Mars (level 20) */
-  const grav=level===20?{g:1300,jump:780,fall:820}
-    :level===19&&P.x>4300?{g:950,jump:700,fall:640}
-    :{g:1900,jump:850,fall:1150};
-  P.grav=grav;
-  P.coyote=P.ground?.1:Math.max(0,P.coyote-dt);
-  P.bounceT=Math.max(0,(P.bounceT||0)-dt);
-  if(P.swimming){
-    /* tap jump = a swimming stroke; tap at the surface = leap
-       out like a dolphin. Hold jump to keep swimming up,
-       hold down to dive, let go to sink very slowly. */
-    if(P.jumpBuf>0){
-      P.jumpBuf=0;
-      if(P.y+P.h<P.swim.surface+42){
-        P.vy=-585;P.swimming=false;P.swimCd=.4;P.ground=false;
-        P.squash=-.2;sfx.splash();
-        spawnP(P.x+P.w/2,P.swim.surface+4,14,
-          {color:"rgba(190,240,255,.92)",sp:120,vy:-130,life:.5,size:6,grav:520});
-        P.popups.push({x:P.x+17,y:P.y-24,t:0,text:"🐬 Leap!"});
-      }else{
-        P.vy=Math.min(P.vy,P.boostT>0?-398:-305);P.squash=-.12;sfx.swim();
-        spawnP(P.x+P.w/2-P.face*14,P.y+P.h-4,7,
-          {color:"rgba(220,248,255,.9)",sp:46,vy:36,life:.6,size:4.6,grav:-170});
-      }
-    }
-    if(P.swimming){
-      if(P.bounceT>0){ /* octopus/jellyfish launch carries through water */
-        P.vy+=640*dt;
-      }else{
-        const targetVy=keys.down?252:keys.jump?(P.boostT>0?-332:-242):56;
-        const rate=keys.jump||keys.down?980:300;
-        P.vy+=clamp(targetVy-P.vy,-rate*dt,rate*dt);
-      }
-      /* bubble streams lift Pip toward the surface */
-      const cx1=P.x+P.w/2;
-      for(const bs of P.bubbles||[])
-        if(cx1>bs.x&&cx1<bs.x+bs.w&&P.y+P.h>bs.top&&P.y<bs.bottom){
-          P.vy=Math.max(P.vy-1750*dt,-335);
-          if(Math.random()<.8)
-            spawnP(cx1+(Math.random()-.5)*54,P.y+P.h+6,2,
-              {color:"rgba(225,250,255,.92)",sp:22,vy:-190,life:.7,size:5,grav:-260});
-          if(Math.random()<.05)sfx.bubble();
-        }
-      /* snorkel bubbles while under */
-      if(Math.random()<.32)
-        spawnP(P.x+P.w/2-P.face*13,P.y+2,1,
-          {color:"rgba(225,250,255,.85)",sp:16,vy:-95,life:.8,size:4.2,grav:-190});
-    }
-  }else{
-    if(P.jumpBuf>0){
-      P.jumpBuf-=dt;
-      if(P.ground||P.coyote>0){P.vy=-grav.jump*(P.boostT>0?1.24:1);P.ground=false;P.coyote=0;P.jumpBuf=0;P.squash=-.16;
-        dustAt(P.x+P.w/2,P.y+P.h,7,80);sfx.jump();}
-    }
-    if(!keys.jump&&P.vy<-320&&!(P.bounceT>0))P.vy=-320; /* bounce pads launch full height */
-    P.vy=Math.min(grav.fall,P.vy+grav.g*dt);
-    /* lava geysers (Volcano Core): a warm updraft lifts Pip —
-       step in, float up, steer out at the top. Never burns. */
-    P.geyserCd=Math.max(0,(P.geyserCd||0)-dt);
-    if(P.geysers&&P.geysers.length){
-      const gcx=P.x+P.w/2;
-      for(const gz of P.geysers)
-        if(gcx>gz.x&&gcx<gz.x+gz.w&&P.y+P.h>gz.top&&P.y<gz.bottom){
-          P.vy=Math.max(P.vy-3400*dt,-392);P.bounceT=Math.max(P.bounceT,.25);
-          P.vx*=Math.pow(.12,dt); /* the updraft steadies Pip in the column */
-          P.ground=false;
-          if(Math.random()<.85)
-            spawnP(gcx+(Math.random()-.5)*56,P.y+P.h+4,2,
-              {color:Math.random()<.5?"rgba(255,170,80,.92)":"rgba(255,225,170,.9)",
-               sp:30,vy:120,life:.55,size:5.4,grav:-320});
-          if(P.geyserCd<=0){P.geyserCd=2.6;sfx.boost();
-            P.popups.push({x:gcx,y:P.y-24,t:0,text:"🌋 Wheee!"});}
-        }
-    }
-  }
-  P.inv=Math.max(0,P.inv-dt);
-  if(P.ground&&Math.abs(P.vx)>20)P.runPh+=dt*Math.abs(P.vx)*.045;
-  if(P.swimming)P.runPh+=dt*(4+Math.abs(P.vx)*.035); /* flipper kick */
-  P.x+=P.vx*dt;
-  if(P.ground)for(const w of P.walkways||[])
-    if(P.x+P.w>w.x&&P.x<w.x+w.w&&P.y+P.h>440&&P.y+P.h<500)P.x+=w.speed*dt;
-  for(const s of P.solids)if(s.type!=="bounce"&&s.type!=="octobounce"&&
-      s.type!=="jellybounce"&&overlap(P,s)){
-    if(P.vx>0)P.x=s.x-P.w;else if(P.vx<0)P.x=s.x+s.w;
-    P.vx=0;
-  }
-  P.x=clamp(P.x,0,P.levelW-P.w);
-  const prevBottom=P.y+P.h;
-  P.y+=P.vy*dt;P.ground=false;P.standing=null;
-  for(const s of P.solids)if(overlap(P,s)){
-    if(s.type==="bounce"||s.type==="octobounce"||s.type==="jellybounce"){
-      /* bounce pad / friendly octopus / jellyfish: boing! */
-      if(P.vy>=-80&&prevBottom<=s.y+32&&P.bounceT<=0){
-        const sea=s.type!=="bounce";
-        P.y=s.y-P.h;P.vy=sea?-628:-935;P.bounceT=sea?.72:.5;
-        P.ground=false;P.standing=null;
-        P.squash=-.3;s.bump=1;sfx.boost();
-        if(sea)spawnP(P.x+P.w/2,s.y+8,12,
-          {color:"rgba(220,248,255,.92)",sp:90,vy:-60,life:.6,size:5.4,grav:-120});
-        else dustAt(P.x+P.w/2,s.y+6,10,110);
-        P.popups.push({x:P.x+17,y:P.y-24,t:0,
-          text:s.type==="octobounce"?"🐙 Boing!":
-               s.type==="jellybounce"?"🪼 Boing!":
-               s.variant==="jelly"?"🍮 Boing!":
-               s.variant==="lily"?"🪷 Boing!":"🦘 Boing!"});
-      }
-      continue;
-    }
-    if(P.vy>=0&&prevBottom<=s.y+14){P.y=s.y-P.h;P.vy=0;P.ground=true;P.standing=s;}
-    else if(P.vy<0){
-      P.y=s.y+s.h;P.vy=0;
-      if(s.type==="q"&&!s.used){
-        s.used=true;s.bump=1;
-        if(s.mush){ /* a mushroom sprouts out and toddles off */
-          spawnMushroom(s.mush,s.x+22,s.y);
-        }else{
-          P.coinCount++;P.score+=200;sfx.coin();
-          P.popups.push({x:s.x+22,y:s.y-14,t:0,text:"+200"});sparkleAt(s.x+22,s.y-8,14);pipHUD();
-        }
-      }else sfx.bump();
-    }
-  }
-  /* treading water: float with head + snorkel above the surface,
-     level with the beach/island so Pip can float ashore */
-  if(P.swimming&&P.bounceT<=0){
-    const floatFeet=P.swim.surface+20+Math.sin(elapsed*2.3)*2.4;
-    if(P.y+P.h<floatFeet&&P.vy<=0){P.y=floatFeet-P.h;P.vy=Math.max(P.vy,0);}
-  }
-  /* ski / snowboard slopes: snap to the ramp, gather speed
-     downhill, spray snow; jump off any time for a trick */
-  P.onSlope=null;
-  if(P.slopes&&P.slopes.length){
-    const scx=P.x+P.w/2;
-    for(const sl of P.slopes){
-      if(scx<sl.x1-6||scx>sl.x2+6)continue;
-      const grad=(sl.y2-sl.y1)/(sl.x2-sl.x1);
-      const sy=sl.y1+(clamp(scx,sl.x1,sl.x2)-sl.x1)*grad;
-      if(P.vy>=-60&&P.y+P.h>=sy-4&&prevBottom<=sy+42){
-        P.y=sy-P.h;P.vy=0;P.ground=true;P.standing=sl;P.onSlope=sl;
-        P.vx+=2500*grad*dt;P.skiBoost=1.15;
-        if(P.gear!==sl.kind){
-          P.gear=sl.kind;sfx.boost();
-          P.popups.push({x:P.x+17,y:P.y-26,t:0,
-            text:sl.kind==="ski"?"⛷ Ski!":sl.kind==="rainbow"?"🌈 Wheee!":"🏂 Snowboard!"});
-        }
-        if(Math.abs(P.vx)>240&&Math.random()<.75)
-          spawnP(P.x+P.w/2-P.face*16,P.y+P.h-2,2,
-            {color:"rgba(255,255,255,.95)",sp:70,vx:-P.vx*.35,vy:-90,
-             life:.45,size:5,grav:300});
-      }
-    }
-  }
-  if(P.ground&&!P.onSlope&&P.skiBoost<=0)P.gear=null;
-  if(P.ground&&!P.wasGround&&P.fallV>260){
-    P.squash=clamp(P.fallV/2600,.10,.30);
-    dustAt(P.x+P.w/2,P.y+P.h,Math.round(clamp(P.fallV/90,5,13)),110);
-  }
-  if(P.ground&&Math.abs(P.vx)>190){
-    P.dustT-=dt;
-    if(P.dustT<=0){P.dustT=.09;dustAt(P.x+P.w/2-P.face*14,P.y+P.h-3,2,42);}
-  }
-  P.wasGround=P.ground;P.fallV=P.vy;
-  for(const s of P.solids)if(s.bump>0)s.bump=Math.max(0,s.bump-dt*5);
-  /* underground checkpoints: solid floor far ahead of the last one */
-  if(P.underY&&P.ground&&P.standing&&P.standing.type==="ground"&&P.y>800&&
-     P.x>P.checkpoint.x+300)
-    P.checkpoint={x:P.x,y:P.y};
-  /* surface checkpoints (world tour / space): respawn here after
-     a fall in the Seine, the fjord, a crater... */
-  if(P.checkpoints&&P.cpIndex<P.checkpoints.length&&P.x>=P.checkpoints[P.cpIndex]&&
-     (P.swim||(P.ground&&P.y<500))){
-    const cpx=P.checkpoints[P.cpIndex];
-    P.checkpoint=P.swim&&cpx<P.swim.x2
-      ?{x:cpx+10,y:520} /* mid-water respawn, safely swimming */
-      :{x:cpx+10,y:P.ground?P.y:424}; /* respawn on the surface
-         Pip actually crossed on — a canopy leaf or cloud
-         platform checkpoint must not drop him through it */
-    P.cpIndex++;
-    P.popups.push({x:P.x+17,y:P.y-24,t:0,text:"🚩 Checkpoint!"});
-    sfx.check();sparkleAt(P.x+17,P.y+10,12);
-  }
-  const killY=P.swim?P.swim.floor+210
-    :P.underY?U_FLOOR+175:P.camY+viewH+40;
-  if(P.y>killY){ /* fell in a pit / water / lava */
-    if(P.big)setBig(false); /* the fall costs a heart and the shield */
-    P.lives--;sfx.hurt();pipHUD();
-    if(P.lives<=0){levelFailed("Down the pit!","Score: <b>"+P.score+"</b> · Coins: <b>"+P.coinCount+"</b>");return;}
-    if(P.checkpoint.x>70){
-      P.x=P.checkpoint.x;P.y=P.checkpoint.y;P.vx=0;P.vy=0;P.inv=1.5;
-      P.cam=clamp(P.x-viewW*.38,0,Math.max(0,P.levelW-viewW));
-      P.camY=P.swim&&P.checkpoint.y>470
-        ?clamp(P.y+P.h-viewH*.58,surfaceCamY(),P.swim.floor-viewH*.78)
-        :P.checkpoint.y>800
-        ?clamp(P.y+P.h-viewH*.72,surfaceCamY(),U_FLOOR-viewH*.72)
-        :surfaceCamY();
-      P.swimming=false;P.swimCd=0;
-    }else{
-      P.x=Math.max(70,P.cam+70);P.y=300;P.vx=0;P.vy=0;P.inv=1.5;
-      let guard=0;
-      while(guard++<40&&!P.solids.some(s=>s.type==="ground"&&s.y<600&&
-        P.x+P.w>s.x&&P.x<s.x+s.w))P.x+=20;
-    }
-  }
-  const pcx=P.x+P.w/2,pcy=P.y+P.h/2;
-  for(const c of P.coins){
-    if(c.taken)continue;
-    if(Math.abs(c.x-pcx)<34&&Math.abs(c.y-pcy)<40){
-      c.taken=true;P.coinCount++;
-      const pts=c.kind==="gem"||c.kind==="doll"||c.kind==="pom"||c.kind==="crystal"||c.kind==="scarab"?250:
-        c.kind==="token"||c.kind==="snow"||c.kind==="shell"||c.kind==="orange"||
-        c.kind==="croissant"||c.kind==="berry"||c.kind==="fish"||
-        c.kind==="cocoa"||c.kind==="tea"||c.kind==="sushi"||c.kind==="boomerang"||c.kind==="popcorn"||c.kind==="pearl"||
-        c.kind==="banana"||c.kind==="candy"||c.kind==="egg"?150:
-        c.kind==="star"?200:100;
-      P.score+=pts;sfx.coin();
-      P.popups.push({x:c.x,y:c.y-16,t:0,text:"+"+pts});sparkleAt(c.x,c.y,12);pipHUD();
-    }
-  }
-  for(const e of P.enemies){
-    if(e.dead){e.squash+=dt;continue;}
-    e.x+=e.dir*e.speed*dt;e.ph+=dt*8;
-    if(e.kind==="bat"||e.kind==="bird"||e.kind==="ptero")e.y=e.baseY+Math.sin(e.ph*.9)*22;
-    if(e.kind==="fishfriend")e.y=e.baseY+Math.sin(e.ph*.55)*24;
-    if(e.x<e.min){e.x=e.min;e.dir=1;}if(e.x>e.max){e.x=e.max;e.dir=-1;}
-    if(e.kind==="fishfriend"){ /* reef fish are friends, never hurt */
-      if(overlap(P,e)&&P.fishCd<=0){
-        P.fishCd=2.4;
-        P.popups.push({x:e.x+23,y:e.y-16,t:0,text:"🐠 Hi, Pip!"});
-        spawnP(e.x+23,e.y+6,6,{color:"rgba(225,250,255,.9)",sp:40,vy:-70,
-          life:.6,size:4.4,grav:-160});
-        sfx.bubble();
-      }
-      continue;
-    }
-    if(overlap(P,e)){
-      if(P.starT>0){ /* star power: bop them just by touching */
-        e.dead=true;e.squash=0;if(P.vy>0)P.vy=-430;P.score+=300;sfx.stomp();
-        P.popups.push({x:e.x+19,y:e.y-14,t:0,text:"⭐ +300"});
-        spawnP(e.x+19,e.y+12,16,{color:"#ffe98a",sp:140,vy:-90,life:.6,size:6,grav:200,star:true});pipHUD();
-      }else if(P.vy>120&&prevBottom<=e.y+18){
-        e.dead=true;e.squash=0;P.vy=keys.jump?-760:-480;P.score+=300;sfx.stomp();
-        P.popups.push({x:e.x+19,y:e.y-14,t:0,text:"+300"});
-        spawnP(e.x+19,e.y+12,12,{color:"#c39bd3",sp:120,vy:-70,life:.55,size:6,grav:260});pipHUD();
-      }else hurtPlayer(P.x<e.x?-1:1);
-    }
-  }
-  updateMushrooms(dt);
-  if(P.chest&&!P.chest.open&&
-     Math.abs(P.x+P.w/2-P.chest.x)<82&&Math.abs(P.y+P.h-P.chest.y)<96){
-    P.chest.open=true;P.score+=500;sfx.key();pipHUD();
-    P.popups.push({x:P.chest.x,y:P.chest.y-118,t:0,text:"💎 Treasure! +500"});
-    sparkleAt(P.chest.x,P.chest.y-56,26);
-    spawnP(P.chest.x,P.chest.y-50,16,
-      {color:"rgba(255,233,138,.95)",sp:120,vy:-130,life:.8,size:5.6,grav:60,star:true});
-  }
-  if(P.x+P.w>=P.flagX&&!P.won){
-    P.won=true;P.score+=1000+Math.max(0,600-Math.floor(elapsed)*5);pipHUD();
-    const st=P.lives>=3?3:P.lives===2?2:1;
-    setTimeout(()=>{if(active==="platform"&&view==="game")
-      levelCleared(st,"Score: <b>"+P.score+"</b> · Coins: <b>"+P.coinCount+"</b>");},900);
-  }
-  /* falling rocks: hurt only once they are actually dropping */
-  for(const sp of P.rockSpawners||[]){
-    const r=rockState(sp);
-    if(r.phase==="fall"&&P.inv<=0&&
-       Math.abs(P.x+P.w/2-r.x)<34&&P.y<r.y+26&&P.y+P.h>r.y-24)
-      hurtPlayer(P.x+P.w/2<r.x?-1:1);
-    if(r.phase==="hit"&&!sp.boomed){
-      sp.boomed=true;
-      dustAt(r.x,r.floorY-4,14,130);
-      spawnP(r.x,r.floorY-10,8,{color:"#9c8262",sp:120,vy:-90,life:.5,size:5,grav:420});
-    }
-    if(r.phase==="rest")sp.boomed=false;
-  }
-  P.nearPortal=findNearPortal();
-  P.nearPlane=findNearPlane();
-  P.nearTrain=findNearTrain();
-  P.nearRocket=findNearRocket();
-  P.cam=clamp(P.x-viewW*.38,0,Math.max(0,P.levelW-viewW));
-  updateCamY(dt);
-  for(const p of P.popups)p.t+=dt;
-  P.popups=P.popups.filter(p=>p.t<.9);
-}
-/* ---------- painted rendering helpers ---------- */
-function h1(n){let x=Math.imul((n|0)^0x9e3779b9,2654435761);x^=x>>>13;
-  x=Math.imul(x,1274126177);return((x^(x>>>16))>>>0)/4294967295;}
-function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;
-  let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
-  return((t^t>>>14)>>>0)/4294967296;};}
-function vgrad(x,y,h,stops){const g=ctx.createLinearGradient(x,y,x,y+h);
-  for(const s of stops)g.addColorStop(s[0],s[1]);return g;}
-function hgrad(x,y,w,stops){const g=ctx.createLinearGradient(x,y,x+w,y);
-  for(const s of stops)g.addColorStop(s[0],s[1]);return g;}
-function ell(x,y,rx,ry,fill,rot){ctx.fillStyle=fill;ctx.beginPath();
-  ctx.ellipse(x,y,rx,ry,rot||0,0,7);ctx.fill();}
-function blobShadow(x,y,rx,alpha){ell(x,y,rx,rx*.24,"rgba(20,25,45,"+alpha+")");}
-function capsule(x1,y1,x2,y2,w,color){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
-
-/* Soil is pre-rendered once per theme into a tile (strata, stones,
-   speckles) and blitted — rich texture, almost no per-frame cost. */
-const SOIL_TILES={};
-function soilTile(th){
-  const key=th.kind;
-  if(SOIL_TILES[key])return SOIL_TILES[key];
-  const c=document.createElement("canvas");c.width=c.height=256;
-  const g=c.getContext("2d"),rand=rng(1234+key.length*777+key.charCodeAt(0)*31);
-  g.fillStyle=th.soil[1];g.fillRect(0,0,256,256);
-  for(let band=0;band<5;band++){
-    g.fillStyle=th.soil[band%3];g.globalAlpha=.55;
-    g.beginPath();g.moveTo(0,band*56);
-    for(let x=0;x<=256;x+=16)
-      g.lineTo(x,band*56+Math.sin(x/256*Math.PI*4+band*1.7)*7);
-    g.lineTo(256,band*56+58);g.lineTo(0,band*56+58);g.closePath();g.fill();
-  }
-  g.globalAlpha=1;
-  for(let i=0;i<900;i++){
-    g.fillStyle=rand()<.5?"rgba(255,235,200,.16)":"rgba(30,18,8,.20)";
-    g.beginPath();g.arc(
+      sparkleAt(rk.x,rk.y-40,24);dustAt(rk.x,470,16,130);sfx.land(
