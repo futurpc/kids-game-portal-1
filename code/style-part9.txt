@@ -1,4 +1,252 @@
+;
+    border:6px solid var(--gold);box-shadow:0 0 10px rgba(255,201,60,.75),inset 0 0 6px rgba(255,201,60,.6)}
+  #gameView.immersive .pad .spin{width:clamp(80px,13vmin,112px);height:clamp(80px,13vmin,112px);
+    border-radius:50%;color:#fff;font-size:.98rem;font-weight:900;letter-spacing:.04em;
+    background:radial-gradient(circle at 36% 28%,#99f6e4,#14b8a6 52%,#0f766e 90%);
+    text-shadow:0 2px 6px rgba(4,60,54,.5);
+    box-shadow:0 7px 22px rgba(20,40,80,.38),inset 0 3px 7px rgba(255,255,255,.7),inset 0 -9px 16px rgba(4,70,62,.45)}
+  #gameView.immersive .pad .spin:active{background:#0f766e;color:#fff;transform:scale(.95)}
+  #gameView.immersive #hudScoreChip{order:3;min-height:40px;padding:6px 14px;opacity:.94}
+  #gameView.immersive #hudTimeChip{display:flex;order:4;min-height:40px;padding:6px 14px;opacity:.94}
+  /* mushroom power-up timers: mini mushroom + label + seconds + bar */
+  #hudFxChip,#gameView.immersive #hudFxChip{display:none}
+  #gameView.immersive #hudFxChip.show{display:flex;order:4;min-height:40px;
+    padding:5px 12px;gap:12px;opacity:.97}
+  #hudFxChip .fx{display:flex;align-items:center;gap:5px;font-weight:900;
+    font-size:.92rem;color:#232946}
+  #hudFxChip .fx svg{width:24px;height:24px;display:block;
+    filter:drop-shadow(0 2px 4px rgba(20,40,80,.35))}
+  #hudFxChip .fx .fx-bar{width:34px;height:7px;border-radius:999px;
+    background:rgba(35,41,70,.16);overflow:hidden}
+  #hudFxChip .fx .fx-bar i{display:block;height:100%;border-radius:999px}
+  #gameView.immersive .hud-progress{display:block;order:5;flex:1 1 100%;height:9px;
+    border-radius:999px;overflow:hidden;background:rgba(255,255,255,.55);
+    box-shadow:0 3px 10px rgba(20,40,80,.25)}
+  #gameView.immersive .hud-progress i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--gold),#ff9d2e)}
+  /* child-sized touch controls floating over the scene corners */
+  #gameView.immersive .pad{position:absolute;z-index:5;left:0;right:0;align-items:flex-end;
+    bottom:calc(18px + var(--safe-b));
+    padding:0 calc(18px + env(safe-area-inset-right,0px)) 0 calc(18px + env(safe-area-inset-left,0px))}
+  #gameView.immersive .pad .cluster{gap:16px}
+  #gameView.immersive .pad button{width:clamp(88px,14vmin,122px);height:clamp(88px,14vmin,122px);
+    border-radius:28px;border:0;color:#232946;font-size:2.1rem;
+    background:linear-gradient(rgba(255,255,255,.98),rgba(228,238,250,.94));
+    box-shadow:0 7px 22px rgba(20,40,80,.38),inset 0 2px 0 #fff,inset 0 -6px 12px rgba(120,150,200,.30)}
+  #gameView.immersive .pad button:active{background:var(--gold);color:#231a00;transform:scale(.96)}
+  #gameView.immersive .pad .jump{width:clamp(96px,16vmin,136px);height:clamp(96px,16vmin,136px);
+    border-radius:50%;color:#fff;font-size:2.5rem;
+    background:radial-gradient(circle at 36% 28%,#fff3a3,#ffc93c 52%,#f59a0a 88%);
+    text-shadow:0 2px 6px rgba(150,90,0,.45);
+    box-shadow:0 7px 22px rgba(20,40,80,.38),inset 0 3px 7px rgba(255,255,255,.75),inset 0 -9px 16px rgba(160,95,0,.42)}
+  #gameView.immersive .pad .jump:active{background:#ff9d2e;color:#fff;transform:scale(.96)}
+  /* fly-down button: only the drone / rocket levels (35-36) show it */
+  #padPlatform .down-btn{display:none}
+  #gameView.immersive.fly #padPlatform .down-btn{display:block;
+    width:clamp(82px,13vmin,112px);height:clamp(82px,13vmin,112px);border-radius:50%;
+    color:#fff;font-size:2.2rem;align-self:flex-end;margin-bottom:4px;
+    background:radial-gradient(circle at 36% 28%,#bde6ff,#3d9bff 52%,#1760b8 90%);
+    text-shadow:0 2px 6px rgba(10,50,110,.5);
+    box-shadow:0 7px 22px rgba(20,40,80,.38),inset 0 3px 7px rgba(255,255,255,.7),inset 0 -9px 16px rgba(10,50,110,.45)}
+  #gameView.immersive.fly #padPlatform .down-btn:active{background:#1760b8;color:#fff;transform:scale(.96)}
+  #gameView.immersive.fly #padPlatform .down-btn.held{background:#1760b8;color:#fff;transform:scale(.96)}
+  /* .held mirrors :active from the tracked input sources, so a
+     button only looks pressed while a live finger/key holds it */
+  .pad button.held{background:var(--gold);color:#231a00}
+  #gameView.immersive .pad button.held{background:var(--gold);color:#231a00;transform:scale(.96)}
+  #gameView.immersive .pad .jump.held{background:#ff9d2e;color:#fff}
+  #gameView.immersive .pad .spin.held{background:#0f766e;color:#fff}
+  /* contextual pipe button: only appears standing at a pipe / hatch */
+  #enterBtn{display:none}
+  #gameView.immersive #enterBtn.show{display:grid;place-items:center;
+    width:clamp(76px,12.5vmin,106px);height:clamp(76px,12.5vmin,106px);border-radius:50%;
+    color:#fff;font-size:2.2rem;margin-bottom:6px;
+    background:radial-gradient(circle at 36% 28%,#a4e982,#35c759 52%,#1d7a35 90%);
+    text-shadow:0 2px 6px rgba(10,70,30,.5);
+    box-shadow:0 7px 22px rgba(20,40,80,.38),0 0 0 5px rgba(255,255,255,.55),
+      inset 0 3px 7px rgba(255,255,255,.7),inset 0 -9px 16px rgba(10,70,30,.45);
+    animation:enterPulse 1s ease-in-out infinite alternate}
+  #gameView.immersive #enterBtn:active{background:#1d7a35;transform:scale(.95)}
+  /* boarding the plane: same big round button, sky blue with a plane */
+  #gameView.immersive #enterBtn.plane{background:radial-gradient(circle at 36% 28%,#bde6ff,#3d9bff 52%,#1760b8 90%);
+    text-shadow:0 2px 6px rgba(10,50,110,.5)}
+  #gameView.immersive #enterBtn.plane:active{background:#1760b8}
+  /* boarding the train: same button, warm red-orange */
+  #gameView.immersive #enterBtn.train{background:radial-gradient(circle at 36% 28%,#ffd9a3,#f5760a 52%,#c94a06 90%);
+    text-shadow:0 2px 6px rgba(110,45,0,.5)}
+  #gameView.immersive #enterBtn.train:active{background:#c94a06}
+  /* boarding the rocket: same button, deep-space violet */
+  #gameView.immersive #enterBtn.rocket{background:radial-gradient(circle at 36% 28%,#e3c8ff,#8a4ae8 52%,#4a1d9e 90%);
+    text-shadow:0 2px 6px rgba(40,10,90,.55)}
+  #gameView.immersive #enterBtn.rocket:active{background:#4a1d9e}
+  @keyframes enterPulse{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+  @media (prefers-reduced-motion:reduce){#gameView.immersive #enterBtn.show{animation:none}}
+  @media (max-width:700px){
+    #gameView.immersive .icon-btn{width:44px;height:44px;font-size:1.45rem}
+    #gameView.immersive #pauseBtn,#gameView.immersive #restartBtn,
+    #gameView.immersive .sound-btn{width:38px;height:38px;font-size:.92rem}
+    #gameView.immersive .titles{padding:8px 14px}
+    #gameView.immersive .titles .sub{font-size:.95rem}
+    #gameView.immersive .hud{left:calc(158px + env(safe-area-inset-left,0px));
+      max-width:calc(100vw - 292px);gap:7px}
+    #gameView.immersive .chip{min-height:40px;padding:6px 12px}
+    #gameView.immersive #hudB svg{width:24px;height:22px}
+    #gameView.immersive .pad button{width:82px;height:82px;border-radius:24px;font-size:1.8rem}
+    #gameView.immersive .pad .jump{width:92px;height:92px;font-size:2.1rem}
+    #gameView.immersive .pad .spin{width:76px;height:76px;font-size:.85rem}
+  }
+  @media (max-width:460px){
+    /* portrait phone: primary stats stay on the top row, score/time
+       wrap beneath them instead of crowding the sound button */
+    #gameView.immersive .hud{left:calc(14px + env(safe-area-inset-left,0px));
+      top:calc(66px + env(safe-area-inset-top,0px));max-width:calc(100vw - 28px)}
+  }
+  /* Portrait phone: Android's "to exit full screen…" toast floats
+     over the bottom ~90px and hid the Maze d-pad's down arrow.
+     Keep the bottom 104px clear of every touch pad so all arrows
+     stay visible above that toast. The Maze d-pad sits centred in
+     the middle under the maze with wide keys that use the empty
+     space at the sides; mazeLayout() keeps the maze exactly the
+     size the old 56px-key reserve gave it, pins it under the HUD,
+     and fits the key height (--mz-key-h) into whatever space is
+     left between the maze and the 104px clear zone, so bigger
+     arrows never shrink or overlap the game field. */
+  @media (pointer:coarse) and (orientation:portrait) and (max-width:560px){
+    #gameView.immersive .pad{bottom:calc(104px + var(--safe-b))}
+    #gameView.immersive #padMaze{justify-content:center}
+    #gameView.immersive #padMaze .dpad{
+      grid-template-columns:repeat(3,clamp(76px,25vw,104px));
+      grid-template-rows:repeat(3,var(--mz-key-h,60px));gap:8px}
+    #gameView.immersive #padMaze button{border-radius:22px;font-size:2rem}
+    #gameView.immersive #padMaze .mz-center{font-size:1.7rem}
+    /* in-flow pads (Snake): game-inner already adds 10px + safe-b */
+    #gameView:not(.immersive) .pad{padding-bottom:calc(94px + var(--safe-b))}
+    /* Powder speed/points ride above the lifted pad, as before */
+    .ph-speed,.ph-points{bottom:calc(210px + var(--safe-b))}
+  }
 
+  /* ============ WEB HERO MATH: picture sums over the rooftops ============
+     The canvas paints the city + swinging hero edge-to-edge; the
+     question, counting pictures and three huge answers float on top.
+     A clear lane under the top bar is where the hero swings. */
+  #gameView.math .hud{display:none}
+  #math{display:none;position:absolute;inset:0;z-index:2;flex-direction:column;
+    align-items:center;gap:clamp(7px,1.5vmin,15px);
+    padding:calc(84px + env(safe-area-inset-top,0px))
+            calc(14px + env(safe-area-inset-right,0px))
+            calc(16px + var(--safe-b))
+            calc(14px + env(safe-area-inset-left,0px))}
+  #math.show{display:flex}
+  .math-top{width:min(920px,100%);display:flex;align-items:center;gap:12px;flex:none}
+  .math-dots{flex:1;display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+  .math-dots i{width:clamp(14px,2.6vmin,22px);height:clamp(14px,2.6vmin,22px);border-radius:50%;
+    background:rgba(255,255,255,.45);border:2.5px solid rgba(255,255,255,.9);
+    box-shadow:0 3px 8px rgba(15,20,55,.35)}
+  .math-dots i.done{background:var(--gold);border-color:#fff3c4}
+  .math-dots i.now{background:#fff;transform:scale(1.28)}
+  .math-speak{flex:none;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;
+    min-height:52px;padding:11px 20px;background:linear-gradient(#fff,#e6ecfa);color:#232946;
+    font-weight:900;font-size:1.02rem;box-shadow:0 5px 16px rgba(15,20,55,.38),inset 0 2px 0 #fff}
+  .math-speak:active{background:var(--gold)}
+  .math-speak svg{width:21px;height:21px}
+  .math-lane{flex:0 1 clamp(64px,16vmin,148px);width:100%}
+  .math-prompt{position:relative;flex:none;max-width:min(920px,96vw);text-align:center;
+    background:linear-gradient(#fff,#eef1fa);color:#232946;border-radius:999px;
+    padding:13px 30px;font-size:clamp(1.08rem,3.3vmin,1.65rem);font-weight:900;line-height:1.25;
+    box-shadow:0 12px 26px rgba(15,20,55,.4),inset 0 2px 0 #fff}
+  .math-prompt::after{content:"";position:absolute;left:50%;bottom:-9px;width:20px;height:20px;
+    background:#eef1fa;transform:translateX(-50%) rotate(45deg);border-radius:4px}
+  .math-card{flex:none;width:min(800px,96vw);text-align:center;border-radius:30px;
+    background:rgba(255,255,255,.95);color:#232946;
+    padding:clamp(9px,1.8vmin,20px) clamp(14px,3vmin,34px) clamp(7px,1.4vmin,14px);
+    box-shadow:0 18px 38px rgba(15,20,55,.42),inset 0 2px 0 #fff}
+  .math-eq{display:flex;justify-content:center;align-items:center;gap:.2em;line-height:1;
+    font-size:clamp(2.9rem,10vmin,5.1rem);font-weight:900}
+  .math-eq .na{color:#e83a30}.math-eq .nb{color:#1760b8}
+  .math-eq .nop{color:#f5760a}.math-eq .nq{color:#9b6bff;display:inline-block}
+  /* solved: the ? flips/pops into the result number, in green */
+  .math-eq .nq.solved{color:#1d9e4e;animation:mathResultPop .65s cubic-bezier(.2,1.7,.4,1) both}
+  @keyframes mathResultPop{0%{transform:rotateX(90deg) scale(.5);opacity:0}
+    55%{transform:rotateX(0) scale(1.45);opacity:1}
+    100%{transform:rotateX(0) scale(1);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.math-eq .nq.solved{animation:none}}
+  .math-groups{display:flex;align-items:center;justify-content:center;
+    gap:clamp(8px,2.4vmin,26px);margin-top:clamp(5px,1.2vmin,12px);
+    min-height:clamp(66px,14.5vmin,122px)}
+  .math-tray{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:4px;
+    max-width:calc(5 * clamp(40px,8.6vmin,80px) + 24px);padding:9px;border-radius:22px;
+    background:rgba(61,155,255,.10);border:3px dashed rgba(61,155,255,.4)}
+  .math-tray.b{background:rgba(255,93,115,.10);border-color:rgba(255,93,115,.45)}
+  .math-obj{width:clamp(38px,8.4vmin,78px);height:clamp(38px,8.4vmin,78px);position:relative;flex:none;
+    border:0;background:transparent;padding:0;cursor:pointer;touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent}
+  .math-obj:focus-visible{outline:4px solid var(--gold);outline-offset:2px;border-radius:18px}
+  .math-obj svg{width:100%;height:100%;display:block;position:relative;z-index:1;
+    filter:drop-shadow(0 4px 5px rgba(35,40,80,.28))}
+  /* a dashed halo says "tap me to count"; it turns solid green once counted */
+  .math-obj::before{content:"";position:absolute;inset:1px;border-radius:50%;
+    border:3px dashed rgba(245,118,10,.6);opacity:0;transform:scale(.9);
+    transition:opacity .2s ease,transform .2s ease,border-color .2s ease,background .2s ease}
+  .math-obj.countable:not(.counted)::before{opacity:1;animation:mathCountPulse 1.7s ease-in-out infinite}
+  .math-obj.waiting::before{border-color:rgba(120,130,165,.45);animation:none;opacity:.55}
+  .math-obj.waiting svg{opacity:.78}
+  .math-obj.counted::before{opacity:1;border-style:solid;border-color:rgba(53,181,88,.8);
+    background:rgba(94,224,127,.16);transform:scale(1)}
+  .math-obj.just-counted{animation:mathCountBounce .48s cubic-bezier(.2,1.6,.4,1)}
+  .math-count-badge{position:absolute;z-index:2;top:-9px;right:-9px;
+    width:clamp(28px,5.4vmin,42px);height:clamp(28px,5.4vmin,42px);
+    display:grid;place-items:center;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 62%,#f5a623);
+    color:#232946;border:3px solid #fff;font-weight:900;
+    font-size:clamp(1rem,3.4vmin,1.45rem);line-height:1;
+    box-shadow:0 5px 12px rgba(15,20,55,.38);
+    opacity:0;transform:scale(0) rotate(-18deg);
+    transition:opacity .18s ease,transform .24s cubic-bezier(.2,1.8,.4,1)}
+  .math-obj.counted .math-count-badge{opacity:1;transform:scale(1) rotate(0)}
+  .math-obj.leaving{opacity:.3;filter:grayscale(.75);transform:translateY(-10px) rotate(8deg);cursor:default}
+  .math-obj.leaving::after{content:"↗";position:absolute;right:-5px;top:-15px;
+    color:#e83a30;font-weight:900;font-size:1.15rem}
+  @keyframes mathCountPulse{0%,100%{transform:scale(.9)}50%{transform:scale(1.02)}}
+  @keyframes mathCountBounce{0%{transform:translateY(0) scale(1)}
+    38%{transform:translateY(-13px) scale(1.14) rotate(-3deg)}
+    68%{transform:translateY(2px) scale(.96)}100%{transform:translateY(0) scale(1)}}
+  .math-plus{font-size:clamp(2.3rem,7.5vmin,3.8rem);font-weight:900;color:#f5760a;line-height:1}
+  .math-feedback{min-height:1.45em;margin-top:3px;font-weight:900;color:#1d7a35;
+    font-size:clamp(1.08rem,3.1vmin,1.5rem)}
+  .math-feedback.count{color:#b65300}
+  .math-feedback.try{color:#c94a06}
+  .math-answers{position:relative;margin-top:auto;flex:none;display:flex;justify-content:center;
+    align-items:center;gap:clamp(12px,3.2vmin,30px);width:100%;
+    min-height:clamp(82px,16vmin,130px)}
+  .math-answer{width:clamp(98px,19vmin,160px);height:clamp(82px,16vmin,130px);border:0;
+    border-radius:30px;color:#fff;font-weight:900;font-size:clamp(2.7rem,9.5vmin,4.6rem);
+    text-shadow:0 3px 8px rgba(20,20,60,.4);
+    box-shadow:0 9px 0 rgba(15,20,55,.35),0 18px 30px rgba(15,20,55,.4),
+      inset 0 3px 7px rgba(255,255,255,.55),inset 0 -10px 16px rgba(0,0,0,.22);
+    transition:transform .18s ease,opacity .2s ease,visibility .2s ease,filter .2s ease}
+  .math-answer:nth-child(1){background:linear-gradient(160deg,#ff8a76,#e83a30 55%,#b0251c)}
+  .math-answer:nth-child(2){background:linear-gradient(160deg,#7cc6f7,#2f7fe0 55%,#1760b8)}
+  .math-answer:nth-child(3){background:linear-gradient(160deg,#8ee06f,#35b558 55%,#1d7a35)}
+  .math-answer:active{transform:translateY(5px) scale(.97)}
+  .math-answer.wrong{opacity:.42;animation:mathShake .42s ease}
+  .math-answer.correct{background:linear-gradient(160deg,#b8f79a,#43c95f 55%,#1d9e4e);
+    transform:scale(1.13);outline:6px solid var(--gold);outline-offset:2px}
+  /* count-first gate: the three possible results are visible from
+     the moment the question appears, but dimmed, lock-badged and
+     disabled (in JS too) until every picture has been tapped and
+     counted — then they light up and become tappable. Seeing the
+     choices early can't help brute-force: taps do nothing. */
+  .math-answer{position:relative}
+  .math-answers.locked .math-answer{opacity:.45;pointer-events:none;
+    filter:saturate(.45) brightness(.92);transform:scale(.94)}
+  .math-answers.locked .math-answer::after{content:"🔒";position:absolute;
+    top:-14px;right:-10px;width:42px;height:42px;border-radius:50%;
+    display:grid;place-items:center;font-size:1.25rem;
+    background:linear-gradient(#fff,#e6ecfa);border:3px solid #fff;
+    box-shadow:0 6px 14px rgba(15,20,55,.4)}
+  .math-answers.warming .math-answer{filter:saturate(.68) brightness(.97)}
+  .math-answers.unlocking .math-answer{animation:mathAnswerPop .52s cubic-bezier(.2,1.5,.4,1) both}
+  .math-answers.unlocking .math-answer:nth-child(2){animation-delay:.07s}
   .math-answers.unlocking .math-answer:nth-child(3){animation-delay:.14s}
   .math-count-gate{position:absolute;left:50%;top:-12px;z-index:2;pointer-events:none;
     transform:translate(-50%,-100%);max-width:94vw;text-align:center;white-space:nowrap;
@@ -298,6 +546,8 @@
     filter:drop-shadow(0 7px 8px rgba(15,20,55,.45));
     transition:left .34s ease,top .34s ease}
   .coder-robot.bonk{animation:coderBonk .5s ease}
+  .coder-cell.goal2{background:linear-gradient(160deg,#ffe3f2,#ffb0d9);
+    box-shadow:inset 0 0 0 3px rgba(214,51,132,.55)}
   @keyframes coderBonk{0%,100%{transform:translateX(0) rotate(0)}
     25%{transform:translateX(-7px) rotate(-9deg)}
     55%{transform:translateX(7px) rotate(9deg)}
@@ -540,7 +790,7 @@
   .profile-sheet .row{justify-content:center;margin-top:8px}
   .pin-input{text-align:center;letter-spacing:.55em;font-size:1.7rem!important}
   .stats-sheet{z-index:80;place-items:center}
-  .stats-sheet .sheet-card{max-width:760px;max-height:calc(100dvh - 32px);overflow-y:auto;
+  .stats-sheet .sheet-card{max-width:860px;max-height:calc(100dvh - 32px);overflow-y:auto;
     padding:24px;scrollbar-width:none}
   .stats-sheet .sheet-card::-webkit-scrollbar{display:none}
   .stats-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -564,9 +814,9 @@
     display:grid;place-items:center;font-weight:900;font-size:.88rem;color:#3d2400;
     min-width:0;white-space:nowrap;overflow:hidden}
   .stats-table{display:flex;flex-direction:column;gap:8px;margin-top:14px}
-  .stats-row{display:grid;grid-template-columns:minmax(130px,1.5fr) repeat(4,minmax(74px,1fr));
-    gap:8px;align-items:center;border:1px solid var(--line);border-radius:16px;
-    padding:11px 13px;background:rgba(255,255,255,.04)}
+  .stats-row{display:grid;grid-template-columns:minmax(150px,1.7fr) repeat(7,minmax(54px,.72fr));
+    gap:6px;align-items:center;border:1px solid var(--line);border-radius:16px;
+    padding:11px 12px;background:rgba(255,255,255,.04)}
   .stats-row.head{background:none;border:0;padding:2px 13px;color:var(--muted);
     font-size:.78rem;font-weight:900;text-transform:uppercase;letter-spacing:.05em}
   .stats-row .g-name{font-weight:900}
@@ -574,6 +824,28 @@
   .stats-row .g-cell{font-weight:800}
   .stats-row .g-cell small{display:block;color:var(--muted);font-weight:700;font-size:.8rem}
   .edu-tag{color:#5ee07f}.fun-tag{color:var(--gold)}
+  /* sortable stats: tap a column header to sort, tap again to flip */
+  .stats-row.head .sort-btn{background:none;border:0;padding:8px 2px;min-height:40px;
+    color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;
+    text-align:left;cursor:pointer}
+  .stats-row.head .sort-btn.sel{color:var(--gold)}
+  .stats-row.head .sort-btn .arrow{font-size:.7rem}
+  .stats-row .g-cell .cl{display:none}
+  .time-share{display:flex;align-items:center;gap:7px;margin-top:6px}
+  .time-share .ts-track{flex:1;height:8px;border-radius:999px;background:#12172b;
+    overflow:hidden;border:1px solid rgba(255,255,255,.16)}
+  .time-share .ts-fill{display:block;height:100%;border-radius:999px}
+  .time-share .ts-fill.edu{background:linear-gradient(90deg,#35c759,#1d9e8f)}
+  .time-share .ts-fill.fun{background:linear-gradient(90deg,#ffc93c,#f5760a)}
+  .time-share .ts-pct{color:var(--muted);font-size:.78rem;font-weight:900;min-width:36px}
+  .sort-chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 2px;align-items:center}
+  .sort-chips .sc-label{color:var(--muted);font-weight:900;font-size:.85rem}
+  .sort-chip{min-height:42px;padding:7px 14px;border-radius:999px;cursor:pointer;
+    border:1.5px solid var(--line);background:#12172b;color:var(--muted);
+    font:inherit;font-weight:900;font-size:.9rem}
+  .sort-chip.sel{border-color:var(--gold);color:var(--gold);
+    background:rgba(255,201,60,.13)}
+  .sort-chip .arrow{font-size:.72rem}
   .stats-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
   .btn.danger{background:#4d1f24;border-color:rgba(255,120,110,.55);color:#ffb3ab}
   /* admin: all-players view inside the parent dashboard */
@@ -620,9 +892,16 @@
     .profile-btn .p-avatar{font-size:1.4rem}
     .home-head{gap:6px}
     .home-head .icon-btn{width:42px;height:42px;border-radius:13px}
-    .stats-row{grid-template-columns:1fr 1fr;gap:6px 12px}
-    .stats-row.head{display:none}
+    .stats-row{grid-template-columns:1fr 1fr;gap:8px 12px}
+    .stats-row.head{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0}
+    .stats-row.head .sort-btn{border:1.5px solid var(--line);border-radius:999px;
+      background:#12172b;padding:7px 13px;min-height:42px}
+    .stats-row.head .sort-btn.sel{border-color:var(--gold);
+      background:rgba(255,201,60,.13)}
     .stats-row .g-name{grid-column:span 2}
+    .stats-row .g-cell.g-last{grid-column:span 2}
+    .stats-row .g-cell .cl{display:block;color:var(--muted);font-size:.68rem;
+      text-transform:uppercase;letter-spacing:.05em;font-weight:900}
     .profile-sheet .sheet-card,.stats-sheet .sheet-card{padding:20px 16px}
   }
   /* ============ new-version popup ============ */
@@ -636,82 +915,4 @@
   #updatePop .up-text{font-weight:900;font-size:1.12rem;line-height:1.25}
   #updatePop .up-text small{display:block;font-weight:700;color:#7c8199;font-size:.86rem;margin-top:2px}
   #updatePop .up-btns{display:flex;gap:9px;flex:none}
-  #updatePop button{border:0;border-radius:999px;font-weight:900;min-height:50px;
-    padding:12px 22px;font-size:1.05rem}
-  #updateRefresh{background:linear-gradient(#8ee06f,#35c759 55%,#1d9e4e);color:#fff;
-    box-shadow:0 4px 0 #14703a;text-shadow:0 1px 3px rgba(10,70,30,.4)}
-  #updateRefresh:active{transform:translateY(3px);box-shadow:0 1px 0 #14703a}
-  #updateLater{background:#e3e8f5;color:#4a5068}
-  /* during gameplay: compact strip at the top, clear of the controls */
-  #updatePop.compact{padding:9px 12px;border-radius:999px;gap:10px}
-  #updatePop.compact .up-text{font-size:.95rem;white-space:nowrap}
-  #updatePop.compact .up-text small{display:none}
-  #updatePop.compact button{min-height:40px;padding:8px 16px;font-size:.95rem}
-  @media (max-width:560px){
-    #updatePop{flex-wrap:wrap;justify-content:center;text-align:center}
-    #updatePop.compact{flex-wrap:nowrap}
-    #updatePop.compact .up-text{white-space:normal}
-  }
-  @media (prefers-reduced-motion:reduce){#updatePop{transition:none}}
-  @media (max-width:560px){
-    .home-head{gap:7px}
-    .home-head h1{font-size:1.32rem}
-    .keys-pill{font-size:.84rem;padding:5px 10px}
-    /* phone home: the two balance pills matter more than the star
-       total (stars still show on every game card) */
-    .home-head .stars-total{display:none}
-    .topbar{gap:6px}
-    .topbar .keys-pill{font-size:.82rem;padding:5px 9px}
-    /* phone level select: the key pill matters more than the
-       star total (stars still show on tiles and the home page) */
-    #levelView .stars-total{display:none}
-    .shelf{gap:11px}
-    .art-platform .sun{width:34px;height:34px;right:8%;top:6%}
-    .art-platform .cloud{transform:scale(.62);transform-origin:top left}
-    .art-platform .tree{transform:scale(.62);transform-origin:bottom center;left:4%}
-    .art-platform .coin{width:21px;height:27px;left:44%;top:24%}
-    .art-platform .qblock{width:33px;height:33px;font-size:1.05rem;right:27%;top:17%}
-    .art-platform .pipe{width:38px;height:46px;right:5%;bottom:19%}
-    .art-platform .pipe::before{left:-7px;top:-15px;width:48px;height:17px}
-    .art-platform .pipe::after{width:34px}
-    .art-platform .hero-dot{transform:scale(.72);transform-origin:bottom left;left:19%;bottom:21%}
-    .art-snake .seg{width:15%}
-    .art-snake .apple{width:15%}
-    .art-break .brow i{height:16px}
-    .art-memory .tile{width:25%;border-radius:10px}
-    .art-turbo .tsun{width:32px;height:32px}
-    .art-turbo .tcloud{transform:scale(.62);transform-origin:top left}
-    .art-turbo .tring{width:20px;height:20px;border-width:5px}
-    .card{border-radius:20px}
-    .card .name{padding:10px 13px}
-    .card .name .lv{display:none}
-    .topbar h2{font-size:.88rem}
-    .levels{gap:11px}
-    .levels.many{align-content:flex-start}
-    .levels.many .level-tile{flex:0 1 calc(33.333% - 8px);min-height:112px;padding:10px 6px 8px}
-    .level-tile{padding:14px 6px 12px;border-radius:19px}
-    .level-tile .lname{font-size:.82rem}
-    .chip{padding:5px 10px}.chip b{font-size:1rem}
-    .icon-btn{width:44px;height:44px;border-radius:14px}
-  }
-  @media (max-width:760px) and (orientation:portrait){
-    .shelf{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(148px,1fr);gap:11px}
-    .art-letters .lbal{width:46px;height:46px;font-size:1.5rem}
-    .art-letters .lblock{width:34px;height:34px;font-size:1.1rem}
-    .art-logic .lg-tile{width:40px;height:40px;font-size:1.3rem}
-    .art-logic .lg-flask{font-size:2.2rem}
-    .art-logic .lg-odd{font-size:1.05rem;padding:5px 9px}
-    .art-coder .cd-robot{font-size:2.4rem}
-    .art-coder .cd-arrow{width:36px;height:36px;font-size:1.25rem}
-    .art-letters .lowl{display:none}
-    .art-math .bubble{top:36%;right:4%;font-size:.92rem;padding:6px 11px}
-    .edu-badge{font-size:.68rem;padding:4px 8px;left:7px;top:7px}
-    .card .name{font-size:.94rem;line-height:1.15;padding:9px 11px;gap:6px}
-    .art-turbo .loop{width:62px;height:62px;border-width:10px;right:7%;bottom:24%}
-    .art-turbo .palm{transform:scale(.52) rotate(7deg);left:1%}
-    .art-turbo .bolt{transform:scale(.66);left:15%}
-    .art-turbo .tring{transform:scale(.8)}
-    .art-turbo .cliff{display:none}
-    .art-turbo .fall{display:none}
-  }
-  @media (prefers-reduced-motion:reduce){.card,.level-tile,.mem-card{transition:none}}
+  
