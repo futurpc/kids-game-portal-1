@@ -1,3 +1,678 @@
+("eduFeedback");
+    fb.textContent="👆 Now tap your answer!";
+    fb.className="edu-feedback listen";
+    unlockEduChoices();
+  }
+}
+$("eduStage").addEventListener("click",()=>eduReengage(false));
+/* no stage picture to tap: the prompt is the look-again target */
+$("eduPrompt").addEventListener("click",()=>{if(eduNoStage())eduReengage(false);});
+$("eduPrompt").addEventListener("keydown",e=>{
+  if(eduNoStage()&&(e.key==="Enter"||e.key===" ")){
+    e.preventDefault();eduReengage(false);}});
+$("eduSpeak").addEventListener("click",()=>{
+  if(active==="math"||!isEdu(active)||SHOT)return;
+  eduReengage(true);
+});
+function spawnEduConfetti(x,y,n,rain){
+  const cols=["#ff5d73","#ffc93c","#3d9bff","#5ee07f","#9b6bff","#ff8a3c"];
+  const count=mathReduced()?Math.ceil(n/3):n;
+  for(let i=0;i<count;i++)
+    ED.confetti.push({x:rain?Math.random()*viewW:x+(Math.random()-.5)*90,
+      y:rain?-20-Math.random()*viewH*.3:y+(Math.random()-.5)*40,
+      vx:(Math.random()-.5)*(rain?60:260),vy:rain?60+Math.random()*90:-160-Math.random()*190,
+      rot:Math.random()*6.3,vr:(Math.random()-.5)*9,
+      size:6+Math.random()*7,color:cols[i%cols.length],t:0,life:1.6+Math.random()});
+}
+function eduConfettiPos(t){
+  const prog=ED.total?ED.done/ED.total:0;
+  return {x:viewW*(.12+.74*prog)+(mathReduced()?0:Math.sin(t*1.6)*6),
+          y:viewH*.8};
+}
+function eduWrong(btn,choice){
+  if(!ED.mistake){ED.mistake=true;ED.mistakes++;}
+  ED.phase="wrong";ED.lock=true;
+  setEduChoicesEnabled(false);
+  btn.classList.remove("wrong");void btn.offsetWidth;
+  btn.classList.add("wrong");
+  const fb=$("eduFeedback");
+  fb.textContent=EDU_TRY[mathRand(0,EDU_TRY.length-1)];
+  fb.className="edu-feedback try";
+  sfx.bump();
+  const token=ED.token;
+  if(active==="letters"){
+    const say=()=>{if(token===ED.token)
+      speakMath(eduNoStage()?"Almost! Tap the question to listen again."
+                           :"Almost! Tap the picture to listen again.");};
+    if(choice.speak){speakMath(choice.speak);setTimeout(say,750);}
+    else say();
+  }
+  setTimeout(()=>{
+    if(token!==ED.token||view!=="game"||ED.phase!=="wrong")return;
+    ED.lock=false;
+    reshuffleEduChoices();
+    renderEduChoices();
+    lockEduChoices(); /* must listen again before answering */
+  },mathReduced()?450:850);
+}
+function eduCorrect(btn,choice){
+  ED.phase="correct";ED.lock=true;
+  setEduChoicesEnabled(false);
+  if(btn)btn.classList.add("correct");
+  ED.correct++;
+  if(!ED.mistake)ED.firstTry++;
+  const praise=EDU_PRAISE[mathRand(0,EDU_PRAISE.length-1)];
+  const fb=$("eduFeedback");fb.textContent=praise;fb.className="edu-feedback";
+  sfx.yay();
+  const token=ED.token;
+  if(active==="letters"){
+    const say=()=>{if(token===ED.token)
+      speakMath(praise.replace(/[^a-zA-Z0-9 !?]/g,""));};
+    if(choice&&choice.speak){speakMath(choice.speak);setTimeout(say,750);}
+    else say();
+  }
+  ED.done++;renderEduDots();
+  const mp=eduConfettiPos(performance.now()/1000);
+  spawnEduConfetti(mp.x,mp.y-60,42,false);
+  setHUD(ED.correct*100,(ED.qIndex+1)+" / "+ED.total,ED.firstTry);
+  const advance=()=>{
+    if(token!==ED.token||view!=="game")return;
+    if(mode==="paused"){setTimeout(advance,600);return;}
+    if(mode!=="playing")return;
+    if(ED.qIndex+1>=ED.total)finishEdu();
+    else{
+      ED.qIndex++;
+      ED.current=genEduQuestion(active,level,ED.used);
+      ED.used.add(ED.current.key);
+      renderEduQuestion();
+      if(active==="letters")speakMath(eduSpokenPrompt());
+    }
+  };
+  setTimeout(advance,mathReduced()?500:1300);
+}
+function chooseEdu(btn){
+  if(SHOT||mode!=="playing"||ED.lock||ED.celebrating||
+     ED.phase!=="answering"||!ED.answersReady)return;
+  if(ED.tapLocked)return;
+  ED.tapLocked=true;
+  setTimeout(()=>{ED.tapLocked=false;},EDU_TAP_DEBOUNCE_MS);
+  const choice=ED.current.choices[Number(btn.dataset.idx)];
+  if(!choice||choice.used)return;
+  if(choice.correct)eduCorrect(btn,choice);
+  else eduWrong(btn,choice);
+}
+let lastEduPointerKey="";
+function eduTapTarget(e){
+  const btn=e.target&&e.target.closest?e.target.closest(".edu-choice"):null;
+  if(!btn||btn.parentElement.id!=="eduChoices")return null;
+  const key="edu:"+btn.dataset.idx+":"+ED.qIndex+":"+ED.done;
+  if(e.type==="click"&&lastEduPointerKey===key)return null;
+  if(e.type==="pointerdown"){
+    lastEduPointerKey=key;
+    setTimeout(()=>{if(lastEduPointerKey===key)lastEduPointerKey="";},800);
+  }
+  return btn;
+}
+$("eduChoices").addEventListener("pointerdown",e=>{
+  const btn=eduTapTarget(e);if(btn)chooseEdu(btn);
+});
+$("eduChoices").addEventListener("click",e=>{
+  const btn=eduTapTarget(e);if(btn)chooseEdu(btn);
+});
+function finishEdu(){
+  ED.celebrating=true;ED.celebrateT=0;ED.lock=true;ED.phase="celebrating";
+  renderEduDots();
+  const titles={letters:"Alphabet star! 🎉",logic:"Logic star! 🎉"};
+  $("edu").classList.toggle("logic",active==="logic");
+  $("edu").classList.toggle("letters",active==="letters");
+  $("edu").classList.add("no-stage");
+  $("eduPrompt").classList.remove("reengage");
+  $("eduPrompt").removeAttribute("role");
+  $("eduPrompt").removeAttribute("aria-label");
+  $("eduPrompt").tabIndex=-1;
+  $("eduPrompt").textContent=titles[active];
+  const fb=$("eduFeedback");
+  fb.textContent="You answered them all! ⭐";fb.className="edu-feedback";
+  $("eduChoices").style.visibility="hidden";
+  sfx.win();
+  if(active==="letters")
+    speakMath("Hooray! You finished the level! Great job!");
+  spawnEduConfetti(viewW/2,viewH*.3,70,true);
+  const starsEarned=ED.firstTry>=ED.total-2?3
+    :ED.firstTry>=Math.ceil(ED.total/2)?2:1;
+  const detail={letters:"You answered <b>"+ED.total+" letter questions</b>! 🔤",
+    logic:"You solved <b>"+ED.total+" logic puzzles</b>! 🧪"}[active]+
+    "<br>First-try answers: <b>"+ED.firstTry+" / "+ED.total+"</b>";
+  const token=ED.token;
+  setTimeout(()=>{
+    if(token!==ED.token||view!=="game")return;
+    $("eduChoices").style.visibility="";
+    levelCleared(starsEarned,detail);
+  },mathReduced()?700:1900);
+}
+function updateEdu(dt){
+  if(ED.celebrating){
+    ED.celebrateT+=dt;
+    if(Math.random()<dt*7)spawnEduConfetti(viewW/2,0,10,true);
+  }
+  for(const c of ED.confetti){
+    c.t+=dt;c.vy+=430*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;
+    c.vx*=(1-dt*.7);
+  }
+  ED.confetti=ED.confetti.filter(c=>c.t<c.life&&c.y<viewH+40);
+}
+
+/* ---------- painted scenes (canvas, original art) ---------- */
+const EDU_THEMES={
+  letters:[["#2f9be8","#79c9f7","#d8f3ff"],["#5b2a86","#e86a7d","#ffb35c"],
+    ["#1d9e8f","#5ec9b8","#d8f7e8"],["#070d2b","#1b2350","#35427d"],
+    ["#3a3a8f","#c95a7d","#ffc96e"]],
+  logic:[["#123a6e","#1d7a8f","#7ae0c9"],["#2f9be8","#79c9f7","#d8f3ff"],
+    ["#5b2a86","#e86a7d","#ffb35c"],["#070d2b","#1b2350","#35427d"],
+    ["#3a1d66","#8a4ae0","#ffc96e"]]};
+function drawEdu(t){
+  const sky=EDU_THEMES[active][level-1];
+  const night=level===4;
+  ctx.setTransform(viewScale,0,0,viewScale,0,0);
+  ctx.fillStyle=vgrad(0,0,viewH,[[0,sky[0]],[.55,sky[1]],[1,sky[2]]]);
+  ctx.fillRect(0,0,viewW,viewH);
+  if(night||level===5)for(let i=0;i<80;i++){
+    ctx.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.6+i*2.7));
+    ell(h1(i*37)*viewW,h1(i*91)*viewH*.5,1.8,1.8,"#ffffff");
+  }
+  ctx.globalAlpha=1;
+  const sx=viewW*.86,sy=viewH*.15;
+  const glow=ctx.createRadialGradient(sx,sy,8,sx,sy,viewH*.42);
+  glow.addColorStop(0,night?"rgba(244,241,216,.4)":"rgba(255,230,160,.55)");
+  glow.addColorStop(1,"rgba(255,230,160,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,viewW,viewH);
+  ell(sx,sy,32,32,night?"#f4f1d8":"#ffe27a");
+  ell(sx-8,sy-8,20,20,night?"#ffffff":"#fffbe0");
+  if(night)ell(sx+15,sy-7,26,26,sky[0]);
+  /* drifting clouds */
+  const cloudCol=night?"rgba(138,151,201,.5)":"rgba(255,255,255,.92)";
+  for(let i=0;i<6;i++){
+    const cx=((h1(i*53)*1.3+(mathReduced()?0:t*.006*(1+i*.2)))%1.3)*viewW-viewW*.15;
+    const cy=viewH*(.05+h1(i*29)*.28),cs=.7+h1(i*71)*.9;
+    ell(cx,cy,52*cs,17*cs,cloudCol);ell(cx-26*cs,cy+5*cs,34*cs,13*cs,cloudCol);
+    ell(cx+28*cs,cy+5*cs,36*cs,14*cs,cloudCol);ell(cx+2*cs,cy-11*cs,32*cs,16*cs,cloudCol);
+  }
+  /* distant hills / dunes */
+  ctx.fillStyle=active==="logic"?"rgba(29,122,143,.5)":"rgba(63,140,90,.5)";
+  ctx.beginPath();ctx.moveTo(0,viewH*.78);
+  for(let x=0;x<=viewW;x+=40)
+    ctx.lineTo(x,viewH*.78-Math.sin(x*.006+level)*viewH*.05-viewH*.03);
+  ctx.lineTo(viewW,viewH);ctx.lineTo(0,viewH);ctx.closePath();ctx.fill();
+  /* ground */
+  const groundY=viewH*.84;
+  ctx.fillStyle=vgrad(groundY,0,viewH-groundY,active==="logic"
+    ?[[0,"#35c9a7"],[1,"#1d7a5c"]]:[[0,"#58c95c"],[1,"#2f7a35"]]);
+  ctx.fillRect(0,groundY,viewW,viewH-groundY);
+  /* No scene dressing in either game: floating letter balloons,
+     shape tiles, a mascot or a stepping-stone path all read as
+     extra items to choose — the balloons even look like extra
+     letter answers. Sky, hills and ground only; the prompt,
+     progress dots and the big centered choices are the screen. */
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  /* confetti */
+  for(const c of ED.confetti){
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
+    ctx.globalAlpha=clamp(1-c.t/c.life,0,1);
+    ctx.fillStyle=c.color;ctx.fillRect(-c.size/2,-c.size/3,c.size,c.size*.66);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  const vg=ctx.createRadialGradient(viewW/2,viewH*.46,viewH*.44,viewW/2,viewH*.52,viewH*1.02);
+  vg.addColorStop(0,"rgba(10,16,40,0)");
+  vg.addColorStop(1,night?"rgba(4,6,24,.4)":"rgba(16,36,80,.2)");
+  ctx.fillStyle=vg;ctx.fillRect(0,0,viewW,viewH);
+  ctx.setTransform(1,0,0,1,0,0);
+}
+/* Screenshot mode for the learning games: a representative
+   question for the level, progress dots part-filled. No overlay,
+   no speech, and progress is never written. */
+function startShotEdu(){
+  active=SHOT.game;level=SHOT.level;elapsed=0;mode="intro";
+  $("gameTitle").textContent=GAMES[active].title;
+  $("gameSub").textContent="Level "+level;
+  cv.style.display="block";
+  $("memory").classList.remove("show");
+  $("math").classList.remove("show");
+  $("edu").classList.add("show");
+  $("padPlatform").classList.remove("show");
+  $("padTurbo").classList.remove("show");
+  $("padSnake").classList.remove("show");
+  $("enterBtn").classList.remove("show");
+  $("gameView").classList.add("immersive","edu");
+  hideOverlay();hideUpdatePop();
+  document.title=GAMES[active].title+" — Level "+level+" · "+
+    GAMES[active].names[level-1]+" (screenshot)";
+  showView("game");
+  resizeCanvas();
+  resetEdu();
+  const demo={
+    letters:[()=>makeLetterQ("sound",{letter:"B"}),
+             ()=>makeLetterQ("sound",{letter:"S"}),
+             ()=>makeLetterQ("case",{letter:"A",bigFirst:true}),
+             ()=>makeLetterQ("first",{letter:"A"}),
+             ()=>makeLetterQ("first",{letter:"C"})],
+    logic:[()=>makeLogicQ("odd",{sub:"cat",cat:0,oddCat:2}),
+           ()=>makeLogicQ("sort",{sub:"belongs",cat:1}),
+           ()=>makeLogicQ("pattern",{sub:"shape",patLen:2}),
+           ()=>makeLogicQ("maze",{tpl:0}),
+           ()=>makeLogicQ("pattern",{sub:"emoji",style:"abc"})]
+  }[active][level-1]();
+  ED.qIndex=2;ED.done=2;ED.correct=2;ED.firstTry=2;
+  ED.current=demo;
+  renderEduQuestion();
+  drawActive(performance.now()/1000);
+}
+/* small hook so question generation and the listen-again gate
+   can be exercised in tests */
+window.__gamePortalEdu={gen:genEduQuestion,mazes:LOGIC_MAZES,
+  makeLogic:makeLogicQ,shapeSVG:shapeSVG,
+  state:()=>({game:active,phase:ED.phase,answersReady:ED.answersReady,
+    qIndex:ED.qIndex,done:ED.done,firstTry:ED.firstTry,
+    kind:ED.current&&ED.current.kind,
+    choices:ED.current&&ED.current.choices.map(c=>({label:c.label,
+      correct:!!c.correct,used:!!c.used}))})};
+
+
+
+/* ================================================================
+   GAME 9 — LITTLE CODER (visual coding, no sound needed)
+   Tap arrow tiles to build a program, press ▶ GO!, and watch the
+   robot follow it step by step to the star. Levels grow: straight
+   lines, turns, rocks to go around, gems to collect first, a
+   🔁 repeat tile that does your arrows again, then (levels 6-10)
+   longer paths on bigger boards, TWO gems, staircase repeat
+   loops, TWO robots moving together with the same arrows (a
+   robot that bumps a rock waits while its friend keeps going;
+   🤖 goes to the ⭐, 🐶 to the 🌟), and big mazes. Gentle failure:
+   bonking a rock or stopping short just invites editing the
+   program and trying again — no lives, no timer. Three missions
+   per level; finishing the frontier (next uncompleted) level
+   earns +3 🎟️ like the other learning games — replays are
+   practice with no tickets — and it is always free to play.
+   R = robot start, B = second robot (🐶), * = star, + = second
+   star (🌟), G = gem, # = rock.
+   ================================================================ */
+const CODER_LEVELS=[
+  [ /* 1 First Arrows */
+    ["....","R..*","...."],
+    ["R...","...*","...."],
+    ["...*","....","R..."]],
+  [ /* 2 Turns */
+    ["R....",".###.","....*"],
+    ["....*",".##..","R...."],
+    ["..*..","..#..","R....",".###."]],
+  [ /* 3 Around the Rocks */
+    ["R.#.*","..#..","....."],
+    ["....*",".##.#","..#..","R...."],
+    ["R..#.","##.#.","....*"]],
+  [ /* 4 Gem Collector */
+    ["R.G..",".###.","....*"],
+    ["G...*",".##..","R...."],
+    ["R....",".#G#.","....*"]],
+  [ /* 5 Repeat Power */
+    ["....*","#....","#....","....#","R..#."],
+    [".......","R.G...*","......."],
+    ["R....","...#.","#.G..",".#...","....*"]],
+  [ /* 6 Longer Paths */
+    ["R......",".####..","......*"],
+    ["R......","######.","......*"],
+    ["R......",".#####.",".......",".#####.","......*"]],
+  [ /* 7 Gems and Rocks — two gems every mission */
+    ["R.G....",".##.##.","....G.*"],
+    ["G.....*",".##.##.","R..G..."],
+    ["R..#G..",".##.#..","G.....*"]],
+  [ /* 8 Repeat Loops — staircases: pattern + 🔁 + 🔁 */
+    ["###.*","##..#","#..##","..###","R####"],
+    [".......","R.G.G.*","......."],
+    ["R.###","#..##","##..#","###..","####*"]],
+  [ /* 9 Two Robots — same arrows move both; a blocked
+       robot waits. 🤖 -> ⭐, 🐶 -> 🌟 */
+    ["R....*","......","B....+"],
+    ["R.....*",".#####.","B..+###"],
+    [".....*","R.####","......","B....+"]],
+  [ /* 10 Robot Maze */
+    ["R..#..","##.#..","...#.*",".####.","G....."],
+    ["R.#....","..#.##.","G.#..#*","..###..","....G.."],
+    ["R.....",".####.","..G.#*",".##.#.","......"]]];
+const CODER_DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const CODER_GLYPH={up:"↑",down:"↓",left:"←",right:"→",loop:"🔁"};
+const CODER_TILE_BG={up:"linear-gradient(160deg,#c9a6ff,#8a4ae0)",
+  down:"linear-gradient(160deg,#ff8a76,#e83a30)",
+  left:"linear-gradient(160deg,#7cc6f7,#2f7fe0)",
+  right:"linear-gradient(160deg,#8ee06f,#35b558)"};
+const CD={token:0,qIndex:0,done:0,firstTry:0,mistakes:0,program:[],
+  running:false,celebrating:false,confetti:[],missionMistake:false};
+function coderParse(rows){
+  const m={rows,cols:rows[0].length,nRows:rows.length,walls:new Set(),
+    gems:new Set(),start:null,goal:null,starts:[],goals:[]};
+  rows.forEach((row,y)=>{[...row].forEach((ch,x)=>{
+    if(ch==="#")m.walls.add(x+","+y);
+    else if(ch==="G")m.gems.add(x+","+y);
+    else if(ch==="R"||ch==="B")m.starts[ch==="R"?0:1]={x,y};
+    else if(ch==="*"||ch==="+")m.goals[ch==="*"?0:1]={x,y};
+  });});
+  m.starts=m.starts.filter(Boolean);m.goals=m.goals.filter(Boolean);
+  m.start=m.starts[0];m.goal=m.goals[0];
+  return m;
+}
+/* a 🔁 tile repeats every step built before it, once more */
+function coderExpand(program){
+  const out=[];
+  program.forEach((tile,i)=>{
+    if(tile==="loop"){
+      const snap=out.slice();
+      for(const st of snap)out.push({dir:st.dir,src:i});
+    }else out.push({dir:tile,src:i});
+  });
+  return out;
+}
+function renderCoderDots(){
+  const dots=$("coderDots");dots.innerHTML="";
+  for(let i=0;i<3;i++){
+    const d=document.createElement("i");
+    if(i<CD.done)d.className="done";
+    else if(i===CD.qIndex&&!CD.celebrating)d.className="now";
+    dots.appendChild(d);
+  }
+}
+function coderPlaceRobot(){
+  const board=$("coderBoard");
+  if(!CD.mission||!CD.robots)return;
+  board.querySelectorAll(".coder-robot").forEach((robot,i)=>{
+    const r=CD.robots[i];if(!r)return;
+    const cell=board.children[r.y*CD.mission.cols+r.x];
+    if(!cell)return;
+    robot.style.left=cell.offsetLeft+"px";
+    robot.style.top=cell.offsetTop+"px";
+    robot.style.width=cell.offsetWidth+"px";
+    robot.style.height=cell.offsetHeight+"px";
+  });
+}
+function renderCoderBoard(){
+  const m=CD.mission,board=$("coderBoard");
+  board.style.gridTemplateColumns="repeat("+m.cols+",auto)";
+  board.innerHTML="";
+  for(let y=0;y<m.nRows;y++)for(let x=0;x<m.cols;x++){
+    const key=x+","+y,cell=document.createElement("div");
+    const goalIdx=m.goals.findIndex(g=>g.x===x&&g.y===y);
+    cell.className="coder-cell"+
+      (m.walls.has(key)?" wall":goalIdx===0?" goal":goalIdx===1?" goal2":
+       CD.path.has(key)?" path":"");
+    cell.setAttribute("aria-hidden","true");
+    cell.textContent=m.walls.has(key)?"🪨":
+      goalIdx===0?"⭐":goalIdx===1?"🌟":
+      m.gems.has(key)&&!CD.gotGems.has(key)?"💎":"";
+    board.appendChild(cell);
+  }
+  CD.robots.forEach((r,i)=>{
+    const robot=document.createElement("div");
+    robot.className="coder-robot";robot.textContent=i===0?"🤖":"🐶";
+    robot.setAttribute("aria-hidden","true");
+    board.appendChild(robot);
+  });
+  coderPlaceRobot();
+  /* cell sizes settle after layout (fonts/fullscreen) */
+  requestAnimationFrame(coderPlaceRobot);
+}
+function renderCoderProgram(runningSrc){
+  const box=$("coderProgram");box.innerHTML="";
+  if(!CD.program.length){
+    box.innerHTML='<span class="empty">👆 Tap arrows to build your program!</span>';
+    return;
+  }
+  CD.program.forEach((tile,i)=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="coder-step"+(tile==="loop"?" loop":"")+
+      (i===runningSrc?" running":"");
+    if(tile!=="loop")b.style.background=CODER_TILE_BG[tile];
+    b.innerHTML="<small>"+(i+1)+"</small>"+CODER_GLYPH[tile];
+    b.setAttribute("aria-label","Remove step "+(i+1)+
+      (tile==="loop"?" (repeat)":" ("+tile+")"));
+    b.addEventListener("click",()=>coderRemoveStep(i));
+    box.appendChild(b);
+  });
+}
+function coderFeedback(text,tryAgain){
+  const fb=$("coderFeedback");
+  fb.textContent=text;
+  fb.className="coder-feedback"+(tryAgain?" try":"");
+}
+function loadCoderMission(idx){
+  CD.qIndex=idx;CD.program=[];CD.running=false;CD.missionMistake=false;
+  CD.mission=coderParse(CODER_LEVELS[level-1][idx]);
+  CD.robots=CD.mission.starts.map(st=>({...st}));
+  CD.robot=CD.robots[0];
+  CD.gotGems=new Set();
+  CD.path=new Set(CD.robots.map(r=>r.x+","+r.y));
+  $("coder").classList.remove("running");
+  $("coderLoop").style.display=level>=5?"":"none";
+  const gemCount=CD.mission.gems.size;
+  $("coderPrompt").textContent=
+    (CD.robots.length>1
+      ?"🤖 ➜ ⭐  and  🐶 ➜ 🌟  Same arrows move both!"
+      :gemCount>1?"🤖 ➜ 💎💎 ➜ ⭐  Get both gems, then the star!"
+      :gemCount?"🤖 ➜ 💎 ➜ ⭐  Guide the robot!"
+      :"🤖 ➜ ⭐  Guide the robot to the star!")+
+    (level>=5&&CD.robots.length<2?"  🔁 = repeat!":"");
+  coderFeedback("👆 Tap arrows, then ▶ GO!");
+  renderCoderDots();renderCoderBoard();renderCoderProgram(-1);
+  setHUD(CD.done*100,(idx+1)+" / 3",CD.firstTry);
+}
+function resetCoder(){
+  CD.done=0;CD.firstTry=0;CD.mistakes=0;CD.celebrating=false;
+  CD.confetti=[];CD.token++;
+  loadCoderMission(0);
+}
+function coderEditable(){
+  return !SHOT&&active==="coder"&&mode==="playing"&&
+    !CD.running&&!CD.celebrating;
+}
+function coderAddStep(dir){
+  if(!coderEditable())return;
+  if(dir==="loop"&&level<5)return;
+  if(dir==="loop"&&!CD.program.some(t=>t!=="loop")){
+    coderFeedback("👆 Add some arrows first, then 🔁 repeats them!",true);
+    sfx.bump();return;
+  }
+  if(CD.program.length>=16||
+     coderExpand([...CD.program,dir]).length>28){
+    coderFeedback("🧺 Program full! Press ▶ GO! or ⌫ Undo.",true);
+    sfx.bump();return;
+  }
+  CD.program.push(dir);
+  sfx.pop();
+  renderCoderProgram(-1);
+  coderFeedback(dir==="loop"
+    ?"🔁 Repeat! GO will do your arrows again!"
+    :"👆 "+CD.program.length+" tile"+(CD.program.length>1?"s":"")+
+     " — add more or press ▶ GO!");
+}
+function coderRemoveStep(i){
+  if(!coderEditable())return;
+  CD.program.splice(i,1);sfx.pop();renderCoderProgram(-1);
+}
+function coderUndo(){
+  if(!coderEditable()||!CD.program.length)return;
+  CD.program.pop();sfx.pop();renderCoderProgram(-1);
+}
+function coderClear(){
+  if(!coderEditable()||!CD.program.length)return;
+  CD.program=[];sfx.pop();renderCoderProgram(-1);
+  coderFeedback("👆 Tap arrows, then ▶ GO!");
+}
+function spawnCoderConfetti(x,y,n,rain){
+  const cols=["#ff5d73","#ffc93c","#3d9bff","#5ee07f","#9b6bff","#ff8a3c"];
+  const count=mathReduced()?Math.ceil(n/3):n;
+  for(let i=0;i<count;i++)
+    CD.confetti.push({x:rain?Math.random()*viewW:x+(Math.random()-.5)*90,
+      y:rain?-20-Math.random()*viewH*.3:y+(Math.random()-.5)*40,
+      vx:(Math.random()-.5)*(rain?60:260),vy:rain?60+Math.random()*90:-160-Math.random()*190,
+      rot:Math.random()*6.3,vr:(Math.random()-.5)*9,
+      size:6+Math.random()*7,color:cols[i%cols.length],t:0,life:1.6+Math.random()});
+}
+function coderFail(text){
+  CD.running=false;CD.missionMistake=true;CD.mistakes++;
+  $("coder").classList.remove("running");
+  renderCoderProgram(-1);
+  coderFeedback(text,true);
+}
+function coderMissionDone(){
+  CD.running=false;CD.done++;
+  if(!CD.missionMistake)CD.firstTry++;
+  $("coder").classList.remove("running");
+  renderCoderProgram(-1);renderCoderDots();
+  coderFeedback(EDU_PRAISE[mathRand(0,EDU_PRAISE.length-1)]);
+  sfx.yay();
+  spawnCoderConfetti(viewW/2,viewH*.42,46,false);
+  setHUD(CD.done*100,(CD.qIndex+1)+" / 3",CD.firstTry);
+  const token=CD.token;
+  const advance=()=>{
+    if(token!==CD.token||view!=="game"||active!=="coder")return;
+    if(mode==="paused"){setTimeout(advance,600);return;}
+    if(mode!=="playing")return;
+    if(CD.qIndex+1>=3)finishCoder();
+    else loadCoderMission(CD.qIndex+1);
+  };
+  setTimeout(advance,mathReduced()?600:1400);
+}
+function coderRun(){
+  if(!coderEditable())return;
+  if(!CD.program.length){
+    coderFeedback("👆 Tap some arrows first!",true);sfx.bump();return;
+  }
+  /* every run starts fresh from the robots' home cells */
+  CD.robots=CD.mission.starts.map(st=>({...st}));
+  CD.robot=CD.robots[0];
+  CD.gotGems=new Set();
+  CD.path=new Set(CD.robots.map(r=>r.x+","+r.y));
+  CD.running=true;
+  $("coder").classList.add("running");
+  renderCoderBoard();
+  coderFeedback(CD.robots.length>1?"🤖🐶 Go, robots, go!":"🤖 Go, robot, go!");
+  const steps=coderExpand(CD.program),token=CD.token;
+  const stepMs=mathReduced()?200:400;
+  let i=0;
+  const tick=()=>{
+    if(token!==CD.token||view!=="game"||active!=="coder")return;
+    if(mode==="paused"){setTimeout(tick,500);return;}
+    if(mode!=="playing"){CD.running=false;
+      $("coder").classList.remove("running");return;}
+    if(i>=steps.length){
+      const gemsLeft=CD.mission.gems.size-CD.gotGems.size;
+      coderFail(gemsLeft>0
+        ?"💎 Not yet — get the gem"+(gemsLeft>1?"s":"")+", then the ⭐!"
+        :CD.robots.length>1
+          ?"⭐🌟 Not both home yet — add more arrows!"
+          :"⭐ Not at the star yet — add more arrows!");
+      sfx.bump();return;
+    }
+    const st=steps[i];i++;
+    renderCoderProgram(st.src);
+    const [dx,dy]=CODER_DIRS[st.dir];
+    /* every robot tries the same step; with two robots, one that
+       bumps a rock or the edge simply waits while its friend
+       keeps going — only when NOBODY can move is it a bonk */
+    const next=CD.robots.map(r=>{
+      const nx=r.x+dx,ny=r.y+dy;
+      const blocked=nx<0||ny<0||nx>=CD.mission.cols||
+        ny>=CD.mission.nRows||CD.mission.walls.has(nx+","+ny);
+      return blocked?null:{x:nx,y:ny};
+    });
+    if(next.every(n=>!n)){
+      $("coderBoard").querySelectorAll(".coder-robot").forEach(robot=>{
+        robot.classList.remove("bonk");void robot.offsetWidth;
+        robot.classList.add("bonk");});
+      sfx.bump();
+      setTimeout(()=>{if(token===CD.token)
+        coderFail("💥 Bonk! Change your arrows and try again!");},
+        mathReduced()?200:520);
+      return;
+    }
+    let gotGem=false;
+    next.forEach((n,ri)=>{
+      if(!n)return;
+      CD.robots[ri].x=n.x;CD.robots[ri].y=n.y;
+      const key=n.x+","+n.y;CD.path.add(key);
+      if(CD.mission.gems.has(key)&&!CD.gotGems.has(key)){
+        CD.gotGems.add(key);gotGem=true;
+      }
+    });
+    beep(440+i*36,.12,"triangle",.05,660+i*36);
+    if(gotGem){
+      sfx.coin();
+      const gemsLeft=CD.mission.gems.size-CD.gotGems.size;
+      coderFeedback(gemsLeft>0?"💎 Got one! One more gem!":"💎 Got the gem! Now the ⭐!");
+      spawnCoderConfetti(viewW/2,viewH*.4,24,false);
+    }
+    renderCoderBoard();
+    const allHome=CD.robots.every((r,ri)=>
+      CD.mission.goals[ri]&&r.x===CD.mission.goals[ri].x&&
+      r.y===CD.mission.goals[ri].y);
+    if(allHome){
+      if(CD.gotGems.size>=CD.mission.gems.size){
+        setTimeout(()=>{if(token===CD.token)coderMissionDone();},stepMs);
+        return;
+      }
+      coderFeedback("💎 Get the gems first, then come back to the ⭐!",true);
+    }
+    setTimeout(tick,stepMs);
+  };
+  setTimeout(tick,stepMs);
+}
+function finishCoder(){
+  CD.celebrating=true;CD.running=false;
+  $("coder").classList.remove("running");
+  renderCoderDots();
+  $("coderPrompt").textContent="Robot star! 🎉";
+  coderFeedback("You guided the robot every time! ⭐");
+  sfx.win();
+  spawnCoderConfetti(viewW/2,viewH*.3,70,true);
+  const starsEarned=CD.mistakes===0?3:CD.mistakes<=2?2:1;
+  const detail="You finished <b>3 robot missions</b>! 🤖"+
+    "<br>First-try missions: <b>"+CD.firstTry+" / 3</b>";
+  const token=CD.token;
+  setTimeout(()=>{
+    if(token!==CD.token||view!=="game")return;
+    levelCleared(starsEarned,detail);
+  },mathReduced()?700:1900);
+}
+function updateCoder(dt){
+  if(CD.celebrating&&Math.random()<dt*7)
+    spawnCoderConfetti(viewW/2,0,10,true);
+  for(const c of CD.confetti){
+    c.t+=dt;c.vy+=430*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;
+    c.vx*=(1-dt*.7);
+  }
+  CD.confetti=CD.confetti.filter(c=>c.t<c.life&&c.y<viewH+40);
+}
+const CODER_THEMES=[
+  ["#141b4d","#2b3a8f","#4a6ae8"],["#0d3a4d","#1d7a8f","#35c9a7"],
+  ["#3a1d66","#8a4ae0","#c95a7d"],["#070d2b","#1b2350","#35427d"],
+  ["#2b1055","#6330b8","#ffb35c"],["#0d2b4d","#1d5a8f","#35a7c9"],
+  ["#3a0d4d","#7a1d8f","#c9357d"],["#0d4d2b","#1d8f5a","#7dc935"],
+  ["#4d2b0d","#8f5a1d","#c97d35"],["#05051f","#141b4d","#6330b8"]];
+function drawCoder(t){
+  const sky=CODER_THEMES[level-1];
+  ctx.setTransform(viewScale,0,0,viewScale,0,0);
+  ctx.fillStyle=vgrad(0,0,viewH,[[0,sky[0]],[.55,sky[1]],[1,sky[2]]]);
+  ctx.fillRect(0,0,viewW,viewH);
+  /* circuit stars */
+  for(let i=0;i<90;i++){
+    ctx.globalAlpha=.3+.7*Math.abs(Math.sin(t*1.6+i*2.7));
+    ell(h1(i*37)*viewW,h1(i*91)*viewH*.62,1.8,1.8,"#ffffff");
+  }
+  ctx.globalAlpha=1;
+  ctx.strokeStyle="rgba(124,198,247,.28)";ctx.lineWidth=2;
+  for(let i=0;i<7;i++){
+    const gx=viewW*(.06+.15*i),gy=viewH*(.12+.1*h1(i*43+level));
+    ctx.beginPath();ctx.moveTo(gx,gy);
+    ctx.lineTo(gx+44,gy);ctx.lineTo(gx+44,gy+34);ctx.stroke();
     ell(gx,gy,4,4,"rgba(255,233,138,.9)");
     ell(gx+44,gy+34,4,4,"rgba(124,198,247,.9)");
   }
@@ -652,7 +1327,13 @@ window.__gamePortalWater={levels:WATER_LEVELS,
    to swim up, down to dive), diamond ore and emerald ore to
    mine (the diamond count gates the flag, so mining is
    required, and every level needs building too), flying ember
-   sprites and pufferfish. Same play-pass
+   sprites and pufferfish. Levels 11-13 are the New Year /
+   Ded Moroz trilogy: a snowy izba village with a decorated
+   yolka, Snegurochka's ice palace, and a fireworks night
+   with a midnight clock tower and a reindeer sleigh; gift
+   boxes (mineable H blocks and floating gifts) count with
+   diamonds toward the flag, snowmen patrol, and every level
+   still needs mining and building. Same play-pass
    dependency as the other fun games (level 1 open, previous
    level + 2 🎟️ unlock-and-play, 1 🎟️ per replay) — that all
    lives in the shared progression code above; this section is
@@ -667,7 +1348,7 @@ const CB={x:0,y:0,w:34,h:44,vx:0,vy:0,face:1,ground:false,coyote:0,jumpBuf:0,
   grid:[],cols:54,crystalList:[],enemies:[],signs:[],decor:[],
   flag:{col:50,row:11,kind:"flag"},checkpoint:{x:0,y:0},checkCol:-1,
   cam:0,camY:0,invT:0,time:0,particles:[],mining:null,mineHeld:false,
-  emeralds:0,swim:false,climb:false,wasWater:false,
+  emeralds:0,gifts:0,swim:false,climb:false,wasWater:false,
   buildHeld:false,buildCd:0,toast:null,toastCd:0,won:false,theme:0,
   slippery:false,runPh:0,hudCache:"",flagHintCd:0};
 const CUBE_THEMES=[
@@ -690,641 +1371,19 @@ const CUBE_THEMES=[
   {sky:["#14082b","#3a1d66","#7a3a9e"],far:"#2b1450",farD:"#1d0d38",sun:"#e8d8ff",
    cloud:"#4a2a7a",night:true,amb:"star"},               /* 9 void islands */
   {sky:["#3a6ae8","#a8c8f7","#ffe9f2"],far:"#7a9ac8",farD:"#5577a8",sun:"#ffe98a",
-   cloud:"#ffffff",night:false,amb:"snow"}               /* 10 diamond mountain */
+   cloud:"#ffffff",night:false,amb:"snow"},              /* 10 diamond mountain */
+  {sky:["#2a4a8f","#6a9ad8","#f2d8b8"],far:"#4a6a9a",farD:"#33507a",sun:"#ffd9a0",
+   cloud:"#e8f0fa",night:false,amb:"snow"},              /* 11 ded moroz village dusk */
+  {sky:["#7ad9f2","#c9f2ff","#ffffff"],far:"#a8d8ee",farD:"#7ab8d9",sun:"#fffbe0",
+   cloud:"#ffffff",night:false,amb:"snow"},              /* 12 ice palace */
+  {sky:["#0d1030","#232a5e","#4a3a7a"],far:"#2a2f5e",farD:"#1a1e42",sun:"#f2f6ff",
+   cloud:"#3a4070",night:true,amb:"snow"}                 /* 13 new year night */
 ];
 /* J mossy temple stone · M sea stone · R ember rock ·
    C twilight stem · Q glow block · Y diamond ore ·
    F emerald ore · V vine (climb, not solid) · ~ water (swim) */
 const CUBE_SOLID=new Set(["G","D","S","W","P","A","T","N","I","B","X","E","O",
-  "J","M","R","C","Q","Y","F"]);
+  "J","M","R","C","Q","Y","F","H","U"]);
 const CUBE_MINEABLE=new Set(["G","D","S","W","P","A","T","N","I","B","E","O",
-  "J","M","R","C","Q","Y","F"]);
-const CUBE_HARD={G:.32,D:.32,A:.3,N:.3,E:.25,W:.45,P:.4,T:.5,I:.4,S:.65,B:.65,O:.7,
-  J:.55,M:.55,R:.5,C:.4,Q:.45,Y:.8,F:.8};
-const CUBE_COLORS={
-  G:{top:"#58c95c",topD:"#2f9440",body:"#96601f",bodyD:"#6e451e",dot:"#7c4c18"},
-  D:{top:"#a8662c",topD:"#7c4c18",body:"#96601f",bodyD:"#6e451e",dot:"#5d3410"},
-  S:{top:"#a8b0ba",topD:"#7d858f",body:"#8a929c",bodyD:"#646c76",dot:"#565e68"},
-  W:{top:"#c98a4a",topD:"#96601f",body:"#7c5527",bodyD:"#54320f",dot:"#4a2808"},
-  P:{top:"#e0aa5e",topD:"#b97635",body:"#c98a4a",bodyD:"#96601f",dot:"#7c5527"},
-  A:{top:"#ffe9a8",topD:"#e8c96e",body:"#f2d98a",bodyD:"#d9b95c",dot:"#c9a84a"},
-  T:{top:"#f2dc9e",topD:"#d9b95c",body:"#e8cc82",bodyD:"#c9a84a",dot:"#a8883a"},
-  N:{top:"#ffffff",topD:"#cfe8f7",body:"#e8f4fc",bodyD:"#b8d8ee",dot:"#9cc4e0"},
-  I:{top:"#c9f2ff",topD:"#7ad9f2",body:"#9ae6f7",bodyD:"#4ab8d9",dot:"#2f8ab8"},
-  B:{top:"#c95a4a",topD:"#9c3a2e",body:"#b04a3a",bodyD:"#7c2e24",dot:"#5c1f18"},
-  X:{top:"#565e68",topD:"#363c44",body:"#454c56",bodyD:"#2c3138",dot:"#1d2126"},
-  E:{top:"#57c25e",topD:"#2f7a35",body:"#3d9e42",bodyD:"#256b2c",dot:"#1d5c27"},
-  O:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#4a5058"},
-  L:{top:"#ffb35c",topD:"#f5760a",body:"#e85a06",bodyD:"#b83a06",dot:"#ffd76e"},
-  J:{top:"#57c25e",topD:"#2f7a35",body:"#7a7f6a",bodyD:"#565b47",dot:"#3d9e42"},
-  M:{top:"#7ae0d4",topD:"#35a7a0",body:"#2f8f8a",bodyD:"#1d6660",dot:"#a8f2e8"},
-  R:{top:"#8a3a2e",topD:"#66281f",body:"#6e2a24",bodyD:"#4a1a16",dot:"#ffb35c"},
-  C:{top:"#c95ad9",topD:"#9c35b0",body:"#7a3a8f",bodyD:"#552664",dot:"#e8a6f2"},
-  Q:{top:"#ffe98a",topD:"#f2c94a",body:"#e8a83c",bodyD:"#b8761d",dot:"#fff3c4"},
-  Y:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#3dc9f2"},
-  F:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#2fd66f"},
-  V:{top:"#57c25e",topD:"#2f7a35",body:"#3d9e42",bodyD:"#256b2c",dot:"#7ed957"},
-  "~":{top:"#7ad9f7",topD:"#3dc9f2",body:"#2f9be8",bodyD:"#1760b8",dot:"#c9f6ff"}
-};
-function cubeHash(x,y){let h=(x*73856093)^(y*19349663);h=(h^(h>>13))*1274126177;
-  return ((h^(h>>16))>>>0)/4294967295;}
-function cubeCell(cx,cy){
-  if(cy<0||cy>=CROWS)return "."; /* open sky below: falling hurts */
-  if(cx<0||cx>=CB.cols)return "X";
-  return CB.grid[cy][cx];
-}
-function cubeSolidAtPx(px,py){
-  return CUBE_SOLID.has(cubeCell(Math.floor(px/CTS),Math.floor(py/CTS)));
-}
-/* is the hero's body overlapping a cell of this kind (water,
-   vines)? Shrunk box so brushing the edge doesn't count. */
-function cubeHeroIn(ch){
-  const x0=Math.floor((CB.x+6)/CTS),x1=Math.floor((CB.x+CB.w-6)/CTS);
-  const y0=Math.floor((CB.y+6)/CTS),y1=Math.floor((CB.y+CB.h-4)/CTS);
-  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
-    if(cubeCell(cx,cy)===ch)return true;
-  return false;
-}
-function cubeBuildLevel(l){
-  const defs=[null,
-    {cols:54,theme:0,need:3,par:90,startInv:5,startCol:2,flagCol:50,flagRow:11},
-    {cols:58,theme:1,need:3,par:110,startInv:11,startCol:2,flagCol:55,flagRow:11},
-    {cols:60,theme:2,need:3,par:110,startInv:5,startCol:2,flagCol:57,flagRow:11},
-    {cols:62,theme:3,need:4,par:130,startInv:14,startCol:2,flagCol:52,flagRow:6},
-    {cols:64,theme:4,need:4,par:140,startInv:16,startCol:2,flagCol:60,flagRow:8,portal:true},
-    {cols:66,theme:5,need:5,par:150,startInv:8,startCol:2,flagCol:63,flagRow:11},
-    {cols:68,theme:6,need:6,par:160,startInv:6,startCol:2,flagCol:65,flagRow:6},
-    {cols:68,theme:7,need:5,par:170,startInv:16,startCol:2,flagCol:64,flagRow:11},
-    {cols:70,theme:8,need:6,par:180,startInv:18,startCol:2,flagCol:66,flagRow:8,portal:true},
-    {cols:72,theme:9,need:6,par:200,startInv:6,startCol:2,flagCol:69,flagRow:5}
-  ];
-  const d=defs[l];
-  CB.cols=d.cols;CB.theme=d.theme;CB.need=d.need;CB.par=d.par;
-  CB.inv=d.startInv;CB.slippery=(l===3);
-  CB.grid=Array.from({length:CROWS},()=>Array(d.cols).fill("."));
-  CB.crystalList=[];CB.enemies=[];CB.signs=[];CB.decor=[];
-  const set=(x,y,ch)=>{if(x>=0&&x<d.cols&&y>=0&&y<CROWS)CB.grid[y][x]=ch;};
-  const rect=(x,y,w,h,ch)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,ch);};
-  const ground=(x0,x1,top,under)=>{rect(x0,11,x1-x0+1,1,top);rect(x0,12,x1-x0+1,2,under);};
-  const crystal=(x,y)=>CB.crystalList.push({cx:x,cy:y,got:false,ph:cubeHash(x,y)*6.28});
-  const enemy=(x,row,type)=>CB.enemies.push({x:x*CTS+7,y:row*CTS-36,w:34,h:36,
-    vx:0,vy:0,dir:-1,type:type||"slime",t:cubeHash(x,row)*2,dead:false,squash:0,
-    baseY:row*CTS-36});
-  const sign=(x,row,text)=>CB.signs.push({col:x,row:row,text:text});
-  const tree=(x,topRow)=>{CB.decor.push({kind:"tree",col:x,row:topRow});};
-  const island=(x0,x1,top,topCh,underCh)=>{rect(x0,top,x1-x0+1,1,topCh||"G");
-    rect(x0,top+1,x1-x0+1,2,underCh||"D");
-    set(x0,top+2,".");set(x1,top+2,".");};     /* tapered underside */
-  const vine=(x,y0,y1)=>{for(let y=y0;y<=y1;y++)set(x,y,"V");};
-  const water=(x0,x1,y0,y1)=>rect(x0,y0,x1-x0+1,y1-y0+1,"~");
-  /* a 3-high wall on a plateau (topRow+3) with ore at feet
-     height: mine through it for the diamond / emerald */
-  const oreWall=(x,topRow,oreCh,wallCh)=>{
-    rect(x,topRow,1,3,wallCh);set(x,topRow+2,oreCh);};
-  if(l===1){ /* Green Meadow — learn to mine, then build up the cliff */
-    ground(0,53,"G","D");
-    rect(8,10,3,1,"D");set(9,9,"O");            /* crystal ore on a dirt mound */
-    sign(4,11,"⛏️ Mine blocks!");
-    tree(14,11);
-    set(11,10,"W");crystal(17,10);
-    enemy(20,11,"slime");
-    sign(23,11,"🧱 Build up!");
-    CB.checkpointCol=25;
-    rect(27,8,16,6,"S");rect(29,9,12,5,"X");rect(27,7,16,1,"G"); /* cliff */
-    crystal(32,6);crystal(36,6);
-    enemy(38,7,"grumb");
-    rect(43,8,1,6,"D");set(43,8,"G");rect(44,9,1,5,"D");set(44,9,"G");
-    rect(45,10,1,4,"D");set(45,10,"G");
-    crystal(47,10);tree(49,11);
-  }else if(l===2){ /* Desert Pyramid — bridge the pit, pillar up the pyramid */
-    ground(0,57,"A","T");
-    sign(4,11,"⛏️ Mine sand!");
-    CB.decor.push({kind:"cactus",col:12,row:11},{kind:"cactus",col:52,row:11});
-    crystal(15,10);enemy(18,11,"slime");
-    rect(21,9,3,2,"T");set(22,9,"O");           /* treasure ore in a sandstone block */
-    sign(20,11,"💎 Treasure!");
-    sign(25,11,"🌉 Build a bridge!");
-    CB.checkpointCol=25;
-    rect(27,11,6,2,".");                        /* sand pit (floor stays at row 13) */
-    CB.checkpointCol2=35;
-    /* pyramid: steps up, then a 4-high wall to build over, steps down */
-    const tops={36:10,37:9,38:8,39:4,40:4,41:4,42:4,43:4,44:4,
-                45:5,46:6,47:7,48:8,49:9,50:10};
-    for(const cx in tops){const top=tops[cx];
-      rect(+cx,top,1,14-top,"T");set(+cx,top,"A");}
-    rect(40,7,7,7,"X");                         /* solid core — no tunnelling */
-    crystal(41,3);enemy(43,4,"grumb");crystal(48,7);
-    enemy(54,11,"slime");
-  }else if(l===3){ /* Snowy Village — slippery ice, igloo, snowy cliff */
-    ground(0,59,"N","D");
-    sign(4,11,"⛏️ Mine snow!");
-    crystal(10,10);
-    CB.decor.push({kind:"pine",col:13,row:11},{kind:"pine",col:37,row:11});
-    rect(16,11,14,1,"I");                       /* frozen lake */
-    sign(15,11,"🧊 Slippery ice!");
-    crystal(22,10);enemy(26,11,"slime");
-    CB.decor.push({kind:"igloo",col:33,row:11},{kind:"house",col:40,row:11});
-    CB.checkpointCol=32;
-    sign(42,11,"🧱 Build up!");
-    rect(44,8,9,6,"S");rect(46,9,5,5,"X");rect(44,7,9,1,"N"); /* snowy cliff */
-    crystal(47,6);enemy(50,7,"grumb");
-    rect(53,8,1,6,"D");set(53,8,"N");rect(54,9,1,5,"D");set(54,9,"N");
-    rect(55,10,1,4,"D");set(55,10,"N");
-    crystal(56,10);
-  }else if(l===4){ /* Lava Castle — bridge the lava, pillar up the castle */
-    ground(0,61,"B","S");
-    sign(4,11,"⛏️ Mine stone!");
-    crystal(10,10);enemy(14,11,"grumb");
-    CB.decor.push({kind:"tower",col:6,row:11});
-    sign(18,11,"🌉 Bridge over lava!");
-    CB.checkpointCol=19;
-    rect(21,11,8,2,"L");rect(21,13,8,1,"X");    /* lava pool */
-    crystal(32,10);enemy(34,11,"slime");
-    set(38,10,"O");                             /* crystal ore by the castle */
-    sign(37,11,"🧱 Build up!");
-    rect(40,7,15,7,"B");rect(42,8,11,6,"X");rect(40,6,15,1,"S"); /* castle */
-    crystal(45,5);enemy(48,6,"grumb");crystal(50,5);
-    CB.decor.push({kind:"tower",col:53,row:6});
-  }else if(l===5){ /* Sky Islands — build bridges between floating islands */
-    island(0,11,11);island(17,28,10);island(34,45,9);island(51,63,8);
-    sign(4,11,"🌉 Build bridges!");
-    crystal(6,10);tree(9,11);
-    CB.checkpointCol=18;CB.checkpointCol2=35;CB.checkpointCol3=52;
-    set(20,9,"W");crystal(22,9);enemy(25,10,"slime");
-    crystal(39,8);enemy(40,9,"grumb");set(42,8,"O");
-    crystal(55,7);enemy(57,8,"slime");
-    sign(53,8,"🌀 The portal!");
-  }else if(l===6){ /* Jungle Temple — mine the temple, climb vines, bridge the pit */
-    ground(0,53,"G","D");ground(60,65,"G","D");rect(54,13,6,1,"D");
-    sign(4,11,"🌿 Jungle Temple!");
-    crystal(8,10);enemy(13,11,"slime");
-    CB.decor.push({kind:"jungle",col:15,row:11},{kind:"jungle",col:33,row:11},
-      {kind:"statue",col:21,row:8},{kind:"statue",col:46,row:5},
-      {kind:"jungle",col:61,row:11});
-    sign(17,11,"⛏️ Mine the temple!");
-    rect(18,10,1,4,"J");rect(19,9,1,5,"J");            /* temple steps */
-    rect(20,8,11,6,"J");rect(22,9,7,5,"X");            /* plateau, solid core */
-    oreWall(24,5,"F","J");                              /* emerald in the wall */
-    crystal(26,6);
-    oreWall(28,5,"Y","J");                              /* diamond in the wall */
-    enemy(30,8,"grumb");
-    CB.checkpointCol=20;
-    sign(34,11,"🌿 Climb the vines!");
-    vine(37,5,10);
-    rect(38,5,11,9,"J");rect(40,6,7,8,"X");            /* vine tower */
-    set(42,4,"Y");crystal(45,3);enemy(47,5,"grumb");
-    CB.checkpointCol2=39;
-    rect(49,6,1,8,"J");rect(50,7,1,7,"J");rect(51,8,1,6,"J");
-    rect(52,9,1,5,"J");rect(53,10,1,4,"J");            /* steps down */
-    sign(51,8,"🌉 Bridge the pit!");
-    crystal(57,9);enemy(61,11,"slime");
-    CB.checkpointCol3=60;
-  }else if(l===7){ /* Ocean Monument — swim, dive for ore, build up the tower */
-    ground(0,13,"A","T");
-    sign(4,11,"🏊 Swim! Hold ▲");
-    crystal(7,10);enemy(11,11,"grumb");
-    CB.decor.push({kind:"palm",col:10,row:11},{kind:"kelp",col:17,row:11},
-      {kind:"coral",col:31,row:11},{kind:"kelp",col:53,row:11});
-    sign(12,11,"💎 Dive for diamonds!");
-    rect(14,11,20,1,"M");rect(14,12,20,2,"X");         /* sea floor */
-    water(14,33,8,10);
-    crystal(20,10);set(25,10,"Y");enemy(29,10,"puffer");
-    rect(34,10,1,4,"M");rect(35,9,1,5,"M");            /* monument steps */
-    rect(36,8,15,6,"M");rect(38,9,11,5,"X");
-    set(38,8,"Q");set(48,8,"Q");                       /* glow blocks */
-    sign(37,8,"⛏️ Sea-stone temple!");
-    oreWall(42,5,"Y","M");crystal(46,6);enemy(49,8,"grumb");
-    CB.checkpointCol=36;
-    rect(51,11,6,1,"M");rect(51,12,6,2,"X");           /* second pool */
-    water(51,56,9,10);crystal(53,9);
-    ground(57,58,"A","T");
-    sign(57,11,"🧱 Build up!");
-    CB.checkpointCol2=57;
-    rect(59,6,8,8,"M");rect(61,7,4,7,"X");             /* monument tower */
-    set(59,6,"Q");set(61,5,"Y");crystal(63,4);
-  }else if(l===8){ /* Ember Fortress — lava bridges, pillar up, ember sprites */
-    ground(0,17,"R","X");ground(26,67,"R","X");
-    rect(18,11,8,2,"L");rect(18,13,8,1,"X");           /* lava pool */
-    rect(54,11,6,2,"L");rect(54,13,6,1,"X");           /* second lava pool */
-    sign(4,11,"🔥 Ember Fortress!");
-    crystal(8,10);enemy(13,10,"ember");
-    sign(16,11,"🌉 Bridge the lava!");
-    crystal(21,9);
-    CB.checkpointCol=27;
-    sign(27,11,"🧱 Build up!");
-    rect(28,10,1,4,"B");rect(29,9,1,5,"B");            /* fortress steps */
-    rect(30,6,17,8,"B");rect(32,7,13,7,"X");           /* fortress, solid core */
-    set(32,6,"Q");set(44,6,"Q");
-    CB.checkpointCol2=31;
-    oreWall(36,3,"Y","B");crystal(40,4);enemy(43,5,"ember");
-    rect(47,7,1,7,"B");rect(48,8,1,6,"B");rect(49,9,1,5,"B");
-    rect(50,10,1,4,"B");                               /* steps down */
-    crystal(56,9);enemy(60,11,"grumb");set(62,10,"Y");
-    CB.checkpointCol3=60;
-  }else if(l===9){ /* Void Islands — long bridges, twilight trees, portal */
-    island(0,11,11,"C","S");island(18,29,10,"C","S");
-    island(36,47,9,"C","S");island(54,69,8,"C","S");
-    sign(4,11,"🌀 Void Islands!");
-    crystal(6,10);
-    CB.decor.push({kind:"chorus",col:9,row:11},{kind:"chorus",col:20,row:10},
-      {kind:"chorus",col:38,row:9},{kind:"chorus",col:56,row:8});
-    sign(10,11,"🌉 Build bridges!");
-    crystal(23,9);set(26,9,"Y");enemy(28,10,"grumb");
-    CB.checkpointCol=19;
-    crystal(41,8);set(44,8,"Y");
-    CB.checkpointCol2=37;
-    enemy(58,7,"ember");crystal(61,7);set(64,7,"Y");
-    CB.checkpointCol3=55;
-    sign(57,8,"🌀 The portal!");
-  }else{ /* Diamond Mountain — crevasse bridge, vine cliff, summit wall */
-    ground(0,16,"G","D");rect(17,13,6,1,"S");          /* crevasse */
-    sign(4,11,"💎 Diamond Mountain!");
-    crystal(8,10);set(11,10,"Y");enemy(13,11,"slime");
-    CB.decor.push({kind:"pine",col:15,row:11},{kind:"pine",col:28,row:6},
-      {kind:"spire",col:60,row:5},{kind:"spire",col:70,row:5});
-    sign(14,11,"🌉 Bridge the gap!");
-    crystal(19,9);
-    rect(23,10,1,4,"S");rect(24,9,1,5,"S");rect(25,8,1,6,"S");
-    rect(26,7,1,7,"S");                                /* mountain steps */
-    rect(27,6,10,8,"S");rect(29,7,6,7,"X");rect(27,6,10,1,"N");
-    crystal(31,4);enemy(34,6,"grumb");
-    CB.checkpointCol=27;
-    rect(37,7,1,7,"S");rect(38,8,1,6,"S");rect(39,9,1,5,"S");
-    ground(40,43,"G","D");
-    sign(41,11,"🌿 Climb the vines!");
-    vine(43,3,10);
-    rect(44,3,13,11,"S");rect(46,4,9,10,"X");rect(44,3,13,1,"N");
-    CB.checkpointCol2=45;
-    oreWall(50,0,"Y","S");crystal(53,1);enemy(55,2,"ember");
-    rect(57,4,1,10,"S");                               /* step to the summit */
-    rect(58,5,14,9,"S");rect(60,6,10,8,"X");rect(58,5,14,1,"N");
-    crystal(62,3);set(65,4,"Y");enemy(67,5,"grumb");
-    CB.checkpointCol3=59;
-  }
-  CB.totalCrystals=CB.crystalList.length+
-    CB.grid.flat().filter(c=>c==="O"||c==="Y").length;
-  CB.flag={col:d.flagCol,row:d.flagRow,kind:d.portal?"portal":"flag"};
-  CB.startX=d.startCol*CTS+7;
-  CB.startY=(l===5?11:11)*CTS-CB.h;
-  /* checkpoints: extra flag poles the hero activates by passing */
-  CB.checkpoints=[d.startCol,CB.checkpointCol,CB.checkpointCol2,CB.checkpointCol3]
-    .filter(c=>Number.isFinite(c)).map(c=>({col:c,on:false}));
-  CB.checkpointCol=CB.checkpointCol2=CB.checkpointCol3=undefined;
-}
-function cubeGroundRowAt(col){
-  for(let y=0;y<CROWS;y++)if(CUBE_SOLID.has(cubeCell(col,y)))return y;
-  return CROWS;
-}
-function resetCube(){
-  cubeBuildLevel(level);
-  CB.x=CB.startX;CB.y=CB.startY;CB.vx=0;CB.vy=0;CB.face=1;
-  CB.ground=false;CB.coyote=0;CB.jumpBuf=0;CB.lives=3;CB.score=0;
-  CB.crystals=0;CB.emeralds=0;CB.swim=false;CB.climb=false;CB.wasWater=false;
-  CB.invT=0;CB.time=0;CB.particles=[];CB.mining=null;
-  CB.mineHeld=false;CB.buildHeld=false;CB.buildCd=0;CB.toast=null;
-  CB.toastCd=0;CB.won=false;CB.flagHintCd=0;CB.runPh=0;CB.hudCache="";
-  CB.checkpoint={x:CB.x,y:CB.y};
-  CB.cam=clamp(CB.x-viewW*.38,0,Math.max(0,CB.cols*CTS-viewW));
-  CB.camY=clamp(CB.y+CB.h-viewH*.72,CROWS*CTS-viewH,0);
-  cubeHUD();
-}
-function cubeHUD(){
-  const key=CB.score+"|"+CB.crystals+"|"+CB.inv+"|"+CB.lives;
-  if(key===CB.hudCache)return;CB.hudCache=key;
-  setHUD(CB.score,"💎 "+CB.crystals+" / "+CB.need+" · 🧱 "+CB.inv,"");
-  let hearts="";
-  for(let i=0;i<3;i++)
-    hearts+='<span class="'+(i<CB.lives?"heart-on":"heart-off")+'">'+HEART+"</span>";
-  $("hudB").innerHTML=hearts;
-  $("hudChipB").setAttribute("aria-label","Lives: "+Math.max(0,CB.lives)+" of 3");
-}
-function cubeToast(text){
-  CB.toast={text:text,t:2.2};
-}
-function cubeParticles(x,y,n,color,sp){
-  for(let i=0;i<n;i++){
-    if(CB.particles.length>240)return;
-    const a=Math.random()*Math.PI*2,s=(sp||90)*(.35+Math.random());
-    CB.particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.7-40,
-      t:0,life:.5+Math.random()*.4,size:4+Math.random()*6,color:color,
-      rot:Math.random()*3});
-  }
-}
-/* ---- mining ---- */
-function cubeStartMine(cx,cy){
-  const ch=cubeCell(cx,cy);
-  if(!CUBE_MINEABLE.has(ch))return false;
-  const dx=(cx+.5)*CTS-(CB.x+CB.w/2),dy=(cy+.5)*CTS-(CB.y+CB.h/2);
-  if(Math.hypot(dx,dy)>CTS*3.4)return false;
-  if(CB.mining&&CB.mining.cx===cx&&CB.mining.cy===cy)return true;
-  CB.mining={cx:cx,cy:cy,t:0,dur:CUBE_HARD[ch]||.45};
-  sfx.mine();
-  return true;
-}
-function cubeMineAction(){
-  if(mode!=="playing"||CB.won)return false;
-  const hx=CB.x+CB.w/2,hy=CB.y+CB.h/2;
-  let best=null,bestScore=1e9;
-  const c0=Math.floor(hx/CTS),r0=Math.floor(hy/CTS);
-  for(let cy=r0-2;cy<=r0+2;cy++)for(let cx=c0-2;cx<=c0+2;cx++){
-    if(!CUBE_MINEABLE.has(cubeCell(cx,cy)))continue;
-    const dx=(cx+.5)*CTS-hx,dy=(cy+.5)*CTS-hy;
-    const dist=Math.hypot(dx,dy);
-    if(dist>CTS*2.6)continue;
-    /* prefer blocks in front of the hero, then nearest */
-    const score=dist-(Math.sign(dx)===CB.face?CTS*.9:0)+Math.abs(dy)*.25;
-    if(score<bestScore){bestScore=score;best={cx:cx,cy:cy};}
-  }
-  if(!best){cubeToast("Stand by a block to mine! ⛏️");return false;}
-  CB.face=(best.cx+.5)*CTS>=hx?1:-1;
-  return cubeStartMine(best.cx,best.cy);
-}
-function cubeBreakBlock(cx,cy){
-  const ch=cubeCell(cx,cy);
-  if(!CUBE_MINEABLE.has(ch))return;
-  CB.grid[cy][cx]=".";
-  CB.inv++;CB.score+=10;
-  const col=(CUBE_COLORS[ch]||{}).body||"#96601f";
-  cubeParticles((cx+.5)*CTS,(cy+.5)*CTS,16,col,120);
-  sfx.mineBreak();
-  if(ch==="O"||ch==="Y"){
-    CB.crystals++;CB.score+=ch==="Y"?150:100;
-    cubeParticles((cx+.5)*CTS,(cy+.5)*CTS,22,"#7ae0ff",150);
-    cubeToast((ch==="Y"?"💎 Diamond! ":"💎 Crystal! ")+CB.crystals+" / "+CB.need);
-    sfx.crystal();
-  }else if(ch==="F"){
-    CB.emeralds++;CB.score+=250;
-    cubeParticles((cx+.5)*CTS,(cy+.5)*CTS,24,"#2fd66f",150);
-    cubeToast("💚 Emerald! +250");
-    sfx.crystal();
-  }else if(CB.inv===1||CB.inv%10===0){
-    cubeToast("🧱 Blocks: "+CB.inv);
-  }
-  cubeHUD();
-}
-/* ---- building ---- */
-function cubePlaceAt(cx,cy,pillar){
-  if(CB.inv<=0){cubeToast("Mine blocks first! ⛏️");sfx.bump();return false;}
-  const ch=cubeCell(cx,cy);
-  if(ch!=="."&&ch!=="L"&&ch!=="~")return false;
-  if(cx<0||cx>=CB.cols||cy<0||cy>=CROWS)return false;
-  const hx=CB.x+CB.w/2,hy=CB.y+CB.h/2;
-  if(Math.hypot((cx+.5)*CTS-hx,(cy+.5)*CTS-hy)>CTS*3.4)return false;
-  /* never bury the flag / portal */
-  if(cx===CB.flag.col&&(cy===CB.flag.row-1||cy===CB.flag.row-2))return false;
-  const box={x:cx*CTS,y:cy*CTS,w:CTS,h:CTS};
-  const heroBox={x:CB.x,y:CB.y,w:CB.w,h:CB.h};
-  if(!pillar&&overlap(box,heroBox))return false;
-  for(const e of CB.enemies)
-    if(!e.dead&&overlap(box,e))return false;
-  CB.grid[cy][cx]="P";
-  CB.inv--;CB.score+=5;
-  cubeParticles((cx+.5)*CTS,(cy+.5)*CTS,8,"#e0aa5e",70);
-  sfx.place();
-  cubeHUD();
-  return true;
-}
-function cubeBuildAction(){
-  if(mode!=="playing"||CB.won||CB.buildCd>0)return false;
-  CB.buildCd=.12;
-  if(CB.inv<=0){cubeToast("Mine blocks first! ⛏️");sfx.bump();return false;}
-  const feetRow=Math.floor((CB.y+CB.h-1)/CTS);
-  const heroCol=Math.floor((CB.x+CB.w/2)/CTS);
-  const frontCol=heroCol+CB.face;
-  const open=c=>c==="."||c==="L"||c==="~";
-  const frontCh=cubeCell(frontCol,feetRow);
-  if(open(frontCh)){
-    const belowCh=cubeCell(frontCol,feetRow+1);
-    if(open(belowCh)){
-      /* gap ahead: bridge flush with the ground so Simon can
-         just walk across (also fills the top of a lava pool) */
-      if(cubePlaceAt(frontCol,feetRow+1))return true;
-    }
-    /* stair step in front of the hero's feet */
-    if(cubePlaceAt(frontCol,feetRow))return true;
-  }
-  /* wall in front (or nowhere to step): pillar up — place a block
-     under the hero and lift them onto it, tap again to climb */
-  const headRow=Math.floor(CB.y/CTS)-1;
-  if(!CUBE_SOLID.has(cubeCell(heroCol,headRow))&&
-     !CUBE_SOLID.has(cubeCell(heroCol,feetRow))){
-    if(cubePlaceAt(heroCol,feetRow,true)){
-      CB.y=feetRow*CTS-CB.h;CB.vy=0;CB.ground=true;
-      return true;
-    }
-  }
-  cubeToast("No room to build here!");
-  return false;
-}
-/* tap a block to mine it, tap an empty cell to build there */
-function cubeTap(clientX,clientY){
-  if(active!=="cube"||mode!=="playing"||CB.won)return;
-  const r=cv.getBoundingClientRect();
-  const wx=CB.cam+(clientX-r.left)/r.width*viewW;
-  const wy=CB.camY+(clientY-r.top)/r.height*viewH;
-  const cx=Math.floor(wx/CTS),cy=Math.floor(wy/CTS);
-  const ch=cubeCell(cx,cy);
-  if(CUBE_MINEABLE.has(ch)){
-    CB.face=(cx+.5)*CTS>=CB.x+CB.w/2?1:-1;
-    if(!cubeStartMine(cx,cy))cubeToast("Too far — walk closer! ⛏️");
-  }else if(ch==="."||ch==="L"||ch==="~"){
-    if(!cubePlaceAt(cx,cy))cubeToast(CB.inv>0?"Too far — walk closer! 🧱":"Mine blocks first! ⛏️");
-  }
-}
-/* ---- hero physics: AABB against the tile grid ---- */
-function cubeMoveAxis(dt){
-  CB.x+=CB.vx*dt;
-  CB.x=clamp(CB.x,4,CB.cols*CTS-CB.w-4);
-  const y0=Math.floor(CB.y/CTS),y1=Math.floor((CB.y+CB.h-1)/CTS);
-  if(CB.vx>0){
-    const cx=Math.floor((CB.x+CB.w)/CTS);
-    for(let cy=y0;cy<=y1;cy++)if(CUBE_SOLID.has(cubeCell(cx,cy))){
-      CB.x=cx*CTS-CB.w-.01;CB.vx=0;break;}
-  }else if(CB.vx<0){
-    const cx=Math.floor(CB.x/CTS);
-    for(let cy=y0;cy<=y1;cy++)if(CUBE_SOLID.has(cubeCell(cx,cy))){
-      CB.x=(cx+1)*CTS+.01;CB.vx=0;break;}
-  }
-  CB.y+=CB.vy*dt;
-  const wasGround=CB.ground;
-  CB.ground=false;
-  const x0=Math.floor((CB.x+3)/CTS),x1=Math.floor((CB.x+CB.w-3)/CTS);
-  if(CB.vy>=0){
-    const cy=Math.floor((CB.y+CB.h)/CTS);
-    for(let cx=x0;cx<=x1;cx++)if(CUBE_SOLID.has(cubeCell(cx,cy))){
-      CB.y=cy*CTS-CB.h;CB.vy=0;CB.ground=true;break;}
-  }else{
-    const cy=Math.floor(CB.y/CTS);
-    for(let cx=x0;cx<=x1;cx++)if(CUBE_SOLID.has(cubeCell(cx,cy))){
-      CB.y=(cy+1)*CTS+.01;CB.vy=0;break;}
-  }
-  if(CB.ground&&!wasGround&&CB.vy===0)
-    cubeParticles(CB.x+CB.w/2,CB.y+CB.h,5,"rgba(255,240,215,.8)",45);
-}
-function cubeStandingOnIce(){
-  const cy=Math.floor((CB.y+CB.h+2)/CTS);
-  const cx=Math.floor((CB.x+CB.w/2)/CTS);
-  return cubeCell(cx,cy)==="I";
-}
-function cubeHurt(knockDir){
-  if(CB.invT>0||CB.won)return;
-  CB.lives--;sfx.hurt();cubeHUD();
-  cubeParticles(CB.x+CB.w/2,CB.y+20,14,"#ff8a76",110);
-  if(CB.lives<=0){
-    levelFailed("Out of hearts! 💔",
-      "The critters win this round. Score: <b>"+CB.score+"</b> · 💎 "+
-      CB.crystals+" / "+CB.need);
-    return;
-  }
-  CB.invT=1.6;CB.vy=-380;CB.vx=knockDir*250;
-}
-function cubeFallHurt(){
-  if(CB.won)return;
-  CB.lives--;sfx.hurt();cubeHUD();
-  if(CB.lives<=0){
-    levelFailed("Out of hearts! 💔",
-      "Careful with the drops! Score: <b>"+CB.score+"</b> · 💎 "+
-      CB.crystals+" / "+CB.need);
-    return;
-  }
-  cubeToast("Ouch! Back to the checkpoint 🚩");
-  CB.x=CB.checkpoint.x;CB.y=CB.checkpoint.y;
-  CB.vx=0;CB.vy=0;CB.invT=2;CB.mining=null;
-  CB.cam=clamp(CB.x-viewW*.38,0,Math.max(0,CB.cols*CTS-viewW));
-}
-function updateCube(dt){
-  CB.time+=dt;
-  if(CB.invT>0)CB.invT-=dt;
-  if(CB.buildCd>0)CB.buildCd-=dt;
-  if(CB.flagHintCd>0)CB.flagHintCd-=dt;
-  if(CB.toast){CB.toast.t-=dt;if(CB.toast.t<=0)CB.toast=null;}
-  if(CB.won){ /* celebration sparkles behind the overlay */
-    if(Math.random()<.3)
-      cubeParticles(CB.x+CB.w/2+(Math.random()-.5)*160,CB.y-30,3,"#ffe98a",60);
-    for(const p of CB.particles){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;}
-    CB.particles=CB.particles.filter(p=>p.t<p.life);
-    return;
-  }
-  /* held mine / build buttons (touch) and keys (X = mine, E = build) */
-  if((CB.mineHeld||keys.spin)&&!CB.mining)cubeMineAction();
-  if(CB.buildHeld||keys.board)cubeBuildAction();
-  /* mining progress with crack stages */
-  if(CB.mining){
-    const m=CB.mining;
-    const dx=(m.cx+.5)*CTS-(CB.x+CB.w/2),dy=(m.cy+.5)*CTS-(CB.y+CB.h/2);
-    if(Math.hypot(dx,dy)>CTS*3.6||!CUBE_MINEABLE.has(cubeCell(m.cx,m.cy))){
-      CB.mining=null;
-    }else{
-      m.t+=dt;
-      if(Math.random()<.35)
-        cubeParticles((m.cx+.5)*CTS,(m.cy+.5)*CTS,1,
-          (CUBE_COLORS[cubeCell(m.cx,m.cy)]||{}).body||"#96601f",60);
-      if(m.t>=m.dur){cubeBreakBlock(m.cx,m.cy);CB.mining=null;}
-    }
-  }
-  /* movement — plus swimming (hold jump up, down to dive,
-     gentle sink otherwise, leap out at the surface) and vine
-     climbing (hold jump to climb, down to slide back) */
-  const inWater=cubeHeroIn("~"),inVine=cubeHeroIn("V");
-  CB.swim=inWater;CB.climb=inVine;
-  if(inWater&&!CB.wasWater){
-    sfx.splash();
-    cubeParticles(CB.x+CB.w/2,CB.y+8,14,"#7ad9f7",110);
-  }
-  if(!inWater&&CB.wasWater&&keys.jump&&CB.vy>-170&&!inVine)
-    CB.vy=-470; /* leap out of the water onto the shore */
-  CB.wasWater=inWater;
-  const ice=CB.ground&&cubeStandingOnIce();
-  const accel=CB.ground?(ice?650:2400):1600;
-  const friction=CB.ground?(ice?320:2600):120;
-  const maxV=inWater?195:inVine?175:265;
-  if(keys.left){CB.vx=Math.max(-maxV,CB.vx-accel*dt);CB.face=-1;}
-  if(keys.right){CB.vx=Math.min(maxV,CB.vx+accel*dt);CB.face=1;}
-  if(!keys.left&&!keys.right){
-    const s=Math.sign(CB.vx);
-    CB.vx-=s*Math.min(Math.abs(CB.vx),friction*dt);
-  }
-  if(inWater)CB.vx*=Math.max(0,1-1.1*dt); /* water drag */
-  if(CB.ground)CB.coyote=.1;else if(CB.coyote>0)CB.coyote-=dt;
-  if(CB.jumpBuf>0)CB.jumpBuf-=dt;
-  if(inVine){
-    CB.jumpBuf=0;CB.coyote=0;
-    const targetVy=keys.jump?-210:keys.down?210:0;
-    CB.vy+=clamp(targetVy-CB.vy,-1500*dt,1500*dt);
-  }else if(inWater){
-    CB.jumpBuf=0;
-    if(keys.jump)CB.vy=Math.max(-250,CB.vy-1600*dt);
-    else if(keys.down)CB.vy=Math.min(290,CB.vy+1400*dt);
-    else CB.vy=Math.min(95,CB.vy+540*dt);
-    if(Math.random()<dt*7)
-      cubeParticles(CB.x+CB.w/2+(Math.random()-.5)*30,CB.y+6,1,
-        "rgba(201,246,255,.9)",26);
-  }else{
-    if(CB.jumpBuf>0&&(CB.ground||CB.coyote>0)){
-      CB.vy=-660;CB.ground=false;CB.coyote=0;CB.jumpBuf=0;sfx.jump();
-      cubeParticles(CB.x+CB.w/2,CB.y+CB.h,6,"rgba(255,240,215,.85)",55);
-    }
-    if(!keys.jump&&CB.vy<-300)CB.vy=-300; /* short hop on release */
-    CB.vy=Math.min(920,CB.vy+1800*dt);
-  }
-  cubeMoveAxis(dt);
-  if(Math.abs(CB.vx)>20&&CB.ground)CB.runPh+=dt*Math.abs(CB.vx)/26;
-  /* lava + falling */
-  const feetCx=Math.floor((CB.x+CB.w/2)/CTS);
-  const feetCy=Math.floor((CB.y+CB.h-6)/CTS);
-  if(cubeCell(feetCx,feetCy)==="L"||CB.y>CROWS*CTS+60){cubeFallHurt();return;}
-  /* crystals */
-  for(const c of CB.crystalList){
-    if(c.got)continue;
-    const cx=(c.cx+.5)*CTS,cy=(c.cy+.5)*CTS+Math.sin(CB.time*2.4+c.ph)*5;
-    if(Math.abs(cx-(CB.x+CB.w/2))<50&&Math.abs(cy-(CB.y+CB.h/2))<64){
-      c.got=true;CB.crystals++;CB.score+=100;
-      cubeParticles(cx,cy,18,"#7ae0ff",140);
-      cubeToast("💎 Crystal! "+CB.crystals+" / "+CB.need);
-      sfx.crystal();cubeHUD();
-    }
-  }
-  /* checkpoints */
-  for(const cp of CB.checkpoints){
-    if(cp.on)continue;
-    const row=cubeGroundRowAt(cp.col);
-    if(Math.abs(CB.x+CB.w/2-(cp.col+.5)*CTS)<44&&
-       Math.abs(CB.y+CB.h-row*CTS)<76){
-      cp.on=true;
-      CB.checkpoint={x:cp.col*CTS+7,y:row*CTS-CB.h};
-      if(cp.col>2){
-        CB.score+=50;sfx.check();
-        if(CB.lives<3){CB.lives++;cubeToast("🚩 Checkpoint! +1 ❤️");}
-        else cubeToast("🚩 Checkpoint!");
-        cubeHUD();
-      }
-    }
-  }
-  /* enemies: patrol, hop, stomp or bump */
-  for(const e of CB.enemies){
-    if(e.dead){e.squash+=dt;continue;}
-    e.t+=dt;
-    if(e.type==="ember"||e.type==="puffer"){
-      /* flying ember sprite / swimming pufferfish: hover-bob
-         patrol, turn at walls (puffer also at the water's edge) */
-      e.x+=e.dir*(e.type==="ember"?64:58)*dt;
-      e.y=e.baseY+Math.sin(e.t*3.2+e.baseY*.01)*13;
-      e.ground=false;
-      const aheadCol=Math.floor((e.dir>0?e.x+e.w+4:e.x-4)/CTS);
-      const midRow=Math.floor((e.y+e.h/2)/CTS);
-      if(CUBE_SOLID.has(cubeCell(aheadCol,midRow))||
-         (e.type==="puffer"&&cubeCell(aheadCol,midRow)!=="~")){
-        e.dir*=-1;e.x+=e.dir*6;
-      }
-    }else{
-    const speed=e.type==="slime"?52:72;
-    e.vx=e.dir*speed;
-    e.vy=Math.min(900,e.vy+1800*dt);
-    if(e.type==="slime"&&e.ground&&e.t>0.9){e.vy=-370;e.t=0;}
-    /* horizontal */
-    e.x+=e.vx*dt;
-    const ey0=Math.floor(e.y/CTS),ey1=Math.floor((e.y+e.h-1)/CTS);
-    if(e.vx>0){const cx=Math.floor((e.x+e.w)/CTS);
-      for(let cy=ey0;cy<=ey1;cy++)if(CUBE_SOLID.has(cubeCell(cx,cy))){
-        e.x=cx*CTS-e.w-.01;e.dir=-1;break;}}
-    else if(e.vx<0){const cx=Math.floor(e.x/CTS)
+  "J","M","R","C","Q","Y","F","H","U"]);
+const CUBE_HARD={G:.32,D:.32,A:.3,N:.3,E:.25,W:.45,P:.4,T:.5,I:.4,S:.

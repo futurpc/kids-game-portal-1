@@ -1,18 +1,56 @@
-l Aviv (14), and finishing Miami (28)
+ARTER_PASSES;
+}
+/* apply one progress snapshot (legacy save or a profile's) to
+   the working globals — call resetProgressGlobals() first when
+   switching profiles so nothing leaks between players */
+function applyProgressData(data){
+  if(!data||typeof data!=="object"){migratedSave=true;return;}
+    /* First Words / Shape Safari were replaced by Logic Lab /
+       Little Coder: their stars, unlocks and grandfathering carry
+       over to the new games (passes are untouched), so nothing
+       Simon earned is ever lost in the swap */
+    for(const [oldG,newG] of [["words","logic"],["shapes","coder"]]){
+      for(const field of ["unlocked","stars","keyUnlocked","grandfathered"]){
+        if(data[field]&&typeof data[field]==="object"&&
+           data[field][newG]==null&&data[field][oldG]!=null){
+          data[field][newG]=data[field][oldG];migratedSave=true;
+        }
+      }
+    }
+    for(const g of Object.keys(GAMES)){
+      const maxL=gameLevels(g);
+      const u=data.unlocked&&data.unlocked[g];
+      if(Number.isFinite(u))unlocked[g]=clamp(Math.floor(u),1,maxL);
+      const saved=data.stars&&data.stars[g];
+      if(saved&&typeof saved==="object"){
+        for(let l=1;l<=maxL;l++){
+          const n=saved[l];
+          if(Number.isFinite(n)&&n>0){
+            stars[g][l]=clamp(Math.floor(n),1,3);
+            /* a cleared level always satisfies the previous-level
+               dependency for the next one — this also migrates old
+               saves: finishing level 5 before the underground
+               levels existed readies level 6, finishing level 10
+               readies the Moscow trip (11), finishing level 13
+               readies Tel Aviv (14), and finishing Miami (28)
                readies the Underwater Reef (29, 2 passes to
                unlock + play like every new fun level); the same
                rule readies Jungle (30) after the Reef, and so on
                through Candy Land, Rainbow Clouds, Dinosaur
                Valley and the Volcano Core finale (34), and finishing
                the Volcano Core readies the Drone Sky Ride (35),
-               then Rocket Launch (36) and Moon Landing 2 (37); the same
+               then Rocket Launch (36), Moon Landing 2 (37) and the
+               Ice Cave (38, 2 passes to unlock + play); the same
                rule readies Water Works level 6 (Fire Truck) for
                anyone who already finished Rainbow Falls (5), and
                so on through the Grand Fountain (10); likewise
                finishing Cube Builder level 5 (Sky Islands)
                readies the Jungle Temple (6, 2 passes to unlock +
                play like every new fun level) through Diamond
-               Mountain (10), and finishing Little Coder level 5
+               Mountain (10), finishing Diamond Mountain readies
+               Ded Moroz Village (11, 2 passes to unlock + play)
+               through Snegurochka Ice Palace (12) to New Year
+               Night (13), and finishing Little Coder level 5
                (Repeat Power) readies Longer Paths (6) — which
                also becomes the frontier level that earns +3
                tickets, since eduFrontier scans all 10 levels —
@@ -124,8 +162,12 @@ function refreshProfileButton(){
   const p=activeProfile();
   $("profileAvatar").textContent=p?p.avatar:"👤";
   $("profileName").textContent=p?p.name:"Who's playing?";
+  const badge=$("adminBadge");
+  if(badge)badge.hidden=!allOpen();
   $("profileBtn").setAttribute("aria-label",p
-    ?"Playing as "+p.name+" — tap to switch player"
+    ?"Playing as "+p.name+(allOpen()
+      ?", admin — all levels open, free play":"")+
+      " — tap to switch player"
     :"Choose who is playing");
   updateSyncBadge();
 }
@@ -143,7 +185,8 @@ function renderProfileGrid(){
     const nm=document.createElement("span");nm.className="pc-name";
     nm.textContent=p.name+(p.pinHash?" 🔒":"");
     const sub=document.createElement("span");sub.className="pc-sub";
-    sub.textContent="★ "+t.stars+" · 🎟️ ×"+t.passes;
+    sub.textContent="★ "+t.stars+" · 🎟️ ×"+t.passes+
+      (isAdminProfile(p)?" · 👑 Admin · all open":"");
     b.append(av,nm,sub);
     b.addEventListener("click",()=>{sfx.pop();chooseProfile(p);});
     grid.appendChild(b);
@@ -1011,10 +1054,25 @@ function initProfiles(){
   /* first open (or no player chosen yet): who is playing? */
   if(!activeProfile())showProfileSheet();
 }
+/* ADMIN ALL-OPEN: the profile named Gosha (case-insensitive —
+   the same rule as isAdminProfile, which gates the Admin stats
+   tab; that tab still needs his PIN, this does not) has every
+   level of every game open and free to play, so he can test
+   them. It is purely virtual: nothing is written into Gosha's
+   saved stars / unlocks / tickets, playing as Gosha spends and
+   earns no tickets and saves no stars or unlocks, and switching
+   to any other profile restores the normal locks, ticket costs
+   and educational frontier
+   exactly as they were. */
+function allOpen(){
+  const p=activeProfile();
+  return !!p&&String(p.name||"").trim().toLowerCase()==="gosha";
+}
 /* "open" = playable now (1 🎟️) · "key" = previous level passed,
    ready to unblock+play (2 🎟️) · "prev" = previous level not
    passed yet */
 function levelState(g,l){
+  if(allOpen())return "open";
   if(l>unlocked[g])return "prev";
   if(l<=1||isEdu(g))return "open";
   if(l<=grandfathered[g]||keyUnlocked[g].includes(l))return "open";
@@ -1056,6 +1114,7 @@ function grantTicketCheat(){
    UNLOCK_PLAY_COST passes, deducted once; false (and no
    deduction) when the level isn't ready or passes are short */
 function spendUnlockAndPlay(g,l){
+  if(allOpen())return true; /* admin: already open, nothing spent */
   if(levelState(g,l)!=="key"||passBalance<UNLOCK_PLAY_COST)return false;
   passBalance-=UNLOCK_PLAY_COST;
   recordTicketsSpent(g,UNLOCK_PLAY_COST);
@@ -1076,13 +1135,16 @@ function eduFrontier(g){
     if(!(stars[g]&&stars[g][l]>0))return {level:l,allDone:false};
   return {level:total,allDone:true};
 }
-const eduEarnsTickets=(g,l)=>isEdu(g)&&eduFrontier(g).level===l;
+const eduEarnsTickets=(g,l)=>
+  !allOpen()&&isEdu(g)&&eduFrontier(g).level===l;
 function earnEduReward(){
   passBalance+=EDU_REWARD.passes;
   recordTicketsEarned(active,EDU_REWARD.passes);
 }
-/* one fun play = 1 pass; false (and no deduction) when out */
+/* one fun play = 1 pass; false (and no deduction) when out.
+   Admin (Gosha) plays free — balance and stats untouched. */
 function spendPassForPlay(game){
+  if(allOpen())return true;
   if(passBalance<PLAY_COST)return false;
   passBalance-=PLAY_COST;
   recordTicketsSpent(game||active,PLAY_COST);
@@ -1383,72 +1445,4 @@ function promptPrevLocked(game,l){
       "Later",hideKeySheet);
   }else if(levelState(game,l-1)==="key"){
     showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
-      "🎟️ Unlock level "+(l-1),()=>promptUnlock(game,l-1,false),
-      "Later",hideKeySheet);
-  }else{
-    showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
-      "OK",hideKeySheet);
-  }
-}
-function goLevels(game){
-  if(!SHOT&&!activeProfile()){showProfileSheet();return;}
-  flushStats();
-  if(game!=="maze"&&typeof mazeNetStop==="function")mazeNetStop(true);
-  if(!(typeof isBoardGame==="function"&&isBoardGame(game))&&
-     typeof boardNetStop==="function")boardNetStop(true);
-  active=game;mode="idle";exitFullscreen();hideKeySheet();
-  $("levelView").classList.toggle("powder-levels",game==="powder");
-  if(typeof stopMathSpeech==="function")stopMathSpeech();
-  $("levelGameTitle").textContent=GAMES[game].title;
-  const eduFront=isEdu(game)?eduFrontier(game):null;
-  $("levelSub").textContent=game==="maze"&&typeof mazeLevelSub==="function"&&mazeLevelSub()
-    ?mazeLevelSub()
-    :typeof isBoardGame==="function"&&isBoardGame(game)&&
-     typeof boardLevelSub==="function"&&boardLevelSub(game)
-    ?boardLevelSub(game)
-    :isEdu(game)
-    ?(eduFront.allDone
-      ?"🎟️ +3 on top level · replays practice"
-      :"🎟️ +3 on Level "+eduFront.level+" · replays practice")
-    :passBalance>0
-      ?"🎟️ 1 per play · 2 to unlock + play"
-      :"No 🎟️ passes — play a learning game!";
-  refreshBalancePills();
-  $("levelStars").textContent="★ "+gameStars(game)+" / "+(gameLevels(game)*3);
-  const grid=$("levelGrid");grid.innerHTML="";
-  grid.classList.toggle("many",gameLevels(game)>5);
-  grid.classList.toggle("no-passes",!isEdu(game)&&passBalance<1);
-  for(let l=1;l<=gameLevels(game);l++){
-    const state=levelState(game,l),got=stars[game][l]||0;
-    const isFrontier=!!eduFront&&state==="open"&&l===eduFront.level;
-    const isPractice=!!eduFront&&state==="open"&&!isFrontier;
-    const tile=document.createElement("button");
-    tile.className="level-tile"+
-      (state==="prev"?" locked":state==="key"?" needs-key":"")+
-      (got?" done":"")+(isFrontier?" edu-frontier":"")+
-      (justUnlocked&&justUnlocked.game===game&&justUnlocked.level===l
-        ?" just-unlocked":"");
-    tile.setAttribute("aria-label",state==="open"
-      ?"Play level "+l+", "+GAMES[game].names[l-1]+(got?", "+got+" of 3 stars":"")+
-        (isFrontier?", earns 3 play passes"
-         :isPractice?", practice, no tickets"
-         :isEdu(game)?""
-         :passBalance>0?", costs 1 play pass":", no play passes left")
-      :state==="key"
-        ?"Level "+l+", "+GAMES[game].names[l-1]+" — ready! Use 2 play passes to unlock and play"
-        :"Level "+l+" locked — finish level "+(l-1)+" first");
-    tile.innerHTML='<span class="num" style="background:'+GAMES[game].color+'">'+
-      (state==="open"?l:state==="key"?"🔑":"🔒")+"</span>"+
-      '<span class="lname">'+GAMES[game].names[l-1]+"</span>"+
-      '<span class="lstars">'+(state==="open"?starRow(got)
-        :state==="key"?'<span class="lkey">Unlock · 2 🎟️</span>'
-        :'<span class="llock">Finish level '+(l-1)+"</span>")+"</span>"+
-      (isFrontier
-        ?'<span class="lticket">🎟️ +3 · '+
-          (eduFront.allDone?"Top level earns tickets"
-                           :"Next level earns tickets")+"</span>"
-        :isPractice
-          ?'<span class="lpractice">Practice · no tickets</span>'
-          :"");
-    tile.addEventListener("click",()=>{
-      i
+      "🎟️ Unlock level "+(l-1),()
