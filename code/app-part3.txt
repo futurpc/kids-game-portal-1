@@ -1,6 +1,4 @@
-eElement("button");
-    tile.className="level-tile"+
-      (state==="prev"?" locked":state==="key"?" needs-key":"")+
+v"?" locked":state==="key"?" needs-key":"")+
       (got?" done":"")+(isFrontier?" edu-frontier":"")+
       (justUnlocked&&justUnlocked.game===game&&justUnlocked.level===l
         ?" just-unlocked":"");
@@ -1079,4 +1077,7 @@ function buildTravel(lvl){
     return {solids,coins,enemies,flagX:7120,width:7380,flagY:470,underY:0,
       portals,movers,rockSpawners:[],props,walkways,
       plane:{x:760,y:352,state:"parked",vx:0,t:0,dest:"תל אביב",welcome:"Welcome to Tel Aviv! 🏖",
-        liftX:1380,cruiseX:1900,descendX:2850,landX:3450,s
+        liftX:1380,cruiseX:1900,descendX:2850,landX:3450,stopX:3680,cruiseY:198}};
+  }
+  if(lvl===15){ /* Jerusalem: train through the hills, golden stone city */
+   
