@@ -1,46 +1,4 @@
-=>promptUnlock(game,l-1,false),
-      "Later",hideKeySheet);
-  }else{
-    showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
-      "OK",hideKeySheet);
-  }
-}
-function goLevels(game){
-  if(!SHOT&&!activeProfile()){showProfileSheet();return;}
-  flushStats();
-  if(game!=="maze"&&typeof mazeNetStop==="function")mazeNetStop(true);
-  if(!(typeof isBoardGame==="function"&&isBoardGame(game))&&
-     typeof boardNetStop==="function")boardNetStop(true);
-  active=game;mode="idle";exitFullscreen();hideKeySheet();
-  $("levelView").classList.toggle("powder-levels",game==="powder");
-  if(typeof stopMathSpeech==="function")stopMathSpeech();
-  $("levelGameTitle").textContent=GAMES[game].title;
-  const eduFront=isEdu(game)&&!allOpen()?eduFrontier(game):null;
-  $("levelSub").textContent=game==="maze"&&typeof mazeLevelSub==="function"&&mazeLevelSub()
-    ?mazeLevelSub()
-    :typeof isBoardGame==="function"&&isBoardGame(game)&&
-     typeof boardLevelSub==="function"&&boardLevelSub(game)
-    ?boardLevelSub(game)
-    :allOpen()
-    ?"👑 Admin · all open · free"
-    :isEdu(game)
-    ?(eduFront.allDone
-      ?"🎟️ +3 on top level · replays practice"
-      :"🎟️ +3 on Level "+eduFront.level+" · replays practice")
-    :passBalance>0
-      ?"🎟️ 1 per play · 2 to unlock + play"
-      :"No 🎟️ passes — play a learning game!";
-  refreshBalancePills();
-  $("levelStars").textContent="★ "+gameStars(game)+" / "+(gameLevels(game)*3);
-  const grid=$("levelGrid");grid.innerHTML="";
-  grid.classList.toggle("many",gameLevels(game)>5);
-  grid.classList.toggle("no-passes",
-    !allOpen()&&!isEdu(game)&&passBalance<1);
-  for(let l=1;l<=gameLevels(game);l++){
-    const state=levelState(game,l),got=stars[game][l]||0;
-    const isFrontier=!!eduFront&&state==="open"&&l===eduFront.level;
-    const isPractice=!!eduFront&&state==="open"&&!isFrontier;
-    const tile=document.createElement("button");
+eElement("button");
     tile.className="level-tile"+
       (state==="prev"?" locked":state==="key"?" needs-key":"")+
       (got?" done":"")+(isFrontier?" edu-frontier":"")+
@@ -1071,4 +1029,54 @@ function buildTravel(lvl){
   ground(-60,2010,"snow");ground(4200,1980,"nyc");
   sign(220,292,"МОСКВА","✈ NEW YORK","#c93a2e");
   props.push({kind:"snowman",x:520,y:470});props.push({kind:"lamp",x:820,y:470});
-  solids.push({x:620,y:404,w:56,h:66,type:"sui
+  solids.push({x:620,y:404,w:56,h:66,type:"suitcase",hue:1});
+  block(400,300,"q");coinRow(260,400,3,44,"snow");coinArc(560,400);
+  foe(760,660,900,"pigeon");
+  for(let x=1300;x<1900;x+=270)props.push({kind:"cone",x,y:470});
+  skyCoins(2280,3820);
+  bird(2820,140,2640,3020);bird(3520,156,3360,3720);
+  for(let x=2350;x<3950;x+=430)props.push({kind:"cloudpuff",x,y:310+h1(x)*60,s:.8+h1(x*3)*.5});
+  sign(4380,300,"NEW YORK","welcome!","#1760b8");
+  solids.push({x:5380,y:398,w:196,h:72,type:"taxi"});
+  solids.push({x:5660,y:398,w:196,h:72,type:"taxi"});
+  props.push({kind:"tree",x:5320,y:470});props.push({kind:"tree",x:5900,y:470});
+  sign(5560,268,"SUBWAY","↓ downtown","#1d7a35");
+  block(5480,286,"q");
+  coinRow(5410,330,4);coinArc(5780,400);coinRow(5960,400,3);
+  foe(5600,5520,5640,"pigeon");
+  return {solids,coins,enemies,flagX:6060,width:6180,flagY:470,underY:0,
+    portals,movers,rockSpawners:[],props,walkways,
+    plane:{x:1050,y:352,state:"parked",vx:0,t:0,dest:"NEW YORK",welcome:"Welcome to New York! 🗽",
+      liftX:1780,cruiseX:2380,descendX:3750,landX:4380,stopX:4720,cruiseY:198}};
+  }
+  if(lvl===14){ /* Tel Aviv: one more flight, then the beach promenade */
+    ground(-60,1620,"nyc");
+    ground(3400,1500,"promenade");ground(4980,1420,"sand");
+    ground(6480,900,"promenade");
+    rail(4880,170);rail(6380,170);
+    sign(220,292,"NEW YORK","✈ TEL AVIV","#1760b8");
+    solids.push({x:300,y:398,w:196,h:72,type:"taxi"});
+    block(560,300,"q");coinRow(180,400,3);coinArc(520,400);
+    foe(640,560,720,"pigeon");
+    /* sky over the sea */
+    skyCoins(2050,2750);
+    bird(2400,140,2220,2580);bird(3000,150,2860,3160);
+    for(let x=2000;x<3350;x+=430)props.push({kind:"cloudpuff",x,y:300+h1(x)*70,s:.8+h1(x*3)*.5});
+    /* sunny promenade + beach */
+    sign(4380,300,"TEL AVIV","תל אביב","#1d8fa8");
+    props.push({kind:"palm",x:4520,y:470});props.push({kind:"palm",x:5200,y:470});
+    props.push({kind:"palm",x:6100,y:470});props.push({kind:"palm",x:6720,y:470});
+    props.push({kind:"umbrella",x:5320,y:470,hue:0});
+    props.push({kind:"umbrella",x:5780,y:470,hue:1});
+    props.push({kind:"umbrella",x:6220,y:470,hue:2});
+    hut(4540);stall(5450,0);stall(6550,1);
+    block(5850,330,"q");block(5980,330);
+    coinRow(4580,326,3,44,"shell");coinArc(5000,400,"shell");
+    coinRow(5500,330,3,44,"orange");coinArc(6050,400,"shell");
+    coinRow(6600,330,3,44,"orange");coinRow(6900,400,3,44,"shell");
+    foe(4800,4700,4860,"gull");foe(5780,5680,5920,"crab");
+    foe(6250,6120,6360,"gull");foe(6900,6780,7020,"crab");
+    return {solids,coins,enemies,flagX:7120,width:7380,flagY:470,underY:0,
+      portals,movers,rockSpawners:[],props,walkways,
+      plane:{x:760,y:352,state:"parked",vx:0,t:0,dest:"תל אביב",welcome:"Welcome to Tel Aviv! 🏖",
+        liftX:1380,cruiseX:1900,descendX:2850,landX:3450,s
