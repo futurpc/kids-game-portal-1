@@ -1,4 +1,10 @@
--star{position:absolute;width:62%;height:62%;z-index:3;pointer-events:none;
+2;pointer-events:none;
+    background:rgba(43,35,64,.30);box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+  .bd-ring{position:absolute;inset:5%;border-radius:50%;z-index:2;pointer-events:none;
+    border:6px solid rgba(255,80,80,.78)}
+  .bd-sq.hint-from::after{content:"";position:absolute;inset:3px;border-radius:12px;z-index:3;
+    border:6px solid #ffcf1f;animation:bdPulse .9s ease-in-out infinite;pointer-events:none}
+  .bd-hint-star{position:absolute;width:62%;height:62%;z-index:3;pointer-events:none;
     animation:bdPulse .9s ease-in-out infinite;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
   .bd-bottom{width:var(--bsz);max-width:96cqw;display:flex;align-items:stretch;gap:10px}
   .bd-bottom .bd-pcard{flex:1;width:auto}
@@ -906,10 +912,4 @@
   /* ============ install sheet ============ */
   .sheet{position:fixed;inset:0;z-index:50;display:none;place-items:end center;
     background:rgba(5,7,15,.66);backdrop-filter:blur(3px);padding:16px;
-    padding-bottom:calc(16px + var(--safe-b))}
-  .sheet.show{display:grid}
-  .sheet-card{background:var(--panel);border:2px solid var(--line);border-radius:24px;
-    max-width:520px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-  .sheet-card h3{margin:0 0 6px;font-size:1.45rem;font-weight:900}
-  .sheet-card p{margin:0 0 14px;color:var(--muted);line-height:1.55}
-  .sheet-card ol{margin:0 0 18px;padding-left:22px;line-height:1.9
+    padding-b
