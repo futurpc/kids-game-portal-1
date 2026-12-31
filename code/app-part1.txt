@@ -106,10 +106,10 @@ const sfx={
 };
 
 /* ---------------- games, levels, progression ---------------- */
-const LEVELS=5; /* most games; Super Pip has 37 (111 stars),
-   Cube Builder, Little Coder and Water Works have 10, Digger 8 */
-const gameLevels=g=>g==="platform"?37:
-  (g==="water"||g==="cube"||g==="coder")?10:g==="digger"?8:LEVELS;
+const LEVELS=5; /* most games; Super Pip has 38 (114 stars),
+   Cube Builder has 13, Little Coder and Water Works have 10, Digger 8 */
+const gameLevels=g=>g==="platform"?38:g==="cube"?13:
+  (g==="water"||g==="coder")?10:g==="digger"?8:LEVELS;
 /* ---------------- screenshot mode ----------------
    ?shot=1&level=N opens Super Pip level N directly for clean
    captures: locks bypassed in memory only, gameplay frozen,
@@ -172,7 +172,7 @@ const GAMES={
            "London","Egypt","Tokyo","Australia",
            "Sarasota","Orlando Theme Parks","Miami","Underwater Reef",
            "Jungle","Candy Land","Rainbow Clouds","Dinosaur Valley","Volcano Core",
-           "Drone Sky Ride","Rocket Launch","Moon Landing 2"],
+           "Drone Sky Ride","Rocket Launch","Moon Landing 2","Ice Cave"],
     goal:l=>{
       const keys="<br>🍄 Bonk <b>?</b> blocks for <b>mushrooms</b>: <b>red</b> = grow big (a hit just shrinks you), "+
         "<b>green</b> = +1 heart, <b>blue</b> = zoom fast + jump high, <b>gold</b> = star power! "+
@@ -208,6 +208,7 @@ const GAMES={
       if(l===35)return "Jump on a <b>drone</b> and <b>fly it</b> over the city rooftops! Stand on top: <b>← →</b> steer, <b>hold ▲</b> to fly up, <b>▼</b> to sink down, and <b>tap ▲</b> to hop to the next drone. Bounce on the safety clouds if you slip!"+keys+" · hold ▲ up · ▼ down · tap ▲ hop";
       if(l===36)return "Back to the spaceport — board the rocket (<b>↑ / E</b> or the purple <b>🚀</b> button) and <b>pilot it to the Moon</b>! In space <b>hold ▲</b> to climb, <b>▼</b> to dive, <b>← →</b> for slow/fast, dodge the grumpy <b>asteroids</b> and grab the stars."+keys+" · ↑/E board 🚀 · hold ▲ climb · ▼ dive";
       if(l===37)return "Touchdown — <b>Moon Landing 2</b>! Bounce in <b>low gravity</b> around the <b>Moon base</b>: ride the <b>rover</b> over the crater, climb the glass dome, say hi to the alien, collect <b>moon gems</b> and plant yourself by the big flag!"+keys;
+      if(l===38)return "Happy New Year in the glowing <b>Ice Cave</b>! Pip wears his <b>snowsuit</b> — everything is <b>slippery</b>, so brake early! Climb the <b>icicle platforms</b>, zoom down the <b>ice slide</b> on a sled, hop the <b>frozen pond</b> floes, ride the <b>ice-block ferry</b>, collect <b>snowflakes</b>, mind the <b>penguins</b> and finish under the <b>New Year fireworks</b>! 🎆"+keys;
       const down="<br>Stand on the pipe and press <b>↓</b> (or tap the green ▼ button) to go <b>under the soil</b>!";
       const what={
         6:"Roots, glowing mushrooms and moles are waiting below.",
@@ -234,7 +235,8 @@ const GAMES={
     }},
   cube:{title:"Cube Builder",color:"#3dc9f2",labels:["Crystals","Lives"],
     names:["Green Meadow","Desert Pyramid","Snowy Village","Lava Castle","Sky Islands",
-           "Jungle Temple","Ocean Monument","Ember Fortress","Void Islands","Diamond Mountain"],
+           "Jungle Temple","Ocean Monument","Ember Fortress","Void Islands","Diamond Mountain",
+           "Ded Moroz Village","Snegurochka Ice Palace","New Year Night"],
     goal:l=>{
       const keys="<br>← → move · ↑ / Space jump (hold ▲ to climb vines 🌿 and swim up 🏊, ▼ to dive) · tap a block to ⛏️ mine it, tap empty space to 🧱 build there"+
         "<br>Keys: <b>X</b> mine · <b>E</b> build";
@@ -248,7 +250,10 @@ const GAMES={
         7:"Splash! <b>Swim and dive</b> 🏊 in the <b>Ocean Monument</b> sea — hold ▲ to swim up, ▼ to dive for the diamond ore on the sea floor, mind the pufferfish, then build up the monument tower. Collect <b>💎 5 diamonds</b>!",
         8:"The <b>Ember Fortress</b>! Build <b>bridges over the lava</b> 🌋, pillar up the fortress wall, dodge the flying <b>ember sprites</b> 🔥 and mine the diamond ore. Collect <b>💎 5 diamonds</b>!",
         9:"The <b>Void Islands</b>! Build <b>long bridges</b> between the floating purple islands, mine diamond ore under the twilight trees and reach the portal. Collect <b>💎 6 diamonds</b> — don't fall into the void!",
-        10:"<b>Diamond Mountain</b> finale! Bridge the crevasse, climb the <b>vines</b> 🌿 up the snowy cliff, mine through the summit wall and plant yourself by the flag. Collect <b>💎 6 diamonds</b>!"
+        10:"<b>Diamond Mountain</b>! Bridge the crevasse, climb the <b>vines</b> 🌿 up the snowy cliff, mine through the summit wall and plant yourself by the flag. Collect <b>💎 6 diamonds</b>!",
+        11:"🎄 <b>Ded Moroz Village</b>! Slide over the frozen pond past the snowy <b>izba</b> and the decorated <b>yolka</b>, say hi to <b>Ded Moroz</b> 🎅, <b>mine gift boxes 🎁 and diamond ore 💎</b>, pillar up the village hill, build a bridge over the snow pit and collect <b>💎/🎁 6</b>! Mind the snowmen ⛄",
+        12:"❄️ <b>Snegurochka Ice Palace</b>! <b>Snegurochka</b> is waiting by her sparkling ice towers — bridge the icy moat, mine through the palace walls for <b>gifts 🎁 and diamonds 💎</b>, climb the garland vines to the palace roof and collect <b>💎/🎁 8</b>! The ice is slippery!",
+        13:"🎆 <b>New Year Night</b>! Fireworks over the <b>clock tower</b> 🕛 — almost midnight! Bridge the snow pit, pillar up, mine <b>gift boxes 🎁 and diamond ore 💎</b>, slide the ice lake to <b>Ded Moroz and his reindeer sleigh</b> 🛷 and collect <b>💎/🎁 8</b> before the clock strikes twelve!"
       }[l];
       return what+keys;
     }},
@@ -1003,38 +1008,4 @@ function resetProgressGlobals(){
   for(const g of Object.keys(GAMES)){
     unlocked[g]=1;stars[g]={};keyUnlocked[g]=[];grandfathered[g]=1;
   }
-  passBalance=STARTER_PASSES;
-}
-/* apply one progress snapshot (legacy save or a profile's) to
-   the working globals — call resetProgressGlobals() first when
-   switching profiles so nothing leaks between players */
-function applyProgressData(data){
-  if(!data||typeof data!=="object"){migratedSave=true;return;}
-    /* First Words / Shape Safari were replaced by Logic Lab /
-       Little Coder: their stars, unlocks and grandfathering carry
-       over to the new games (passes are untouched), so nothing
-       Simon earned is ever lost in the swap */
-    for(const [oldG,newG] of [["words","logic"],["shapes","coder"]]){
-      for(const field of ["unlocked","stars","keyUnlocked","grandfathered"]){
-        if(data[field]&&typeof data[field]==="object"&&
-           data[field][newG]==null&&data[field][oldG]!=null){
-          data[field][newG]=data[field][oldG];migratedSave=true;
-        }
-      }
-    }
-    for(const g of Object.keys(GAMES)){
-      const maxL=gameLevels(g);
-      const u=data.unlocked&&data.unlocked[g];
-      if(Number.isFinite(u))unlocked[g]=clamp(Math.floor(u),1,maxL);
-      const saved=data.stars&&data.stars[g];
-      if(saved&&typeof saved==="object"){
-        for(let l=1;l<=maxL;l++){
-          const n=saved[l];
-          if(Number.isFinite(n)&&n>0){
-            stars[g][l]=clamp(Math.floor(n),1,3);
-            /* a cleared level always satisfies the previous-level
-               dependency for the next one — this also migrates old
-               saves: finishing level 5 before the underground
-               levels existed readies level 6, finishing level 10
-               readies the Moscow trip (11), finishing level 13
-               readies Te
+  passBalance=ST

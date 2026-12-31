@@ -27,10 +27,10 @@ Educational games are built to resist brute-force tapping: answers stay locked u
 
 | Game | Levels | What it is |
 |------|--------|------------|
-| Super Pip Adventure | 37 | Mario-style platformer: world tour (Moscow, Tel Aviv, Jerusalem, Ashkelon, Paris, Tokyo, Sarasota, Miami…), underground, underwater reef, volcano, then a sky trilogy — pilot drones (35), fly a rocket through asteroids (36), low-gravity Moon base (37); mushroom bonuses in every level |
+| Super Pip Adventure | 38 | Mario-style platformer: world tour (Moscow, Tel Aviv, Jerusalem, Ashkelon, Paris, Tokyo, Sarasota, Miami…), underground, underwater reef, volcano, then a sky trilogy — pilot drones (35), fly a rocket through asteroids (36), low-gravity Moon base (37), New Year Ice Cave (38); mushroom bonuses in every level |
 | Turbo Dash | 5 | Sonic-style speed platformer with loops, rings and spin dash |
 | Powder Ride 3D | 5 | 3D downhill skiing/snowboarding through gates |
-| Cube Builder | 10 | Minecraft-style mine-and-build voxel game: Jungle Temple, Ocean Monument (swim/dive), Ember Fortress, Void Islands, Diamond Mountain |
+| Cube Builder | 13 | Minecraft-style mine-and-build voxel game: Jungle Temple, Ocean Monument (swim/dive), Ember Fortress, Void Islands, Diamond Mountain, Ded Moroz Village, Snegurochka Ice Palace, New Year Night |
 | Maze Muncher | 5 | Pac-Man-style classic mazes, online 2-player rooms with QR/link join |
 | Snake | 5 | Classic snake with growing levels |
 | Brick Breaker | 5 | Paddle-and-ball brick breaking |
