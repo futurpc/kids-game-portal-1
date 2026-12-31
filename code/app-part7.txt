@@ -1,9 +1,4 @@
-* big leathery wings */
-    for(const side of[-1,1]){
-      const wg=vgrad(0,-16,34,[[0,"#ffb35c"],[1,"#e86a3c"]]);
-      ctx.fillStyle=wg;ctx.beginPath();
-      ctx.moveTo(0,-2);
-      ctx.quadraticCurveTo(side*26,-16-flap,side*48,-8-flap);
+16-flap,side*48,-8-flap);
       ctx.quadraticCurveTo(side*34,2-flap*.4,side*20,4);
       ctx.quadraticCurveTo(side*9,7,0,5);
       ctx.closePath();ctx.fill();
@@ -1227,3 +1222,8 @@ function drawPlat(s,x,th,t){
   if(s.type==="dome"){ /* Mars station glass dome, roof walkable */
     blobShadow(x+s.w/2,s.y+s.h+5,s.w*.56,.3);
     /* habitat inside */
+    const hab=vgrad(x,s.y+40,s.h-40,[[0,"#ffffff"],[1,"#c9d4e2"]]);
+    ctx.fillStyle=hab;ctx.beginPath();
+    ctx.roundRect(x+52,s.y+52,s.w-104,s.h-52,14);ctx.fill();
+    ctx.strokeStyle="rgba(100,120,145,.6)";ctx.lineWidth=2.4;ctx.stroke();
+    const

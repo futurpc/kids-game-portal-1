@@ -1,7 +1,4 @@
-tn.textContent="🚆";
-      btn.setAttribute("aria-label","Board the train to "+P.train.dest);
-    }else{
-      btn.textContent=P.nearPortal.dir==="down"?"▼":"▲";
+="down"?"▼":"▲";
       btn.setAttribute("aria-label",P.nearPortal.dir==="down"
         ?"Go down the pipe — "+P.nearPortal.label
         :"Go back up — "+P.nearPortal.label);
@@ -1426,4 +1423,9 @@ function drawSurfaceBand(x,y,w,th){
     for(let bx=x+24;bx<x+w-30;bx+=97){
       ctx.beginPath();ctx.moveTo(bx,y+6);
       ctx.lineTo(bx+16,y+15);ctx.lineTo(bx+9,y+24);ctx.stroke();
-      ell(bx+34,y+10,3,2.2,"rgba(255,190,1
+      ell(bx+34,y+10,3,2.2,"rgba(255,190,110,.9)");
+    }
+    ctx.fillStyle="rgba(200,180,240,.55)";ctx.fillRect(x,y,w,3);
+    for(let bx=x+40;bx<x+w-8;bx+=113)
+      ell(bx,y+8,9,2.6,"rgba(255,255,255,.35)",-.3);
+    retu

@@ -1,4 +1,10 @@
-;font-size:1.02rem}
+ottom:calc(16px + var(--safe-b))}
+  .sheet.show{display:grid}
+  .sheet-card{background:var(--panel);border:2px solid var(--line);border-radius:24px;
+    max-width:520px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .sheet-card h3{margin:0 0 6px;font-size:1.45rem;font-weight:900}
+  .sheet-card p{margin:0 0 14px;color:var(--muted);line-height:1.55}
+  .sheet-card ol{margin:0 0 18px;padding-left:22px;line-height:1.9;font-size:1.02rem}
   .sheet-card ol b{color:var(--gold)}
   .sheet-card .row{display:flex;gap:10px;flex-wrap:wrap}
   @media (min-width:640px){.sheet{place-items:center}}

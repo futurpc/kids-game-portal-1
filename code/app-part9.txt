@@ -1,9 +1,4 @@
-strokeStyle="rgba(255,140,60,.75)";ctx.lineWidth=2;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(x+12,s.y+16);ctx.lineTo(x+s.w*.45,s.y+9);
-    ctx.lineTo(x+s.w-14,s.y+15);ctx.stroke();
-  }
-  if(th.kind==="soil"){ /* roots dangling underneath */
-    ctx.strokeStyle="rgba(124,85,39,.85)";ctx.lineWidth=3;ctx.lineCap="round";
+85)";ctx.lineWidth=3;ctx.lineCap="round";
     for(let k=0;k<4;k++){
       const rx=x+18+k*(s.w-36)/3,sway=Math.sin(t*1.6+s.x+k*2)*3;
       ctx.beginPath();ctx.moveTo(rx,s.y+20);
@@ -1323,4 +1318,10 @@ function drawAshkelonBackdrop(cam,t){
     ell(rx+250,base-16,30,13,"#e8d5ae");
   }
   /* marina masts + moored boats, near layer */
-  const off3=cam*.8
+  const off3=cam*.8,sp3=470,k0=Math.floor(off3/sp3)-1;
+  for(let i=k0;i<k0+Math.ceil(viewW/sp3)+2;i++){
+    const mx=i*sp3-off3+h1(i*73)*150;
+    const bob=Math.sin(t*1.8+i*2.7)*2.6;
+    capsule(mx,base-12+bob,mx,base-168+bob,4.4,"#5c4a34");
+    ctx.strokeStyle="rgba(255,240,220,.55)";ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(mx,base
