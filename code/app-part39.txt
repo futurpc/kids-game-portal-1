@@ -1,0 +1,1735 @@
+-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  const BDd=[[-1,-1],[-1,1],[1,-1],[1,1]],RD=[[-1,0],[1,0],[0,-1],[0,1]];
+  const colOf=p=>p?(p===p.toUpperCase()?"w":"b"):null;
+  const newState=()=>({b:START.split("").map(c=>c==="."?null:c),
+    turn:"w",cr:{K:1,Q:1,k:1,q:1},ep:-1,half:0});
+  function attacked(b,sq,by){
+    const r=sq>>3,c=sq&7,W=by==="w";
+    const pr=W?r+1:r-1;
+    for(const dc of[-1,1])
+      if(bdOn(pr,c+dc)&&b[pr*8+c+dc]===(W?"P":"p"))return true;
+    for(const[dr,dc]of ND)
+      if(bdOn(r+dr,c+dc)&&b[(r+dr)*8+c+dc]===(W?"N":"n"))return true;
+    for(const[dr,dc]of KD)
+      if(bdOn(r+dr,c+dc)&&b[(r+dr)*8+c+dc]===(W?"K":"k"))return true;
+    const rays=[[BDd,W?"BQ":"bq"],[RD,W?"RQ":"rq"]];
+    for(const[ds,pcs]of rays)for(const[dr,dc]of ds){
+      let rr=r+dr,cc=c+dc;
+      while(bdOn(rr,cc)){const p=b[rr*8+cc];
+        if(p){if(pcs.includes(p))return true;break;}
+        rr+=dr;cc+=dc;}
+    }
+    return false;
+  }
+  const kingSq=(b,col)=>b.indexOf(col==="w"?"K":"k");
+  const inCheck=(st,col)=>attacked(st.b,kingSq(st.b,col||st.turn),
+    bdOpp(col||st.turn));
+  function pseudo(st){
+    const b=st.b,me=st.turn,W=me==="w",opp=bdOpp(me),out=[];
+    for(let s=0;s<64;s++){
+      const p=b[s];if(!p||colOf(p)!==me)continue;
+      const r=s>>3,c=s&7,t=p.toLowerCase();
+      const add=(to,extra)=>out.push(Object.assign(
+        {from:s,to:to,p:p,cap:b[to]||null},extra||{}));
+      if(t==="p"){
+        const d=W?-1:1,r1=r+d,promoRow=W?0:7;
+        if(bdOn(r1,c)&&!b[r1*8+c]){
+          add(r1*8+c,r1===promoRow?{promo:W?"Q":"q"}:null);
+          if(r===(W?6:1)&&!b[(r+2*d)*8+c])
+            add((r+2*d)*8+c,{dbl:1});
+        }
+        for(const dc of[-1,1]){
+          if(!bdOn(r1,c+dc))continue;
+          const to=r1*8+c+dc;
+          if(b[to]&&colOf(b[to])===opp)
+            add(to,r1===promoRow?{promo:W?"Q":"q"}:null);
+          else if(to===st.ep)
+            add(to,{epc:r*8+c+dc,cap:W?"p":"P"});
+        }
+      }else if(t==="n"||t==="k"){
+        for(const[dr,dc]of(t==="n"?ND:KD)){
+          if(!bdOn(r+dr,c+dc))continue;
+          const to=(r+dr)*8+c+dc;
+          if(!b[to]||colOf(b[to])===opp)add(to);
+        }
+        if(t==="k"){
+          const home=W?60:4,R=W?"R":"r";
+          if(s===home&&!attacked(b,home,opp)){
+            if(st.cr[W?"K":"k"]&&!b[home+1]&&!b[home+2]&&
+               b[home+3]===R&&!attacked(b,home+1,opp)&&
+               !attacked(b,home+2,opp))add(home+2,{castle:"k"});
+            if(st.cr[W?"Q":"q"]&&!b[home-1]&&!b[home-2]&&
+               !b[home-3]&&b[home-4]===R&&
+               !attacked(b,home-1,opp)&&!attacked(b,home-2,opp))
+              add(home-2,{castle:"q"});
+          }
+        }
+      }else{
+        const ds=t==="b"?BDd:t==="r"?RD:KD;
+        for(const[dr,dc]of ds){
+          let rr=r+dr,cc=c+dc;
+          while(bdOn(rr,cc)){
+            const to=rr*8+cc;
+            if(b[to]){if(colOf(b[to])===opp)add(to);break;}
+            add(to);rr+=dr;cc+=dc;
+          }
+        }
+      }
+    }
+    return out;
+  }
+  function make(st,m){
+    const b=st.b.slice(),cr=Object.assign({},st.cr);
+    b[m.to]=m.promo||m.p;b[m.from]=null;
+    if(m.epc!=null)b[m.epc]=null;
+    if(m.castle){
+      const h=m.from;
+      if(m.castle==="k"){b[h+1]=b[h+3];b[h+3]=null;}
+      else{b[h-1]=b[h-4];b[h-4]=null;}
+    }
+    if(m.p==="K"){cr.K=0;cr.Q=0;}
+    if(m.p==="k"){cr.k=0;cr.q=0;}
+    for(const[sq,k]of[[63,"K"],[56,"Q"],[7,"k"],[0,"q"]])
+      if(m.from===sq||m.to===sq)cr[k]=0;
+    return {b:b,turn:bdOpp(st.turn),cr:cr,
+      ep:m.dbl?(m.from+m.to)/2:-1,
+      half:(m.cap||m.p.toLowerCase()==="p")?0:st.half+1};
+  }
+  const legal=st=>pseudo(st).filter(m=>{
+    const n=make(st,m);
+    return !attacked(n.b,kingSq(n.b,st.turn),n.turn);
+  });
+  const VAL={p:100,n:320,b:330,r:500,q:900,k:0};
+  function evalW(b){
+    let s=0,queens=0,minors=0;
+    for(const p of b){
+      if(p==="q"||p==="Q")queens++;
+      if(p&&"nb".includes(p.toLowerCase()))minors++;
+    }
+    const mid=queens>0;
+    for(let i=0;i<64;i++){
+      const p=b[i];if(!p)continue;
+      const t=p.toLowerCase(),W=p!==t,r=i>>3,c=i&7;
+      const adv=W?6-r:r-1,back=W?r===7:r===0;
+      const cen=(3.5-Math.abs(r-3.5))+(3.5-Math.abs(c-3.5));
+      let v=VAL[t];
+      if(t==="p"){
+        v+=(c>=2&&c<=5)?adv*9:adv*3;
+        if(c===3||c===4)v+=cen*3;
+        if(adv>=4)v+=(adv-3)*14;
+        if(mid&&c>=5&&adv>0)v-=8; /* keep the castle pawns home */
+      }else if(t==="n"){v+=cen*7;if(back)v-=18;}
+      else if(t==="b"){v+=cen*3;if(back)v-=14;}
+      else if(t==="r"){if((W&&r===1)||(!W&&r===6))v+=16;}
+      else if(t==="q"){v+=cen*1.5;if(mid&&back)v+=6;}
+      else if(t==="k"){
+        if(mid)v+=(back&&(c<=2||c>=6))?34:(!back?-36:0);
+        else v+=cen*6;
+      }
+      s+=W?v:-v;
+    }
+    return s;
+  }
+  function insufficient(b){
+    const rest=b.filter(p=>p&&p.toLowerCase()!=="k");
+    return rest.length===0||
+      (rest.length===1&&"nb".includes(rest[0].toLowerCase()));
+  }
+  function overInfo(st){
+    const ms=legal(st);
+    if(!ms.length)
+      return inCheck(st)
+        ?{over:true,winner:bdOpp(st.turn),reason:"checkmate"}
+        :{over:true,winner:"draw",reason:"stalemate"};
+    if(st.half>=100)return {over:true,winner:"draw",reason:"fifty"};
+    if(insufficient(st.b))
+      return {over:true,winner:"draw",reason:"bare kings"};
+    return {over:false};
+  }
+  const orderMs=ms=>ms.sort((a,b2)=>
+    ((b2.cap?VAL[b2.cap.toLowerCase()]*10-VAL[b2.p.toLowerCase()]:0)+
+     (b2.promo?800:0))-
+    ((a.cap?VAL[a.cap.toLowerCase()]*10-VAL[a.p.toLowerCase()]:0)+
+     (a.promo?800:0)));
+  return {newState,legal,make,evalW,overInfo,inCheck,kingSq,colOf,
+    orderMs,capMoves:st=>legal(st).filter(m=>m.cap||m.promo),
+    noMoves:(st,ply)=>inCheck(st)?-100000+ply:0,
+    isDraw:st=>st.half>=100||insufficient(st.b),
+    key:st=>st.b.map(p=>p||".").join("")+st.turn+
+      (st.cr.K?"K":"")+(st.cr.Q?"Q":"")+(st.cr.k?"k":"")+
+      (st.cr.q?"q":"")+st.ep};
+})();
+
+/* ---------------- checkers rules ---------------- */
+const CK=(()=>{
+  const colOf=p=>p?p.toLowerCase():null;
+  const isKing=p=>!!p&&p!==p.toLowerCase();
+  const dirsOf=p=>isKing(p)?[[-1,-1],[-1,1],[1,-1],[1,1]]
+    :colOf(p)==="w"?[[-1,-1],[-1,1]]:[[1,-1],[1,1]];
+  const crowns=(p,to)=>!isKing(p)&&
+    ((colOf(p)==="w"&&to>>3===0)||(colOf(p)==="b"&&to>>3===7));
+  function newState(){
+    const b=Array(64).fill(null);
+    for(let s=0;s<64;s++){
+      const r=s>>3,c=s&7;
+      if((r+c)%2){if(r<3)b[s]="b";else if(r>4)b[s]="w";}
+    }
+    return {b:b,turn:"w",half:0};
+  }
+  function legal(st){
+    const b=st.b,me=st.turn,out=[];
+    for(let s=0;s<64;s++){
+      const p=b[s];if(!p||colOf(p)!==me)continue;
+      const r=s>>3,c=s&7;
+      for(const[dr,dc]of dirsOf(p)){
+        const r1=r+dr,c1=c+dc;
+        if(bdOn(r1,c1)&&!b[r1*8+c1]){
+          const to=r1*8+c1;
+          out.push({from:s,to:to,p:p,cap:null,caps:[],path:[to],
+            promo:crowns(p,to)});
+        }
+      }
+      /* a jump keeps going while the same piece can catch more;
+         becoming a king ends the jump (real rules) */
+      const jump=(at,caps,path,bd)=>{
+        let more=false;
+        const rr=at>>3,cc=at&7;
+        for(const[dr,dc]of dirsOf(p)){
+          const mr=rr+dr,mc=cc+dc,lr=rr+2*dr,lc=cc+2*dc;
+          if(!bdOn(lr,lc))continue;
+          const mid=mr*8+mc,land=lr*8+lc;
+          if(bd[mid]&&colOf(bd[mid])!==me&&!bd[land]&&
+             !caps.includes(mid)){
+            more=true;
+            const nb=bd.slice();nb[land]=p;nb[at]=null;
+            const nc=caps.concat(mid),np=path.concat(land);
+            if(crowns(p,land))
+              out.push({from:s,to:land,p:p,cap:b[nc[0]],caps:nc,
+                path:np,promo:true});
+            else jump(land,nc,np,nb);
+          }
+        }
+        if(!more&&caps.length)
+          out.push({from:s,to:at,p:p,cap:b[caps[0]],caps:caps,
+            path:path,promo:false});
+      };
+      jump(s,[],[],b);
+    }
+    /* same start+landing twice: keep the hungrier jump */
+    const ms=out.filter(m=>!out.some(o=>o!==m&&o.from===m.from&&
+      o.to===m.to&&o.caps.length>m.caps.length));
+    /* must catch: if a jump exists, plain steps are not allowed */
+    return ms.some(m=>m.caps.length)
+      ?ms.filter(m=>m.caps.length):ms;
+  }
+  function make(st,m){
+    const b=st.b.slice();
+    b[m.from]=null;
+    for(const x of m.caps)b[x]=null;
+    b[m.to]=m.promo?m.p.toUpperCase():m.p;
+    return {b:b,turn:bdOpp(st.turn),
+      half:(m.caps.length||m.promo)?0:st.half+1};
+  }
+  function evalW(b){
+    let s=0;
+    for(let i=0;i<64;i++){
+      const p=b[i];if(!p)continue;
+      const W=colOf(p)==="w",r=i>>3,c=i&7;
+      let v=isKing(p)?300:100;
+      if(!isKing(p)){
+        v+=(W?7-r:r)*4;
+        if((W&&r===7)||(!W&&r===0))v+=10; /* guard the back row */
+      }
+      v+=(3.5-Math.abs(c-3.5))*2;
+      if(c===0||c===7)v+=3; /* edge pieces are harder to catch */
+      s+=W?v:-v;
+    }
+    return s;
+  }
+  function overInfo(st){
+    if(!legal(st).length)
+      return {over:true,winner:bdOpp(st.turn),reason:"no moves"};
+    if(st.half>=80)return {over:true,winner:"draw",reason:"tired"};
+    return {over:false};
+  }
+  const orderMs=ms=>ms.sort((a,b2)=>
+    (b2.caps.length*10+(b2.promo?5:0))-
+    (a.caps.length*10+(a.promo?5:0)));
+  return {newState,legal,make,evalW,overInfo,colOf,isKing,orderMs,
+    capMoves:st=>legal(st).filter(m=>m.caps.length),
+    noMoves:(st,ply)=>-100000+ply,
+    isDraw:st=>st.half>=80,
+    key:st=>st.b.map(p=>p||".").join("")+st.turn};
+})();
+
+/* ---------------- Robo's brain (alpha-beta) ---------------- */
+let bdNodes=0,bdDeadline=Infinity;
+function bdQs(eng,st,alpha,beta,depth){
+  bdNodes++;
+  const stand=(st.turn==="w"?1:-1)*eng.evalW(st.b);
+  if(stand>=beta)return stand;
+  if(stand>alpha)alpha=stand;
+  if(depth<=0)return alpha;
+  for(const m of eng.orderMs(eng.capMoves(st))){
+    const v=-bdQs(eng,eng.make(st,m),-beta,-alpha,depth-1);
+    if(v>=beta)return v;
+    if(v>alpha)alpha=v;
+  }
+  return alpha;
+}
+function bdSearch(eng,st,depth,alpha,beta,ply){
+  bdNodes++;
+  if((bdNodes&1023)===0&&performance.now()>bdDeadline)
+    throw "bd-time";
+  const ms=eng.legal(st);
+  if(!ms.length)return eng.noMoves(st,ply);
+  if(eng.isDraw(st))return 0;
+  if(depth<=0)return bdQs(eng,st,alpha,beta,5);
+  let best=-1e9;
+  for(const m of eng.orderMs(ms)){
+    const v=-bdSearch(eng,eng.make(st,m),depth-1,-beta,-alpha,ply+1);
+    if(v>best)best=v;
+    if(v>alpha)alpha=v;
+    if(alpha>=beta)break;
+  }
+  return best;
+}
+function bdRoot(eng,st,depth,noise){
+  const ms=eng.orderMs(eng.legal(st));
+  let best=null,bv=-1e9;
+  for(const m of ms){
+    const v=-bdSearch(eng,eng.make(st,m),depth,-1e9,-bv+noise,1)+
+      Math.random()*noise;
+    if(v>bv){bv=v;best=m;}
+  }
+  return best;
+}
+/* Robo strength per level (1 = sleepy puppy, 5 = grandmaster) */
+const BD_ROBO={
+  chess:[
+    {rand:.65,depth:0,noise:170},
+    {rand:.30,depth:1,noise:75},
+    {rand:.10,depth:2,noise:36},
+    {rand:0,depth:2,noise:12,deep:3,time:900},
+    {rand:0,depth:3,noise:4,deep:4,time:1700}],
+  checkers:[
+    {rand:.60,depth:1,noise:60},
+    {rand:.25,depth:2,noise:34},
+    {rand:.08,depth:4,noise:16,deep:5,time:700},
+    {rand:0,depth:5,noise:7,deep:7,time:1000},
+    {rand:0,depth:7,noise:3,deep:9,time:1500}]
+};
+function bdRoboMove(game,st,lvl){
+  const eng=game==="chess"?CH:CK;
+  const cfg=BD_ROBO[game][clamp(lvl,1,5)-1];
+  const ms=eng.legal(st);
+  if(!ms.length)return null;
+  if(Math.random()<cfg.rand)
+    return ms[Math.floor(Math.random()*ms.length)];
+  bdNodes=0;bdDeadline=Infinity;
+  let best=bdRoot(eng,st,cfg.depth,cfg.noise);
+  if(cfg.deep){
+    bdDeadline=performance.now()+cfg.time;
+    try{best=bdRoot(eng,st,cfg.deep,cfg.noise);}catch(e){}
+    bdDeadline=Infinity;
+  }
+  return best;
+}
+function bdBestMove(game,st){ /* the 💡 hint: Robo's smartest */
+  const eng=game==="chess"?CH:CK;
+  bdNodes=0;bdDeadline=Infinity;
+  let best=bdRoot(eng,st,game==="chess"?2:5,2);
+  bdDeadline=performance.now()+(game==="chess"?1400:1100);
+  try{best=bdRoot(eng,st,game==="chess"?3:8,2);}catch(e){}
+  bdDeadline=Infinity;
+  return best;
+}
+
+/* ---------------- friendly pieces (original drawings) ---------------- */
+const BD_CHESS_BODY={
+  p:'<circle cx="50" cy="32" r="15"/><path d="M35 82 Q38 58 44 49 L56 49 Q62 58 65 82 Z"/>',
+  r:'<path d="M32 82 L34 45 L28 45 L28 25 L40 25 L40 34 L46 34 L46 25 L54 25 L54 34 L60 34 L60 25 L72 25 L72 45 L66 45 L68 82 Z"/>',
+  n:'<path d="M34 82 Q31 63 42 55 L29 47 Q25 42 30 37 L44 23 L48 12 L55 23 Q71 27 71 48 Q71 66 66 82 Z"/>',
+  b:'<path d="M36 82 Q34 62 42 52 Q31 42 39 29 Q45 19 50 13 Q55 19 61 29 Q69 42 58 52 Q66 62 64 82 Z"/><circle cx="50" cy="10" r="5"/>',
+  q:'<path d="M34 82 L29 34 L42 49 L50 28 L58 49 L71 34 L66 82 Z"/><circle cx="29" cy="30" r="5"/><circle cx="50" cy="23" r="5"/><circle cx="71" cy="30" r="5"/>',
+  k:'<path d="M34 82 Q30 52 38 39 L62 39 Q70 52 66 82 Z"/><path d="M46 8 h8 v7 h7 v8 h-7 v9 h-8 v-9 h-7 v-8 h7 Z"/>'};
+const BD_CHESS_EYES={p:[43,57,32],r:[42,58,55],n:[52,52,34],
+  b:[43,57,42],q:[43,57,57],k:[43,57,52]};
+function bdChessSvg(p,cls){
+  if(!p)return "";
+  const t=p.toLowerCase(),W=p!==t;
+  const fill=W?"#fffaf0":"#3a3360",line=W?"#3a3360":"#17122b";
+  const eye=W?"#2b2340":"#ffffff";
+  const e=BD_CHESS_EYES[t];
+  const eyes=t==="n"
+    ?'<circle cx="'+e[0]+'" cy="'+e[2]+'" r="3.6" fill="'+eye+'"/>'
+    :'<circle cx="'+e[0]+'" cy="'+e[2]+'" r="3.4" fill="'+eye+'"/>'+
+     '<circle cx="'+e[1]+'" cy="'+e[2]+'" r="3.4" fill="'+eye+'"/>';
+  const smile=t==="n"?""
+    :'<path d="M44 '+(e[2]+8)+' Q50 '+(e[2]+13)+' 56 '+(e[2]+8)+
+     '" stroke="'+eye+'" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  const slit=t==="b"
+    ?'<path d="M42 30 L58 44" stroke="'+line+'" stroke-width="4" stroke-linecap="round"/>'
+    :"";
+  return '<svg class="'+(cls||"pc")+'" viewBox="0 0 100 100" aria-hidden="true">'+
+    '<g fill="'+fill+'" stroke="'+line+'" stroke-width="4" stroke-linejoin="round">'+
+    BD_CHESS_BODY[t]+'<rect x="26" y="80" width="48" height="11" rx="5.5"/></g>'+
+    slit+eyes+smile+"</svg>";
+}
+function bdCheckerSvg(p,cls){
+  if(!p)return "";
+  const W=CK.colOf(p)==="w",king=CK.isKing(p);
+  const fill=W?"#fff4d6":"#e8392f",rim=W?"#d9c491":"#a81f18";
+  const eye=W?"#2b2340":"#ffffff";
+  return '<svg class="'+(cls||"pc")+'" viewBox="0 0 100 100" aria-hidden="true">'+
+    '<circle cx="50" cy="52" r="40" fill="'+fill+'" stroke="'+rim+'" stroke-width="5"/>'+
+    '<circle cx="50" cy="52" r="29" fill="none" stroke="'+rim+'" stroke-width="3.5" opacity=".65"/>'+
+    '<circle cx="41" cy="49" r="4" fill="'+eye+'"/>'+
+    '<circle cx="59" cy="49" r="4" fill="'+eye+'"/>'+
+    '<path d="M42 60 Q50 67 58 60" stroke="'+eye+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>'+
+    (king?'<path d="M34 26 L40 12 L50 22 L60 12 L66 26 L62 32 L38 32 Z" fill="#ffd23f" stroke="#c9a400" stroke-width="3" stroke-linejoin="round"/>':"")+
+    "</svg>";
+}
+const bdPieceSvg=(game,p,cls)=>game==="chess"
+  ?bdChessSvg(p,cls):bdCheckerSvg(p,cls);
+const BD_PNAME={p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen",k:"king"};
+const BD_PHOW={
+  p:"The pawn! It walks straight ahead and catches on a slant.",
+  n:"The knight! It jumps like the letter L — over other pieces too!",
+  b:"The bishop! It slides on the slanty lines.",
+  r:"The rook, the castle! It slides straight — up, down and sideways.",
+  q:"The queen! She goes any way she likes, as far as she likes.",
+  k:"The king! He takes one small step. Keep him safe!"};
+
+/* ---------------- board game state + screen ---------------- */
+const BD={game:"chess",modeSel:"robo",play:"robo",bottom:"w",
+  st:null,hist:[],sel:-1,targets:[],last:null,hintM:null,
+  hintAt:null,hintsUsed:0,capt:{w:[],b:[]},over:false,cpuT:0,
+  status:"",heard:{},rep:{},promoPending:null,ended:false};
+const BDNET={view:null,role:null,peer:null,conn:null,code:null,
+  typed:[],ok:false,other:null,status:"",game:null,
+  intentional:false,joinTimer:0,retryTimer:0,retrying:false,
+  guestLeft:false};
+const bdEng=()=>BD.game==="chess"?CH:CK;
+const bdMyName=()=>typeof mazeMyName==="function"?mazeMyName():"Player";
+const bdOtherName=()=>BDNET.other&&BDNET.other.name
+  ?BDNET.other.name:"your friend";
+function bdNames(){
+  const me=bdMyName();
+  const prof=typeof activeProfile==="function"?activeProfile():null;
+  const myAv=(prof&&prof.avatar)||"🧒";
+  if(BD.play==="robo")
+    return {bot:{name:me,av:myAv},top:{name:"Robo",av:"🤖"}};
+  if(BD.play==="local")
+    return {bot:{name:me,av:myAv},top:{name:"Grown-up",av:"🧑"}};
+  return {bot:{name:me,av:myAv},
+    top:{name:bdOtherName(),av:"🌐"}};
+}
+const bdTopColor=()=>bdOpp(BD.bottom);
+const bdHumanTurn=()=>!BD.over&&BD.st&&
+  (BD.play==="local"||BD.st.turn===BD.bottom);
+function bdSetStatus(t){BD.status=t;const el=$("bdStatus");
+  if(el)el.textContent=t;}
+function bdHintReady(){
+  return BD.hintAt==null||BD.hist.length>=BD.hintAt+4;
+}
+function bdRender(){
+  if(!BD.st)return;
+  const eng=bdEng(),st=BD.st;
+  const chk=BD.game==="chess"&&!BD.over&&CH.inCheck(st)
+    ?CH.kingSq(st.b,st.turn):-1;
+  const all=(!BD.over&&bdHumanTurn())?eng.legal(st):[];
+  const must=(BD.game==="checkers"&&all.some(m=>m.caps.length))
+    ?new Set(all.map(m=>m.from)):null;
+  const hintPath=BD.hintM&&BD.hintM.path
+    ?BD.hintM.path.slice(0,-1):[];
+  let h="";
+  for(let v=0;v<64;v++){
+    const s=BD.bottom==="b"?63-v:v,r=s>>3,c=s&7,p=st.b[s];
+    const cls=["bd-sq",(r+c)%2?"d":"l"];
+    if(BD.last&&(s===BD.last.from||s===BD.last.to))cls.push("last");
+    if(s===BD.sel)cls.push("sel");
+    else if(must&&must.has(s))cls.push("must");
+    if(s===chk)cls.push("chk");
+    if(BD.hintM&&s===BD.hintM.from)cls.push("hint-from");
+    const t=BD.targets.find(m=>m.to===s);
+    const isCap=t&&(BD.game==="chess"
+      ?(st.b[s]||t.epc!=null):t.caps.length>0);
+    const label=p
+      ?(BD.game==="chess"
+        ?(CH.colOf(p)==="w"?"White ":"Black ")+BD_PNAME[p.toLowerCase()]
+        :(CK.colOf(p)==="w"?"Cream ":"Red ")+
+          (CK.isKing(p)?"king":"checker"))
+      :"Empty square";
+    h+='<button type="button" class="'+cls.join(" ")+'" data-s="'+s+
+      '" role="gridcell" aria-label="'+label+'">'+
+      bdPieceSvg(BD.game,p,"pc"+(BD.last&&s===BD.last.to?" moved":""))+
+      (t?(isCap?'<span class="bd-ring"></span>'
+               :'<span class="bd-dot"></span>'):"")+
+      (BD.hintM&&s===BD.hintM.to
+        ?'<svg class="bd-hint-star" viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,3 24.5,15 37,15 27,23 31,36 20,28 9,36 13,23 3,15 15.5,15" fill="#ffd23f" stroke="#c9a400" stroke-width="2"/></svg>'
+        :hintPath.includes(s)
+          ?'<span class="bd-dot" style="background:rgba(255,207,31,.75)"></span>'
+          :"")+
+      "</button>";
+  }
+  $("bdBoard").innerHTML=h;
+  const names=bdNames(),top=bdTopColor();
+  $("bdAvTop").textContent=names.top.av;
+  $("bdNameTop").textContent=names.top.name+
+    (BD.game==="chess"?(top==="w"?" · white":" · black")
+                      :(top==="w"?" · cream":" · red"));
+  $("bdAvBot").textContent=names.bot.av;
+  $("bdNameBot").textContent=names.bot.name+
+    (BD.game==="chess"?(BD.bottom==="w"?" · white":" · black")
+                      :(BD.bottom==="w"?" · cream":" · red"));
+  $("bdCapTop").innerHTML=BD.capt[top]
+    .map(p=>bdPieceSvg(BD.game,p,"")).join("");
+  $("bdCapBot").innerHTML=BD.capt[BD.bottom]
+    .map(p=>bdPieceSvg(BD.game,p,"")).join("");
+  $("bdCardTop").classList.toggle("turn",!BD.over&&st.turn===top);
+  $("bdCardBot").classList.toggle("turn",
+    !BD.over&&st.turn===BD.bottom);
+  $("bdThink").hidden=!(BD.play==="robo"&&!BD.over&&
+    st.turn!==BD.bottom);
+  const hintBtn=$("bdHint");
+  const myHintTurn=!BD.over&&st.turn===BD.bottom&&
+    (BD.play!=="online"||BDNET.ok);
+  hintBtn.disabled=!myHintTurn;
+  const rest=myHintTurn&&!bdHintReady();
+  hintBtn.classList.toggle("rest",rest);
+  $("bdHintZz").hidden=!rest;
+  $("bdUndo").disabled=!BD.hist.length||BD.over&&BD.ended;
+  const caught=BD.capt[BD.bottom].length;
+  setHUD(caught,caught,Math.floor(BD.hist.length/2)+1);
+  if(BD.status)$("bdStatus").textContent=BD.status;
+}
+function bdFresh(game){
+  BD.game=game;
+  BD.st=bdEng().newState();
+  BD.hist=[];BD.sel=-1;BD.targets=[];BD.last=null;BD.hintM=null;
+  BD.hintAt=null;BD.hintsUsed=0;BD.capt={w:[],b:[]};
+  BD.over=false;BD.ended=false;BD.heard={};BD.promoPending=null;
+  BD.rep={};BD.rep[bdEng().key(BD.st)]=1;
+  clearTimeout(BD.cpuT);
+  $("bdPromo").classList.remove("show");
+}
+function resetChess(){bdFresh("chess");bdIntroStatus();bdRender();}
+function resetCheckers(){bdFresh("checkers");bdIntroStatus();bdRender();}
+function bdIntroStatus(){
+  const names=bdNames();
+  if(BD.play==="robo")
+    bdSetStatus("You go first! Tap a piece to see where it can go. 💡 shows a good move.");
+  else if(BD.play==="local")
+    bdSetStatus(names.bot.name+" goes first — then "+names.top.name+"! Take turns on this screen.");
+  else if(BD.bottom==="w")
+    bdSetStatus("You go first! Tap a piece to see where it can go.");
+  else
+    bdSetStatus(bdOtherName()+" goes first — your pieces are at the bottom.");
+}
+function prepareBoardStart(game,opts){
+  opts=opts||{};
+  BD.game=game;
+  if(opts.boardGuest){
+    BD.play="online";BD.bottom="b";BD.modeSel="online";
+    BDNET.guestLeft=false;
+  }else if(BDNET.role==="host"&&BDNET.game===game){
+    BD.play="online";BD.bottom="w";BD.modeSel="online";
+  }else{
+    BD.play=BD.modeSel==="local"?"local":"robo";
+    BD.bottom="w";
+  }
+}
+function boardStartBlocked(game){
+  if(BDNET.role==="guest"&&BDNET.game===game){
+    sfx.bump();
+    bdShowLobby(BDNET.ok||BDNET.code||BDNET.typed.length
+      ?"room":"choose");
+    return true;
+  }
+  if(BD.modeSel==="online"&&
+     !(BDNET.role==="host"&&BDNET.game===game)){
+    sfx.bump();
+    bdShowLobby("choose");
+    return true;
+  }
+  return false;
+}
+function boardIntroOverlay(){
+  const btn=$("ovBtn");
+  if(BD.play==="online"&&BDNET.role==="guest"){
+    btn.textContent="⏳ Waiting for "+bdOtherName()+" to start…";
+    btn.disabled=true;
+  }else{
+    btn.disabled=false;
+    if(BD.play==="online"&&BDNET.role==="host"){
+      btn.textContent=BDNET.ok
+        ?"▶ Start together":"▶ Start — friend can join in";
+      bdSendLevel();
+    }
+  }
+}
+function boardOnStartPressed(){
+  if(BD.play==="online"&&BDNET.role==="guest")return true;
+  if(BD.play==="online"&&BDNET.role==="host"){
+    bdNetSend({t:"go",game:BD.game});
+    bdSendLevel();
+  }
+  bdCpuTurn();
+  return false;
+}
+const boardGuestWaiting=()=>isBoardGame(active)&&
+  BD.play==="online"&&BDNET.role==="guest";
+function boardLeaveGame(){
+  if(BD.play!=="online")return;
+  if(BDNET.role==="host")bdNetSend({t:"menu",game:BD.game});
+  else if(BDNET.role==="guest"){
+    BDNET.guestLeft=true;
+    bdNetSend({t:"leave-game",game:BD.game});
+  }
+}
+function bdPack(){
+  return {st:BD.st,hist:BD.hist,last:BD.last,capt:BD.capt,
+    over:BD.over,rep:BD.rep};
+}
+function bdApplyPack(g){
+  if(!g||!g.st||!Array.isArray(g.st.b)||g.st.b.length!==64)return false;
+  BD.st=g.st;
+  BD.hist=Array.isArray(g.hist)?g.hist:[];
+  BD.last=g.last||null;
+  BD.capt=g.capt&&g.capt.w&&g.capt.b?g.capt:{w:[],b:[]};
+  BD.over=!!g.over;BD.rep=g.rep||{};
+  BD.sel=-1;BD.targets=[];BD.hintM=null;BD.promoPending=null;
+  $("bdPromo").classList.remove("show");
+  return true;
+}
+function bdTap(s){
+  if(mode!=="playing"||BD.over||BD.promoPending)return;
+  if(!bdHumanTurn()){
+    if(BD.play==="robo")bdSetStatus("Robo is thinking… 🤔");
+    else if(BD.play==="online")
+      bdSetStatus("Wait for "+bdOtherName()+"! 🌐");
+    return;
+  }
+  const eng=bdEng(),st=BD.st;
+  const mv=BD.targets.find(m=>m.to===s);
+  if(mv){
+    if(BD.game==="chess"&&mv.promo&&
+       mv.p.toLowerCase()==="p"){
+      bdAskPromotion(mv);
+      return;
+    }
+    bdDoMove(mv);
+    return;
+  }
+  const p=st.b[s];
+  const col=BD.game==="chess"?CH.colOf(p):CK.colOf(p);
+  if(p&&col===st.turn){
+    BD.sel=s;
+    BD.targets=eng.legal(st).filter(m=>m.from===s);
+    sfx.pop();
+    if(BD.hintM&&s!==BD.hintM.from)BD.hintM=null;
+    if(BD.game==="chess"&&st.turn===BD.bottom){
+      const t=p.toLowerCase();
+      if(!BD.heard[t]){BD.heard[t]=1;bdSetStatus(BD_PHOW[t]);}
+      else if(!BD.targets.length)
+        bdSetStatus("The "+BD_PNAME[t]+" can't move right now.");
+    }else if(BD.game==="checkers"&&st.turn===BD.bottom){
+      const must=eng.legal(st).some(m=>m.caps.length);
+      if(must&&!BD.targets.length)
+        bdSetStatus("You have to catch! Use a glowing piece. ✨");
+      else if(!BD.heard.ck){
+        BD.heard.ck=1;
+        bdSetStatus(CK.isKing(p)
+          ?"A king! It can go forward and backward. 👑"
+          :"Step forward on the slant — jump over a piece to catch it!");
+      }
+    }
+    bdRender();
+    return;
+  }
+  BD.sel=-1;BD.targets=[];bdRender();
+}
+function bdAskPromotion(mv){
+  BD.promoPending=mv;
+  const W=mv.p==="P";
+  const row=$("bdPromoRow");
+  row.innerHTML=["q","r","b","n"].map(t=>{
+    const pc=W?t.toUpperCase():t;
+    return '<button type="button" data-promo="'+pc+'">'+
+      bdChessSvg(pc,"")+"<span>"+BD_PNAME[t]+"</span></button>";
+  }).join("");
+  $("bdPromo").classList.add("show");
+  row.querySelectorAll("[data-promo]").forEach(b=>
+    b.addEventListener("click",()=>{
+      const m=BD.promoPending;BD.promoPending=null;
+      $("bdPromo").classList.remove("show");
+      if(m){m.promo=b.dataset.promo;bdDoMove(m);}
+    }));
+}
+function bdDoMove(m,remote){
+  const eng=bdEng();
+  BD.hist.push(JSON.stringify(
+    {st:BD.st,last:BD.last,capt:BD.capt,rep:BD.rep}));
+  const prevBoard=BD.st.b;
+  BD.st=eng.make(BD.st,m);
+  BD.last={from:m.from,to:m.to};
+  BD.sel=-1;BD.targets=[];BD.hintM=null;
+  const mover=bdOpp(BD.st.turn);
+  if(BD.game==="chess"){
+    if(m.cap)BD.capt[mover].push(m.cap);
+  }else{
+    for(const x of m.caps)BD.capt[mover].push(prevBoard[x]);
+  }
+  const k=eng.key(BD.st);
+  BD.rep[k]=(BD.rep[k]||0)+1;
+  let info=eng.overInfo(BD.st);
+  if(!info.over&&BD.rep[k]>=3)
+    info={over:true,winner:"draw",reason:"repetition"};
+  BD.over=info.over;
+  if(BD.play==="online"&&!remote)
+    bdNetSend({t:"state",game:BD.game,level:level,g:bdPack(),
+      ev:{p:m.p,cap:m.cap||null,promo:m.promo||null,
+          caps:m.caps?m.caps.length:0}});
+  bdAfterMove(m,info,mover);
+}
+function bdAfterMove(m,info,mover){
+  const caught=BD.game==="chess"?!!m.cap:(m.caps&&m.caps.length>0);
+  if(caught)sfx.stomp();else sfx.pop();
+  const names=bdNames();
+  const nextName=BD.st.turn===BD.bottom?names.bot.name:names.top.name;
+  if(!info.over){
+    if(BD.game==="chess"&&CH.inCheck(BD.st)){
+      sfx.check();
+      bdSetStatus(BD.st.turn===BD.bottom
+        ?"Check! ⚠️ Your king is in danger — move him to safety!"
+        :"Check! ⚠️ "+nextName+"'s king is in danger!");
+    }else if(m.promo&&BD.game==="chess"){
+      sfx.powerup();
+      bdSetStatus("Wow! The pawn became a "+
+        BD_PNAME[m.promo.toLowerCase()]+"! 🎉 "+nextName+"'s turn.");
+    }else if(m.promo&&BD.game==="checkers"){
+      sfx.powerup();
+      bdSetStatus("King me! 👑 Now it can go both ways. "+
+        nextName+"'s turn.");
+    }else if(caught){
+      const n=BD.game==="checkers"?m.caps.length:1;
+      bdSetStatus(mover===BD.bottom
+        ?"Great catch! 🎉 "+(n>1?"You caught "+n+" pieces! ":"")+
+          nextName+"'s turn."
+        :nextName+"'s turn — a piece got caught!");
+    }else{
+      bdSetStatus(BD.play==="robo"&&BD.st.turn!==BD.bottom
+        ?"Robo is thinking… 🤔"
+        :nextName+"'s turn!");
+    }
+  }
+  bdRender();
+  if(info.over){
+    setTimeout(()=>bdEndGame(info),650);
+    return;
+  }
+  bdCpuTurn();
+}
+function bdStarsForWin(){
+  return BD.hintsUsed<=1?3:BD.hintsUsed<=4?2:1;
+}
+function bdEndGame(info){
+  if(BD.ended)return;
+  BD.ended=true;BD.over=true;
+  clearTimeout(BD.cpuT);
+  const names=bdNames();
+  const title=GAMES[BD.game].title;
+  const winName=info.winner==="draw"?null
+    :info.winner===BD.bottom?names.bot.name:names.top.name;
+  const reasonText=BD.game==="chess"
+    ?(info.reason==="checkmate"?"Checkmate! "
+      :info.reason==="stalemate"?"No moves left — it's a tie! "
+      :"It's a tie! ")
+    :(info.reason==="no moves"?"No moves left! "
+      :"Both sides are tired — it's a tie! ");
+  bdSetStatus(info.winner==="draw"
+    ?"🤝 A tie! Good game!"
+    :"🏆 "+winName+" wins!");
+  bdRender();
+  /* the online guest never records stars/passes (host paid) */
+  if(BD.play==="online"&&BDNET.role==="guest"){
+    mode="over";
+    if(info.winner===BD.bottom)sfx.win();else sfx.lose();
+    showOverlay(
+      info.winner==="draw"?"A tie! 🤝"
+        :info.winner===BD.bottom?"You win! 🏆"
+        :bdOtherName()+" wins! 🤝",
+      reasonText+"Great game with <b>"+
+        escapeHtml(bdOtherName())+"</b>!<br>"+
+        escapeHtml(bdOtherName())+" picks what's next…",
+      "⏳ Waiting for "+bdOtherName()+"…",()=>{},
+      "Levels",()=>{boardLeaveGame();goLevels(BD.game);},
+      info.winner===BD.bottom?3:info.winner==="draw"?2:undefined);
+    $("ovBtn").disabled=true;
+    return;
+  }
+  if(BD.play==="robo"){
+    if(info.winner===BD.bottom)
+      levelCleared(bdStarsForWin(),
+        "🏆 You beat <b>Robo</b> at "+title+"! "+reasonText+
+        (BD.hintsUsed?"💡 Hints used: <b>"+BD.hintsUsed+"</b>. "
+                     :"No hints — amazing! "));
+    else if(info.winner==="draw")
+      levelCleared(2,"🤝 A tie with <b>Robo</b>! "+reasonText+
+        "That counts — well played!");
+    else
+      levelFailed("Robo wins! 🤖",
+        reasonText+"Good game! Try again — the 💡 hint bulb can help.");
+    return;
+  }
+  if(BD.play==="local"){
+    if(info.winner===BD.bottom)
+      levelCleared(bdStarsForWin(),
+        "🏆 <b>"+escapeHtml(names.bot.name)+"</b> wins! "+reasonText);
+    else if(info.winner==="draw")
+      levelCleared(2,"🤝 A tie! "+reasonText+"Great game together!");
+    else
+      levelCleared(1,"🤝 <b>Grown-up</b> wins this time! "+
+        reasonText+"Great game together — rematch?");
+    return;
+  }
+  /* online host */
+  if(info.winner===BD.bottom)
+    levelCleared(bdStarsForWin(),
+      "🏆 You beat <b>"+escapeHtml(bdOtherName())+"</b>! "+reasonText);
+  else if(info.winner==="draw")
+    levelCleared(2,"🤝 A tie with <b>"+
+      escapeHtml(bdOtherName())+"</b>! "+reasonText);
+  else
+    levelFailed(bdOtherName()+" wins! 🤝",
+      reasonText+"Good game — pick a level for a rematch!");
+}
+function bdCpuTurn(){
+  clearTimeout(BD.cpuT);
+  if(BD.play!=="robo"||BD.over||!BD.st||
+     BD.st.turn===BD.bottom||view!=="game"||
+     !isBoardGame(active))return;
+  bdRender();
+  const ref=BD.st,game=BD.game;
+  BD.cpuT=setTimeout(()=>{
+    if(BD.st!==ref||BD.over||mode!=="playing"){
+      if(BD.st===ref&&!BD.over&&mode==="paused")
+        BD.cpuT=setTimeout(bdCpuTurn,600);
+      return;
+    }
+    const m=bdRoboMove(game,BD.st,level);
+    if(m&&BD.st===ref)bdDoMove(m);
+  },700);
+}
+$("bdBoard").addEventListener("pointerdown",e=>{
+  const q=e.target.closest(".bd-sq");
+  if(!q)return;
+  e.preventDefault();
+  bdTap(Number(q.dataset.s));
+});
+$("bdHint").addEventListener("click",()=>{
+  if(BD.over||!BD.st||BD.st.turn!==BD.bottom||mode!=="playing")
+    return;
+  if(!bdHintReady()){
+    sfx.bump();
+    bdSetStatus("The light bulb is sleeping this turn 💤 — you can do it! It wakes up next turn.");
+    return;
+  }
+  BD.hintAt=BD.hist.length;BD.hintsUsed++;
+  const btn=$("bdHint");
+  btn.disabled=true;btn.classList.add("thinking");
+  bdSetStatus("The light bulb is thinking… 💡");
+  setTimeout(()=>{
+    btn.classList.remove("thinking");
+    if(BD.over||BD.st.turn!==BD.bottom){bdRender();return;}
+    const m=bdBestMove(BD.game,BD.st);
+    if(!m){bdRender();return;}
+    BD.hintM=m;BD.sel=m.from;
+    BD.targets=bdEng().legal(BD.st).filter(x=>x.from===m.from);
+    sfx.key();
+    bdSetStatus(BD.game==="chess"
+      ?"Try your "+BD_PNAME[m.p.toLowerCase()]+
+       " — move it to the star! ⭐"+
+       (m.cap?" You can catch the "+BD_PNAME[m.cap.toLowerCase()]+"!":"")
+      :"Try the glowing piece — move it to the star! ⭐"+
+       (m.caps.length?" You can catch "+
+         (m.caps.length>1?m.caps.length+" pieces!":"a piece!"):""));
+    bdRender();
+  },60);
+});
+$("bdUndo").addEventListener("click",()=>{
+  if(!BD.hist.length||mode!=="playing")return;
+  clearTimeout(BD.cpuT);
+  const back=()=>{
+    const h=JSON.parse(BD.hist.pop());
+    BD.st=h.st;BD.last=h.last;BD.capt=h.capt;BD.rep=h.rep||{};
+  };
+  back();
+  if(BD.play==="robo")
+    while(BD.hist.length&&BD.st.turn!==BD.bottom)back();
+  BD.over=false;BD.ended=false;
+  BD.sel=-1;BD.targets=[];BD.hintM=null;
+  hideOverlay();
+  sfx.pop();
+  bdSetStatus("Take-back! ↩ "+bdNames()[
+    BD.st.turn===BD.bottom?"bot":"top"].name+"'s turn.");
+  bdRender();
+  if(BD.play==="online")
+    bdNetSend({t:"state",game:BD.game,level:level,g:bdPack(),
+      ev:null});
+  bdCpuTurn();
+});
+
+/* ---------------- players bar on the level picker ---------------- */
+function boardLevelSub(game){
+  if(BDNET.role==="guest"&&BDNET.game===game&&BDNET.ok)
+    return "🌐 With "+bdOtherName()+" — they pick the level, you join free!";
+  if(BDNET.role==="guest"&&BDNET.game===game)
+    return "🌐 Joining the room…";
+  if(BDNET.role==="host"&&BDNET.game===game&&BDNET.ok)
+    return "🌐 With "+bdOtherName()+" — pick a level together!";
+  if(BDNET.role==="host"&&BDNET.game===game)
+    return "🌐 Room open — friend can join any time";
+  return "";
+}
+function refreshBoardModeBar(game){
+  const bar=$("boardModeBar");if(!bar)return;
+  const show=isBoardGame(game);
+  bar.classList.toggle("show",show);
+  $("levelView").classList.toggle("board-levels",show);
+  if(show)
+    $("levelGrid").classList.toggle("guest-waiting",
+      BDNET.role==="guest"&&BDNET.game===game);
+  if(!show)return;
+  if(BDNET.role&&BDNET.game===game)BD.modeSel="online";
+  const sel=BD.modeSel;
+  const btns={robo:$("boardRoboBtn"),local:$("boardLocalBtn"),
+    online:$("boardOnlineBtn")};
+  for(const k of Object.keys(btns)){
+    btns[k].classList.toggle("sel",sel===k);
+    btns[k].setAttribute("aria-pressed",sel===k?"true":"false");
+  }
+  btns.online.textContent=
+    BDNET.role==="host"&&BDNET.game===game
+      ?(BDNET.ok?"🌐 With "+bdOtherName():"🌐 Room waiting…")
+    :BDNET.role==="guest"&&BDNET.game===game
+      ?(BDNET.ok?"🌐 With "+bdOtherName():"🌐 Joining…")
+      :"🌐 Two screens";
+  const note=$("boardModeNote");
+  const title=GAMES[game].title;
+  if(BDNET.role==="guest"&&BDNET.game===game&&BDNET.ok)
+    note.innerHTML="🌐 Connected with <b>"+
+      escapeHtml(bdOtherName())+"</b> — they pick the level and "+
+      "pay the 🎟️, you join <b>free</b>. Waiting…";
+  else if(BDNET.role==="guest"&&BDNET.game===game)
+    note.innerHTML="🌐 "+escapeHtml(BDNET.status||"Joining the room…");
+  else if(BDNET.role==="host"&&BDNET.game===game&&BDNET.ok)
+    note.innerHTML="🌐 Connected with <b>"+
+      escapeHtml(bdOtherName())+"</b> — pick a level! "+(allOpen()
+      ?"👑 Admin · all open — free play":"You pay the 🎟️")+
+      ", they join <b>free</b>.";
+  else if(BDNET.role==="host"&&BDNET.game===game)
+    note.innerHTML="🌐 Room open — tap <b>Two screens</b> for the "+
+      "QR code, join link and animals. Pick a level to start; "+
+      "your friend can join mid-game.";
+  else if(sel==="local")
+    note.innerHTML="🧑 <b>Together here</b> — you and a grown-up "+
+      "take turns on this screen. The level is Robo's strength "+
+      "for later!";
+  else if(sel==="online")
+    note.innerHTML="🌐 Tap <b>Two screens</b> to make or join a "+
+      title+" room on another device!";
+  else
+    note.innerHTML="🤖 <b>Play Robo</b> — each level makes Robo "+
+      "smarter. Tap 💡 in the game for a hint!";
+  const sub=boardLevelSub(game);
+  if(sub)$("levelSub").textContent=sub;
+}
+$("boardRoboBtn").addEventListener("click",()=>{
+  sfx.pop();
+  if(BDNET.role)boardNetStop(true);
+  BD.modeSel="robo";
+  if(isBoardGame(active))goLevels(active);
+});
+$("boardLocalBtn").addEventListener("click",()=>{
+  sfx.pop();
+  if(BDNET.role)boardNetStop(true);
+  BD.modeSel="local";
+  if(isBoardGame(active))goLevels(active);
+});
+$("boardOnlineBtn").addEventListener("click",()=>{
+  sfx.pop();
+  BD.modeSel="online";
+  if(BDNET.role&&BDNET.game!==active)boardNetStop(true);
+  bdShowLobby(BDNET.role?"room":"choose");
+  refreshBoardModeBar(active);
+});
+
+/* ---------------- two screens (PeerJS rooms) ---------------- */
+const bdPeerPrefix=game=>"goshas-games-"+game+"-";
+function bdJoinLink(game,code){
+  return MAZE_PORTAL_URL+"?"+game+"="+(code||[]).join("");
+}
+function bdJoinFromUrl(){
+  try{
+    const q=new URLSearchParams(location.search);
+    for(const game of["chess","checkers"]){
+      const raw=(q.get(game)||"").trim().toLowerCase();
+      if(/^[0-7]{3}$/.test(raw))
+        return {game:game,code:raw.split("").map(Number)};
+      const names=raw.split(/[-, ]+/).filter(Boolean);
+      if(names.length===3){
+        const code=names.map(n=>MAZE_ANIMAL_NAMES.indexOf(n));
+        if(code.every(i=>i>=0))return {game:game,code:code};
+      }
+    }
+  }catch(e){}
+  return null;
+}
+let bdPendingJoin=null;
+function boardAutoJoinFromLink(){
+  if(typeof SHOT!=="undefined"&&SHOT)return;
+  const join=bdPendingJoin||bdJoinFromUrl();
+  if(!join)return;
+  if(typeof activeProfile!=="function"||!activeProfile()){
+    bdPendingJoin=join; /* profile picker first, then join */
+    return;
+  }
+  bdPendingJoin=null;
+  if(BDNET.role==="guest"&&BDNET.game===join.game&&BDNET.code&&
+     BDNET.code.join("")===join.code.join(""))return;
+  try{
+    const q=new URLSearchParams(location.search);
+    q.delete("chess");q.delete("checkers");
+    const rest=q.toString();
+    history.replaceState(null,"",
+      location.pathname+(rest?"?"+rest:"")+location.hash);
+  }catch(e){}
+  if(BDNET.role)boardNetStop(true);
+  BD.modeSel="online";
+  goLevels(join.game);
+  BDNET.game=join.game;BDNET.role="guest";
+  BDNET.typed=join.code.slice();BDNET.code=join.code.slice();
+  BDNET.status="Joining the room…";BDNET.retrying=false;
+  BDNET.guestLeft=false;
+  bdShowLobby("room");refreshBoardModeBar(join.game);
+  bdNetJoin();
+}
+function bdShowLobby(view){
+  BDNET.view=view||(BDNET.role?"room":"choose");
+  if(!BDNET.game)BDNET.game=isBoardGame(active)?active:"chess";
+  $("boardLobbySheet").classList.add("show");
+  bdRenderLobby();
+}
+function hideBoardLobby(){
+  BDNET.view=null;
+  $("boardLobbySheet").classList.remove("show");
+}
+function bdRenderLobby(){
+  if(!BDNET.view)return;
+  const card=$("boardLobbyCard");
+  const game=BDNET.game||active;
+  const title=GAMES[game].title;
+  const me=escapeHtml(bdMyName());
+  const pieceIco=game==="chess"?"♞":"🔴";
+  let h="";
+  if(BDNET.view==="choose"){
+    h='<h3 id="boardLobbyTitle">🌐 Two screens</h3>'+
+      "<p>Play "+title+" together on two screens — one player "+
+      "on each device!<br>The host picks the level and pays "+
+      "the 🎟️ — the guest joins <b>free</b>.</p>"+
+      '<div class="mz-lobby-big">'+
+      '<button type="button" id="bdMakeRoom"><span class="mz-lobby-ico">'+
+      pieceIco+"</span>Make a room<small>Show a QR code + join "+
+      "link on this screen</small></button>"+
+      '<button type="button" id="bdJoinRoom"><span class="mz-lobby-ico">📱</span>'+
+      "Join a room<small>Scan their QR code, or tap their "+
+      "animals</small></button></div>"+
+      '<p class="mz-lobby-status">Playing as <b>'+me+"</b></p>"+
+      '<div class="row"><button type="button" class="btn" '+
+      'id="bdLobbyClose">Close</button></div>';
+  }else if(BDNET.role==="host"){
+    const code=BDNET.code
+      ?BDNET.code.map(i=>'<span aria-label="'+
+          MAZE_ANIMAL_NAMES[i]+'">'+MAZE_ANIMALS[i]+"</span>").join("")
+      :"<span></span><span></span><span></span>";
+    const link=BDNET.code?bdJoinLink(game,BDNET.code):"";
+    h='<h3 id="boardLobbyTitle">'+pieceIco+" Your room</h3>"+
+      "<p>Playing as <b>"+me+"</b>. On the other device, "+
+      "<b>scan the QR code</b> or open the join link — or tap "+
+      "<b>Two screens → Join a room</b> in "+title+
+      " and tap these animals:</p>"+
+      '<div class="mz-share"><div class="mz-qr" id="bdQrBox">'+
+      (BDNET.code
+        ?'<canvas id="bdQrCanvas" role="img" aria-label="QR code to join this '+title+' room"></canvas>'
+        :'<div class="mz-qr-fallback">Making your room…</div>')+
+      '</div><div class="mz-share-side">'+
+      '<div class="mz-code">'+code+"</div>"+
+      (BDNET.code
+        ?'<div class="mz-link-row">'+
+          '<input id="bdJoinLink" readonly value="'+link+
+          '" aria-label="Join link">'+
+          '<button type="button" class="btn" id="bdCopyLink">📋 Copy link</button></div>'+
+          "<p>Guest joins <b>free</b> — you pick the level and pay the 🎟️.</p>"
+        :"")+
+      "</div></div>"+
+      '<p class="mz-lobby-status" aria-live="polite">'+
+      escapeHtml(BDNET.status||"Waiting for the other player…")+
+      "</p>"+
+      '<div class="row">'+
+      '<button type="button" class="btn primary" id="bdLobbyPick"'+
+      (BDNET.code?"":" disabled")+">"+
+      (BDNET.ok?"▶ Pick a level together"
+               :"▶ Pick a level — friend can join in")+
+      "</button>"+
+      '<button type="button" class="btn" id="bdLobbyStop">Stop room</button>'+
+      '<button type="button" class="btn" id="bdLobbyClose">Close</button></div>';
+  }else{
+    const slots=[0,1,2].map(k=>"<span>"+
+      (BDNET.typed[k]!=null?MAZE_ANIMALS[BDNET.typed[k]]:"")+
+      "</span>").join("");
+    const zoo=!BDNET.ok&&BDNET.typed.length<3
+      ?'<div class="mz-zoo">'+MAZE_ANIMALS.map((a,i)=>
+          '<button type="button" data-bd-animal="'+i+
+          '" aria-label="'+MAZE_ANIMAL_NAMES[i]+'">'+a+
+          "</button>").join("")+"</div>":"";
+    h='<h3 id="boardLobbyTitle">📱 Join a room</h3>'+
+      "<p>Playing as <b>"+me+"</b>. Tap the 3 animals you see "+
+      "on the other screen:</p>"+
+      '<div class="mz-code">'+slots+"</div>"+zoo+
+      '<p class="mz-lobby-status" aria-live="polite">'+
+      escapeHtml(BDNET.status||
+        (BDNET.ok?"Connected! Waiting for "+bdOtherName()+
+          " to pick a level…":""))+"</p>"+
+      '<div class="row">'+
+      (BDNET.ok
+        ?'<button type="button" class="btn primary" disabled>'+
+          "⏳ Waiting for "+escapeHtml(bdOtherName())+
+          " to pick a level…</button>":"")+
+      '<button type="button" class="btn" id="bdLobbyStop">'+
+      (BDNET.ok?"Stop two screens":"Back")+"</button>"+
+      '<button type="button" class="btn" id="bdLobbyClose">Close</button></div>';
+  }
+  card.innerHTML=h;
+  const on=(id,fn)=>{const el=$(id);
+    if(el)el.addEventListener("click",fn);};
+  if(BDNET.role==="host"&&BDNET.code){
+    const link=bdJoinLink(game,BDNET.code);
+    const draw=()=>{
+      const cv2=$("bdQrCanvas");
+      if(!cv2||!BDNET.code||bdJoinLink(game,BDNET.code)!==link)
+        return;
+      try{mazeDrawQr(cv2,link);}
+      catch(e){
+        const box=$("bdQrBox");
+        if(box)box.innerHTML='<div class="mz-qr-fallback">QR '+
+          "code could not load — use the join link or the "+
+          "animals.</div>";
+      }
+    };
+    if(window.qrcode)draw();
+    else mazeLoadQr().then(draw).catch(()=>{
+      const box=$("bdQrBox");
+      if(box&&BDNET.code&&bdJoinLink(game,BDNET.code)===link)
+        box.innerHTML='<div class="mz-qr-fallback">QR code '+
+          "could not load — use the join link or the animals.</div>";
+    });
+    on("bdCopyLink",async()=>{
+      const btn=$("bdCopyLink"),input=$("bdJoinLink");
+      let copied=false;
+      try{await navigator.clipboard.writeText(link);copied=true;}
+      catch(e){
+        if(input){
+          input.focus();input.select();
+          try{copied=document.execCommand("copy");}catch(e2){}
+        }
+      }
+      if(btn){
+        btn.textContent=copied?"✅ Copied!":"Select + copy ↑";
+        setTimeout(()=>{const b=$("bdCopyLink");
+          if(b)b.textContent="📋 Copy link";},1800);
+      }
+      sfx.pop();
+    });
+  }
+  on("bdLobbyClose",()=>{sfx.pop();hideBoardLobby();});
+  on("bdMakeRoom",()=>{sfx.pop();bdNetHost(game);});
+  on("bdJoinRoom",()=>{
+    sfx.pop();
+    BDNET.game=game;BDNET.role="guest";BDNET.typed=[];
+    BDNET.code=null;BDNET.status="";BDNET.retrying=false;
+    BDNET.guestLeft=false;
+    bdShowLobby("room");refreshBoardModeBar(game);
+  });
+  on("bdLobbyPick",()=>{
+    sfx.pop();hideBoardLobby();refreshBoardModeBar(game);
+  });
+  on("bdLobbyStop",()=>{
+    sfx.pop();boardNetStop(true);
+    BD.modeSel="robo";
+    if(view==="levels"&&isBoardGame(active))goLevels(active);
+    bdShowLobby("choose");
+  });
+  card.querySelectorAll("[data-bd-animal]").forEach(b=>
+    b.addEventListener("click",()=>{
+      const i=Number(b.dataset.bdAnimal);
+      BDNET.typed.push(i);sfx.pop();
+      if(BDNET.typed.length>=3){
+        BDNET.code=BDNET.typed.slice(0,3);
+        BDNET.retrying=false;BDNET.guestLeft=false;
+        bdNetJoin();
+      }else bdRenderLobby();
+    }));
+}
+$("boardLobbySheet").addEventListener("click",e=>{
+  if(e.target.id==="boardLobbySheet")hideBoardLobby();
+});
+function bdNetSend(m){
+  if(BDNET.conn&&BDNET.conn.open){
+    try{BDNET.conn.send(m);}catch(e){}
+  }
+}
+async function bdNetHost(game){
+  boardNetStop(false);
+  BDNET.game=game;BDNET.role="host";BDNET.ok=false;
+  BDNET.other=null;BDNET.code=null;BDNET.typed=[];
+  BDNET.intentional=false;BDNET.status="Making a room…";
+  BD.modeSel="online";
+  bdShowLobby("room");refreshBoardModeBar(game);
+  try{await mazeLoadPeer();}
+  catch(e){
+    BDNET.status="Could not load the online helper. Is the internet on?";
+    bdRenderLobby();refreshBoardModeBar(game);return;
+  }
+  if(BDNET.role!=="host"||BDNET.game!==game)return;
+  const open=()=>{
+    if(BDNET.role!=="host")return;
+    BDNET.code=[0,0,0].map(()=>Math.floor(Math.random()*8));
+    let peer;
+    try{peer=new Peer(bdPeerPrefix(game)+BDNET.code.join(""));}
+    catch(e){
+      BDNET.status="Online play is not supported in this browser.";
+      bdRenderLobby();return;
+    }
+    BDNET.peer=peer;
+    peer.on("open",()=>{
+      if(BDNET.peer!==peer)return;
+      BDNET.status=BDNET.ok
+        ?"Connected with "+bdOtherName()+"!"
+        :"Waiting for the other player…";
+      bdRenderLobby();refreshBoardModeBar(game);
+    });
+    peer.on("connection",conn=>{
+      if(BDNET.peer===peer)bdNetAttach(conn);
+    });
+    peer.on("disconnected",()=>{
+      if(BDNET.peer===peer&&!peer.destroyed)
+        setTimeout(()=>{try{peer.reconnect();}catch(e){}},1500);
+    });
+    peer.on("error",err=>{
+      if(BDNET.peer!==peer)return;
+      if(err&&err.type==="unavailable-id"){
+        try{peer.destroy();}catch(e){}
+        open(); /* animal code taken: roll a new one */
+      }else if(!BDNET.ok){
+        BDNET.status="Could not reach the room server. Try again.";
+        bdRenderLobby();refreshBoardModeBar(game);
+      }
+    });
+  };
+  open();
+}
+async function bdNetJoin(){
+  const game=BDNET.game;
+  BDNET.role="guest";BDNET.intentional=false;
+  BDNET.status=BDNET.retrying
+    ?"Reconnecting to the room…":"Looking for the room…";
+  bdRenderLobby();refreshBoardModeBar(game);
+  try{await mazeLoadPeer();}
+  catch(e){
+    BDNET.status="Could not load the online helper. Is the internet on?";
+    BDNET.typed=[];bdRenderLobby();refreshBoardModeBar(game);
+    return;
+  }
+  if(BDNET.role!=="guest"||!BDNET.code)return;
+  if(!BDNET.peer||BDNET.peer.destroyed){
+    let peer;
+    try{peer=new Peer();}
+    catch(e){
+      BDNET.status="Online play is not supported in this browser.";
+      bdRenderLobby();return;
+    }
+    BDNET.peer=peer;
+    peer.on("error",err=>{
+      if(BDNET.peer!==peer||BDNET.ok)return;
+      if(err&&err.type==="peer-unavailable"){
+        if(!BDNET.retrying)bdJoinFail();
+      }else if(!BDNET.retrying){
+        BDNET.status="Could not reach the room server. Try again.";
+        BDNET.typed=[];bdRenderLobby();refreshBoardModeBar(game);
+      }
+    });
+    peer.on("disconnected",()=>{
+      if(BDNET.peer===peer&&!peer.destroyed)
+        setTimeout(()=>{try{peer.reconnect();}catch(e){}},1500);
+    });
+  }
+  const peer=BDNET.peer;
+  const go=()=>{
+    if(BDNET.peer!==peer||BDNET.role!=="guest"||!BDNET.code)
+      return;
+    bdNetAttach(peer.connect(
+      bdPeerPrefix(game)+BDNET.code.join(""),{reliable:true}));
+    clearTimeout(BDNET.joinTimer);
+    BDNET.joinTimer=setTimeout(()=>{
+      if(!BDNET.ok&&!BDNET.retrying)bdJoinFail();
+    },10000);
+  };
+  if(peer.open)go();else peer.once("open",go);
+}
+function bdJoinFail(){
+  if(BDNET.ok)return;
+  BDNET.typed=[];BDNET.code=null;
+  BDNET.status="No room with those animals. Try again!";
+  sfx.bump();bdRenderLobby();refreshBoardModeBar(BDNET.game);
+}
+function bdNetAttach(conn){
+  const old=BDNET.conn;
+  BDNET.conn=conn;
+  if(old&&old!==conn){try{old.close();}catch(e){}}
+  conn.on("open",()=>{
+    if(BDNET.conn!==conn)return;
+    BDNET.ok=true;BDNET.retrying=false;
+    clearTimeout(BDNET.joinTimer);
+    clearInterval(BDNET.retryTimer);
+    BDNET.status="Connected!";
+    bdNetSend({t:"hi",game:BDNET.game,name:bdMyName()});
+    bdRenderLobby();refreshBoardModeBar(BDNET.game);
+    if(view==="game"&&isBoardGame(active))bdRender();
+  });
+  conn.on("data",m=>{if(BDNET.conn===conn)bdNetOnMsg(m);});
+  conn.on("close",()=>{
+    if(BDNET.conn!==conn)return;
+    BDNET.conn=null;BDNET.ok=false;
+    if(!BDNET.intentional)bdNetLost();
+  });
+  conn.on("error",()=>{});
+}
+function bdNetLost(){
+  if(BDNET.role==="host"){
+    BDNET.status="Friend disconnected — waiting for them to rejoin…";
+    if(view==="game"&&isBoardGame(active))
+      bdSetStatus("🌐 "+bdOtherName()+
+        " disconnected — they can rejoin with the same animals!");
+  }else if(BDNET.role==="guest"){
+    BDNET.status="Lost the room. Trying again…";
+    if(view==="game"&&isBoardGame(active))
+      bdSetStatus("🌐 Connection lost — reconnecting…");
+    if(BDNET.code&&!BDNET.intentional){
+      BDNET.retrying=true;
+      clearInterval(BDNET.retryTimer);
+      BDNET.retryTimer=setInterval(()=>{
+        if(BDNET.ok||BDNET.role!=="guest"){
+          clearInterval(BDNET.retryTimer);return;
+        }
+        bdNetJoin();
+      },4000);
+    }
+  }
+  bdRenderLobby();refreshBoardModeBar(BDNET.game);
+  if(view==="game"&&isBoardGame(active))bdRender();
+}
+function boardNetStop(notify){
+  if(!BDNET.role&&!BDNET.peer&&!BDNET.conn)return;
+  if(notify)bdNetSend({t:"bye",game:BDNET.game});
+  BDNET.intentional=true;
+  clearTimeout(BDNET.joinTimer);
+  clearInterval(BDNET.retryTimer);
+  const conn=BDNET.conn,peer=BDNET.peer;
+  BDNET.conn=null;BDNET.peer=null;
+  try{if(conn)conn.close();}catch(e){}
+  try{if(peer)peer.destroy();}catch(e){}
+  BDNET.role=null;BDNET.ok=false;BDNET.other=null;
+  BDNET.code=null;BDNET.typed=[];BDNET.status="";
+  BDNET.retrying=false;BDNET.guestLeft=false;
+  if(BD.play==="online")BD.play="robo";
+  hideBoardLobby();
+  if(view==="levels"&&isBoardGame(active))
+    refreshBoardModeBar(active);
+}
+function bdSendLevel(){
+  if(BD.play!=="online"||BDNET.role!=="host"||!BDNET.ok)return;
+  bdNetSend({t:"lv",game:BD.game,level:level,g:bdPack(),
+    name:bdMyName(),started:mode==="playing"});
+}
+function bdNetOnMsg(m){
+  if(!m||typeof m!=="object"||!m.t)return;
+  if(m.game&&BDNET.game&&m.game!==BDNET.game)return;
+  if(m.t==="hi"){
+    const first=!BDNET.other;
+    BDNET.other={name:String(m.name||"Friend").slice(0,20)};
+    BDNET.status=BDNET.other.name+" is here!";
+    bdRenderLobby();refreshBoardModeBar(BDNET.game);
+    if(first)sfx.win();
+    if(BDNET.role==="host"){
+      if(view==="game"&&active===BDNET.game&&
+         BD.play==="online"){
+        /* late join / reconnect mid-game: drop them in */
+        bdSendLevel();
+        bdSetStatus("🌐 "+bdOtherName()+" joined the game!");
+        bdRender();
+      }else{
+        BDNET.status=BDNET.other.name+
+          " is here! Pick a level together.";
+        bdRenderLobby();
+      }
+    }
+    return;
+  }
+  if(m.t==="bye"){
+    const wasGuest=BDNET.role==="guest";
+    const game=BDNET.game;
+    const inGame=view==="game"&&active===game;
+    hideBoardLobby();
+    boardNetStop(false);
+    BD.modeSel="robo";
+    if(inGame){
+      bdSetStatus("🌐 The room closed.");
+      goLevels(game);
+    }else if(view==="levels"&&active===game)goLevels(game);
+    return;
+  }
+  if(BDNET.role==="guest"){
+    if(m.t==="lv"){
+      if(m.name)BDNET.other={name:String(m.name).slice(0,20)};
+      hideBoardLobby();
+      BDNET.guestLeft=false;
+      const lvl=Number.isInteger(m.level)&&m.level>=1&&m.level<=5
+        ?m.level:1;
+      if(view==="game"&&active===BDNET.game&&
+         BD.play==="online"&&level===lvl&&mode!=="over"){
+        if(m.g&&bdApplyPack(m.g))bdRender();
+        if(m.started&&mode==="intro"){
+          hideOverlay();mode="playing";
+        }
+        return;
+      }
+      startLevel(BDNET.game,lvl,{boardGuest:true,free:true});
+      if(m.g&&bdApplyPack(m.g)){
+        BD.ended=false;
+        bdIntroStatus();bdRender();
+      }
+      if(m.started){
+        hideOverlay();mode="playing";
+        bdSetStatus(BD.st&&BD.st.turn===BD.bottom
+          ?"Your turn!":"Wait for "+bdOtherName()+"! 🌐");
+        bdRender();
+      }
+    }else if(m.t==="go"){
+      if(view==="game"&&isBoardGame(active)&&mode!=="over"){
+        hideOverlay();mode="playing";
+        bdSetStatus(BD.st&&BD.st.turn===BD.bottom
+          ?"Your turn!":"Wait for "+bdOtherName()+"! 🌐");
+        bdRender();
+      }
+    }else if(m.t==="state"){
+      if(view!=="game"||active!==BDNET.game)return;
+      if(!bdApplyPack(m.g))return;
+      BD.ended=false;
+      const eng=bdEng();
+      let info=eng.overInfo(BD.st);
+      const k=eng.key(BD.st);
+      if(!info.over&&(BD.rep[k]||0)>=3)
+        info={over:true,winner:"draw",reason:"repetition"};
+      BD.over=info.over;
+      if(m.ev){
+        const mover=bdOpp(BD.st.turn);
+        bdAfterMove({p:m.ev.p,cap:m.ev.cap,promo:m.ev.promo,
+          caps:m.ev.caps?Array(m.ev.caps).fill(0):[]},
+          info,mover);
+      }else{
+        hideOverlay();
+        if(mode==="over")mode="playing";
+        bdSetStatus(BD.st.turn===BD.bottom
+          ?"Your turn!":"Wait for "+bdOtherName()+"! 🌐");
+        bdRender();
+      }
+    }else if(m.t==="menu"){
+      if(view==="game"&&active===BDNET.game)
+        goLevels(BDNET.game);
+      else refreshBoardModeBar(BDNET.game);
+    }
+    return;
+  }
+  if(BDNET.role==="host"){
+    if(m.t==="leave-game"){
+      BDNET.guestLeft=true;
+      if(view==="game"&&active===BDNET.game){
+        bdSetStatus("🌐 "+bdOtherName()+
+          " left this game — they can rejoin any time!");
+        bdRender();
+      }
+      BDNET.status=bdOtherName()+" is waiting in the levels.";
+      refreshBoardModeBar(BDNET.game);
+    }else if(m.t==="state"){
+      if(view!=="game"||active!==BDNET.game)return;
+      if(!bdApplyPack(m.g))return;
+      BD.ended=false;
+      const eng=bdEng();
+      let info=eng.overInfo(BD.st);
+      const k=eng.key(BD.st);
+      if(!info.over&&(BD.rep[k]||0)>=3)
+        info={over:true,winner:"draw",reason:"repetition"};
+      BD.over=info.over;
+      if(m.ev){
+        const mover=bdOpp(BD.st.turn);
+        bdAfterMove({p:m.ev.p,cap:m.ev.cap,promo:m.ev.promo,
+          caps:m.ev.caps?Array(m.ev.caps).fill(0):[]},
+          info,mover);
+      }else{
+        hideOverlay();
+        if(mode==="over")mode="playing";
+        bdSetStatus(BD.st.turn===BD.bottom
+          ?"Your turn!":"Wait for "+bdOtherName()+"! 🌐");
+        bdRender();
+      }
+    }
+  }
+}
+
+/* ---------------- screenshot mode ---------------- */
+function startShotBoard(){
+  const game=SHOT.game;
+  BD.modeSel="robo";BD.play="robo";BD.bottom="w";BD.game=game;
+  active=game;level=SHOT.level;elapsed=0;mode="intro";
+  $("gameTitle").textContent=GAMES[game].title;
+  $("gameSub").textContent="Level "+level+" · "+
+    GAMES[game].names[level-1];
+  $("hudLabelA").textContent=GAMES[game].labels[0];
+  $("hudLabelB").textContent=GAMES[game].labels[1];
+  cv.style.display="none";
+  $("powderCv").classList.remove("show");
+  $("memory").classList.remove("show");
+  $("math").classList.remove("show");
+  $("edu").classList.remove("show");
+  $("coder").classList.remove("show");
+  $("water").classList.remove("show");
+  const bg=$("boardGame");
+  bg.className="show "+game;
+  $("padPlatform").classList.remove("show");
+  $("padTurbo").classList.remove("show");
+  $("padCube").classList.remove("show");
+  $("padPowder").classList.remove("show");
+  $("padSnake").classList.remove("show");
+  $("padMaze").classList.remove("show");
+  $("enterBtn").classList.remove("show");
+  $("gameView").classList.remove("immersive","turbo","cube",
+    "powder","math","edu","maze","digger");
+  hideOverlay();hideUpdatePop();
+  document.title=GAMES[game].title+" — Level "+level+" · "+
+    GAMES[game].names[level-1]+" (screenshot)";
+  showView("game");
+  bdFresh(game);
+  /* pose a friendly mid-game: a few opening moves, then the
+     hint bulb's star on a good move */
+  const eng=bdEng();
+  const seq=game==="chess"
+    ?[[52,36],[12,28],[62,45],[1,18],[61,34],[8,16]]
+    :[[40,33],[17,24],[33,26],[24,31],[42,35],[11,18]];
+  for(const[from,to]of seq){
+    const m=eng.legal(BD.st)
+      .find(x=>x.from===from&&x.to===to);
+    if(!m)break;
+    BD.hist.push(JSON.stringify(
+      {st:BD.st,last:BD.last,capt:BD.capt,rep:BD.rep}));
+    const prev=BD.st.b;
+    BD.st=eng.make(BD.st,m);
+    BD.last={from:m.from,to:m.to};
+    const mover=bdOpp(BD.st.turn);
+    if(game==="chess"){if(m.cap)BD.capt[mover].push(m.cap);}
+    else for(const x of m.caps)BD.capt[mover].push(prev[x]);
+  }
+  BD.hintM=bdBestMove(game,BD.st);
+  if(BD.hintM){
+    BD.sel=BD.hintM.from;
+    BD.targets=eng.legal(BD.st)
+      .filter(x=>x.from===BD.hintM.from);
+  }
+  bdSetStatus(game==="chess"
+    ?"Your turn! Tap a piece — 💡 shows a good move."
+    :"Your turn! Jump over a piece to catch it! 💡");
+  bdRender();
+}
+/* small hook so the board games can be exercised in tests */
+if(typeof window!=="undefined"){
+  window.__gamePortalBoard={
+    state:()=>({game:BD.game,play:BD.play,bottom:BD.bottom,
+      turn:BD.st?BD.st.turn:null,over:BD.over,
+      hist:BD.hist.length,hintsUsed:BD.hintsUsed,
+      netRole:BDNET.role,netOk:BDNET.ok}),
+    legal:()=>BD.st?bdEng().legal(BD.st).length:0,
+    BD:BD,BDNET:BDNET,CH:CH,CK:CK};
+}
+
+/* ================================================================
+   GAME 16 — DIGGER CLASSIC
+   A classic-style digging game on a 15x10 field of dirt, with
+   the eight classic level layouts, exactly as in the
+   original game: the double emerald column and two bags over the
+   start tunnel (1), emeralds ringed by bags on the left (2),
+   the long central shaft with pairs of bags at the sides (3),
+   the letter-V tunnel (4), the perimeter ring with two emerald
+   blocks — 77 emeralds (5), many open tunnels and only 52
+   emeralds (6), a field full of 92 emeralds (7), and five
+   monsters at once (8). After level 8 the layouts loop harder
+   in the original (6-7-8, then 5-6-7-8); here the level picker
+   holds the eight layouts and each is harder than the last.
+   Drawn in the 1983 style with original pixel sprites: black
+   field, dark brown dirt, narrow black tunnels, green diamond
+   emeralds, red money bags, green Nobbins that turn into red
+   digging Hobbins, a recharging fireball, the cherry bonus
+   chase, and a classic score / lives bar over the field.
+   Scoring is the classic table: emerald 25 (eight in a row
+   +250), gold 500, monster shot or crushed 250, cherry 1000,
+   bonus eats 200/400/800/1600..., extra heart every 20000.
+   A level ends when every emerald is gone or every monster
+   is dead. Fun game: 1 pass per play, 2 to unlock + play.
+   ================================================================ */
+/* DIGGER-START */
+const DG={cols:15,rows:10,grid:[],bags:[],golds:[],enemies:[],
+  player:null,score:0,lives:3,deaths:0,emeraldTotal:0,emeraldLeft:0,
+  emeraldGot:0,streak:0,streakT:0,totalMonsters:0,spawned:0,killed:0,
+  maxOn:3,spawnT:0,cherry:false,bonusT:0,chain:0,fire:null,
+  fireT:0,fireMax:2,state:"ready",stateT:0,invulnT:0,held:null,latch:null,
+  popups:[],particles:[],hudLives:-1,nextLifeAt:20000,won:false,
+  start:{x:7,y:8},push:null,shake:0};
+const DIGGER_CFG=[
+  {monsters:6, maxOn:3,spawnEvery:4.5},
+  {monsters:7, maxOn:4,spawnEvery:4.2},
+  {monsters:8, maxOn:4,spawnEvery:3.9},
+  {monsters:9, maxOn:4,spawnEvery:3.6},
+  {monsters:10,maxOn:4,spawnEvery:3.3},
+  {monsters:11,maxOn:4,spawnEvery:3.0},
+  {monsters:12,maxOn:4,spawnEvery:2.7},
+  {monsters:13,maxOn:5,spawnEvery:2.4}];
+/* '#' dirt · 'E' emerald in dirt · 'B' money bag · '.' tunnel ·
+   'P' start. Monsters and the cherry enter at the top-right. */
+const DIGGER_LEVELS=[
+[ /* 1 — exact classic layout: double emerald columns, two bags over the start tunnel */
+  ".###B#####.....",
+  ".##EE##E##.#B##",
+  ".B#EE##E##.####",
+  ".##EEB#EB#.#EEE",
+  ".##EE##E##.#EEE",
+  "..#EE##E##.#EEE",
+  "#.####B#B#.####",
+  "#....#####.####",
+  "E###.#####.###E",
+  "EE##...P...##EE"],
+[ /* 2 — exact classic layout: emeralds on the left ringed by bags */
+  "......##B#B##..",
+  "#EE##.#######.#",
+  "#EE##.#EEEEE#.#",
+  "BEEB#.#EEEEE#.#",
+  "EEEE#.#######.#",
+  "EEEE#.#B##....#",
+  "#EE##.#EE#.####",
+  "#BB##.EEEE.#EE#",
+  "E####.#EE#.#EE#",
+  "EE###..P...####"],
+[ /* 3 — exact classic layout: central shafts, pairs of bags at the sides */
+  ".....B#B#B.....",
+  "EE##.#E#E#.#BB#",
+  "E###.#E#E#.#EE#",
+  "#BB#.#E#E#.EEEE",
+  "EEEE.#E#E#.EEEE",
+  "EEEE.......#EE#",
+  "#EE##E#.#E##EE#",
+  "#EE##E#.#E#####",
+  "E####E#.#E####E",
+  "EE###E#P#E###EE"],
+[ /* 4 — exact classic layout: the tunnel forms a letter V */
+  "..BEEEEBEEEEB..",
+  "E.##EEEEEEE##.E",
+  "E...#EEEEE#...E",
+  "E##.##EEE##.##E",
+  "###...#E#...###",
+  "##B##.#B#.##B##",
+  "##E##.EEE.##E##",
+  "#EEE#.....#EEE#",
+  "EEEEE#E.E#EEEEE",
+  "EEEEE#EPE#EEEEE"],
+[ /* 5 — exact classic layout: perimeter ring, two emerald blocks, 77 emeralds */
+  "...............",
+  ".BEEEEB.EEEEEE.",
+  ".EEEEEE.#EEBE#.",
+  ".#EEEE#.EEBEEE.",
+  ".EEEEEE.#EEEE#.",
+  ".#EEEE#.BEEEEE.",
+  ".EEBEEE.#EEEE#.",
+  ".#EEBE#.EEEEEE.",
+  ".EEEEEE.EEEEEE.",
+  ".......P......."],
+[ /* 6 — exact classic layout: many open tunnels, only 52 emeralds */
+  "...............",
+  ".EBEE.#.#.EEBE.",
+  ".EEE#.B.B.#EEE.",
+  ".EEE..#.#..EEE.",
+  ".EE#.#E.E#.#EE.",
+  ".EE..#E.E#..EE.",
+  ".E#.#EE.EE#.#E.",
+  ".E..BEE.EEB..E.",
+  ".E.EEEE.EEEE.E.",
+  ".......P......."],
+[ /* 7 — exact classic layout: a field full of 92 emeralds */
+  "..EEEEE.EEEEE..",
+  "#.EBEBE.EBEBE.#",
+  "B.EEEEE.EEEEE.B",
+  "E..EEEE.EEEE..E",
+  "EE.#EEE.EEE#.EE",
+  "EE...EE.EE...EE",
+  "EEEE.#E.E#.EEEE",
+  "EEEE..#.#..EEEE",
+  "EEEEE.#.#.EEEEE",
+  "EEEEE..P..EEEEE"],
+[ /* 8 — exact classic layout: five monsters at once */
+  "...............",
+  ".#EEBEEEEEBEE#.",
+  "...EEEEBEEEE...",
+  ".B.#EEEEEEE#.B.",
+  ".E...EEEEE...E.",
+  ".EEB.#EEE#.BEE.",
+  ".EEE...E...EEE.",
+  ".EEEE#.#.#EEEE.",
+  ".EEEEE.#.EEEEE.",
+  ".......P......."]];
+const DG_DIRS=[{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}];
+function dgCell(x,y){
+  if(x<0||y<0||x>=DG.cols||y>=DG.rows)return "#";
+  return DG.grid[y][x];
+}
+function dgIsDirt(x,y){const c=dgCell(x,y);return c==="#"||c==="E";}
+function dgBagAt(x,y){
+  return DG.bags.find(b=>b.state!=="gone"&&
+    Math.round(b.x)===x&&Math.round(b.y)===y)||null;
+}
+function dgGoldAt(x,y){
+  return DG.golds.find(g=>g.x===x&&g.y===y)||null;
+}
+function dgPopup(x,y,text,color){
+  DG.popups.push({x,y,text,color:color||"#ffe98a",t:0});
+}
+function dgBurst(x,y,color,n,speed){
+  for(let i=0;i<(n||10);i++){
+    const a=Math.random()*Math.PI*2,s=(speed||1.6)*(.4+Math.random());
+    DG.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,
+      t:0,life:.45+Math.random()*.4,size:.05+Math.random()*.07,color});
+  }
+}
+function dgAddScore(n,x,y,label){
+  DG.score+=n;
+  if(label)dgPopup(x,y,label);
+  if(DG.score>=DG.nextLifeAt){
+    DG.nextLifeAt+=20000;
+    if(DG.lives<5){DG.li

@@ -1,0 +1,1605 @@
+ves++;dgPopup(DG.player.x,DG.player.y-1,
+      "1UP","#ffe45e");sfx.oneup();}
+  }
+}
+function resetDigger(){
+  const cfg=DIGGER_CFG[level-1],map=DIGGER_LEVELS[level-1];
+  DG.cfg=cfg;DG.grid=[];DG.bags=[];DG.golds=[];DG.enemies=[];
+  DG.score=0;DG.lives=3;DG.deaths=0;DG.emeraldTotal=0;
+  DG.emeraldLeft=0;DG.emeraldGot=0;DG.streak=0;DG.streakT=0;
+  DG.totalMonsters=cfg.monsters;DG.spawned=0;DG.killed=0;
+  DG.maxOn=cfg.maxOn;DG.spawnT=1.4;DG.cherry=false;DG.bonusT=0;
+  DG.chain=0;DG.fire=null;DG.fireT=0;
+  DG.fireMax=2+0.22*(level-1); /* recharge slows as levels rise */
+  DG.state="ready";DG.stateT=1;DG.invulnT=0;DG.held=null;DG.latch=null;
+  DG.popups=[];DG.particles=[];DG.hudLives=-1;
+  DG.nextLifeAt=20000;DG.won=false;DG.push=null;DG.shake=0;
+  for(let y=0;y<DG.rows;y++){
+    DG.grid.push([]);
+    for(let x=0;x<DG.cols;x++){
+      let c=map[y][x];
+      if(c==="E"){DG.emeraldTotal++;DG.emeraldLeft++;}
+      if(c==="B"){DG.bags.push({x,y,state:"idle",t:0,vy:0,fall:0});c="#";}
+      if(c==="P"){DG.start={x,y};c=".";}
+      DG.grid[y].push(c);
+    }
+  }
+  DG.player={x:DG.start.x,y:DG.start.y,dir:null,want:null,
+    face:{x:-1,y:0},moving:false,digging:false,cellX:DG.start.x,
+    cellY:DG.start.y,anim:0};
+  updateDiggerHud();
+}
+/* ---- movement on the tile grid: actors travel centre to centre,
+   turn only at centres, and may reverse at any moment ---- */
+function dgAtCenter(a){
+  return Math.abs(a.x-Math.round(a.x))<1e-6&&
+         Math.abs(a.y-Math.round(a.y))<1e-6;
+}
+function dgPlayerCanEnter(x,y){
+  if(x<0||y<0||x>=DG.cols||y>=DG.rows)return false;
+  if(dgBagAt(x,y))return false;
+  return true;
+}
+function dgEnemyCanEnter(e,x,y){
+  if(x<0||y<0||x>=DG.cols||y>=DG.rows)return false;
+  const bag=dgBagAt(x,y);
+  if(bag&&bag.state==="falling")return false;
+  if(e.hobbin)return true; /* digs through dirt, eats what it finds */
+  return dgCell(x,y)==="."&&!bag;
+}
+function dgTryPush(dir){
+  const p=DG.player;
+  if(!dir||dir.y!==0)return false;
+  const bx=Math.round(p.x)+dir.x,by=Math.round(p.y);
+  const bag=dgBagAt(bx,by);
+  if(!bag||bag.state!=="idle")return false;
+  const tx=bx+dir.x,ty=by;
+  if(tx<0||tx>=DG.cols)return false;
+  if(dgCell(tx,ty)==="E"||dgBagAt(tx,ty)||dgGoldAt(tx,ty))return false;
+  if(DG.enemies.some(e=>Math.round(e.x)===tx&&Math.round(e.y)===ty))
+    return false;
+  if(DG.cherry&&tx===DG.cols-1&&ty===0)return false;
+  bag.state="push";bag.tx=tx;bag.ty=ty;
+  DG.push={bag,dir:{x:dir.x,y:0}};
+  return true;
+}
+function dgEnterCellPlayer(x,y){
+  const c=dgCell(x,y);
+  if(c==="E"){
+    DG.grid[y][x]=".";DG.emeraldLeft--;DG.emeraldGot++;
+    DG.streak=DG.streakT>0?DG.streak+1:1;DG.streakT=1.6;
+    dgAddScore(25,x,y,null);
+    dgBurst(x,y,"#5ee07f",7,1.3);sfx.coin();
+    if(DG.streak>=8){
+      DG.streak=0;dgAddScore(250,x,y-0.6,"+250");
+      sfx.powerup();
+    }
+    dgCheckWin();
+  }else if(c==="#"){
+    DG.grid[y][x]=".";
+    dgBurst(x,y,"#c98a4a",6,1.1);
+    if(typeof beep==="function")beep(140,.07,"triangle",.035,80);
+  }
+  const gold=dgGoldAt(x,y);
+  if(gold){
+    DG.golds=DG.golds.filter(g=>g!==gold);
+    dgAddScore(500,x,y,"+500");dgBurst(x,y,"#ffd23e",16,2);
+    sfx.crystal();
+  }
+  if(DG.cherry&&x===DG.cols-1&&y===0){
+    DG.cherry=false;
+    DG.bonusT=Math.max(5,15-1.33*(level-1));
+    DG.chain=0;
+    dgAddScore(1000,x,y,"+1000");
+    dgBurst(x,y,"#ff5d73",18,2.2);sfx.powerup();
+  }
+}
+function dgEnterCellEnemy(e,x,y){
+  const c=dgCell(x,y);
+  if(c==="E"&&e.hobbin){
+    DG.grid[y][x]=".";DG.emeraldLeft--;
+    dgBurst(x,y,"#5ee07f",6,1.2);
+    dgCheckWin();
+  }else if(c==="#"&&e.hobbin){
+    DG.grid[y][x]=".";
+    dgBurst(x,y,"#a06a35",5,1);
+  }
+  const bag=dgBagAt(x,y);
+  if(bag&&e.hobbin&&bag.state!=="falling"){
+    bag.state="gone"; /* a digging Hobbin destroys the bag */
+    dgBurst(x,y,"#e8c97a",12,1.8);sfx.bump();
+  }
+  const gold=dgGoldAt(x,y);
+  if(gold){DG.golds=DG.golds.filter(g=>g!==gold);
+    dgBurst(x,y,"#ffd23e",8,1.4);}
+}
+function dgMovePlayer(dt){
+  const p=DG.player;
+  p.want=DG.held||DG.latch;
+  if(p.want)p.face={x:p.want.x,y:p.want.y};
+  /* instant reverse, unless shoving a bag */
+  if(!DG.push&&p.dir&&p.want&&p.want.x===-p.dir.x&&p.want.y===-p.dir.y)
+    p.dir={x:p.want.x,y:p.want.y};
+  let remain=dt,guard=0;
+  p.moving=false;p.digging=false;
+  while(remain>0&&guard++<8){
+    if(dgAtCenter(p)){
+      p.x=Math.round(p.x);p.y=Math.round(p.y);
+      if(DG.push){ /* bag arrived: settle it, then decide anew */
+        const bag=DG.push.bag;
+        bag.x=bag.tx;bag.y=bag.ty;bag.state="idle";DG.push=null;
+        if(dgIsDirt(bag.x,bag.y))DG.grid[bag.y][bag.x]=".";
+      }
+      if(p.want){
+        const nx=p.x+p.want.x,ny=p.y+p.want.y;
+        if(dgPlayerCanEnter(nx,ny))p.dir={x:p.want.x,y:p.want.y};
+        else if(dgTryPush(p.want))p.dir={x:p.want.x,y:0};
+        else if(p.dir&&!dgPlayerCanEnter(p.x+p.dir.x,p.y+p.dir.y))
+          p.dir=null;
+      }else if(p.dir&&!dgPlayerCanEnter(p.x+p.dir.x,p.y+p.dir.y)){
+        p.dir=null;
+      }
+      if(!p.want&&!DG.push)p.dir=null; /* release = stop at centre */
+      if(!p.dir)break;
+      if(DG.latch&&p.dir.x===DG.latch.x&&p.dir.y===DG.latch.y)
+        DG.latch=null; /* tap spent: one tile, then stop */
+    }
+    const nextX=p.dir.x>0?Math.floor(p.x)+1:p.dir.x<0?Math.ceil(p.x)-1:p.x;
+    const nextY=p.dir.y>0?Math.floor(p.y)+1:p.dir.y<0?Math.ceil(p.y)-1:p.y;
+    const dist=Math.abs(nextX-p.x)+Math.abs(nextY-p.y);
+    const aheadX=Math.round(p.x+p.dir.x*.6),aheadY=Math.round(p.y+p.dir.y*.6);
+    const digging=dgIsDirt(aheadX,aheadY)&&!DG.push;
+    const speed=DG.push?1.6:digging?2.9:3.5; /* classic: digging is slower than tunnel driving */
+    const step=Math.min(dist,speed*remain);
+    p.x+=p.dir.x*step;p.y+=p.dir.y*step;
+    if(DG.push){DG.push.bag.x+=p.dir.x*step;DG.push.bag.y=p.y;}
+    p.moving=true;p.digging=digging;p.anim+=step;
+    remain-=step/speed;
+    const cx=Math.round(p.x),cy=Math.round(p.y);
+    if(cx!==p.cellX||cy!==p.cellY){
+      p.cellX=cx;p.cellY=cy;dgEnterCellPlayer(cx,cy);
+      if(DG.state!=="play")return;
+    }
+    if(step<dist)break;
+  }
+}
+/* BFS distances to the player: tunnels only for Nobbins,
+   through dirt (costly) for Hobbins */
+function dgDistMap(hobbin){
+  const N=DG.cols*DG.rows,dist=new Array(N).fill(1e9);
+  const px=Math.round(DG.player.x),py=Math.round(DG.player.y);
+  const q=[py*DG.cols+px];dist[q[0]]=0;
+  for(let head=0;head<q.length;head++){
+    const i=q[head],x=i%DG.cols,y=Math.floor(i/DG.cols);
+    for(const d of DG_DIRS){
+      const nx=x+d.x,ny=y+d.y;
+      if(nx<0||ny<0||nx>=DG.cols||ny>=DG.rows)continue;
+      const bag=dgBagAt(nx,ny);
+      if(bag&&!hobbin)continue;
+      if(!hobbin&&dgCell(nx,ny)!==".")continue;
+      const cost=hobbin&&dgIsDirt(nx,ny)?2.2:1;
+      const ni=ny*DG.cols+nx;
+      if(dist[i]+cost<dist[ni]){dist[ni]=dist[i]+cost;q.push(ni);}
+    }
+  }
+  return dist;
+}
+function dgEnemyDecide(e){
+  const cx=Math.round(e.x),cy=Math.round(e.y);
+  const opts=DG_DIRS.filter(d=>dgEnemyCanEnter(e,cx+d.x,cy+d.y));
+  if(!opts.length){e.dir=null;e.stuckT=(e.stuckT||0)+0.5;return;}
+  e.stuckT=0;
+  let pool=opts;
+  if(e.dir&&opts.length>1)
+    pool=opts.filter(d=>!(d.x===-e.dir.x&&d.y===-e.dir.y));
+  const dist=dgDistMap(e.hobbin);
+  const flee=DG.bonusT>0;
+  const chaseP=Math.min(.92,.42+.06*level);
+  let best=null,bestScore=flee?-1e18:1e18;
+  for(const d of pool){
+    const nx=cx+d.x,ny=cy+d.y;
+    let s=dist[ny*DG.cols+nx];
+    if(s>=1e8)s=flee?0:60+Math.abs(nx-DG.player.x)+Math.abs(ny-DG.player.y);
+    /* shy of standing under a wobbling / falling bag */
+    for(const b of DG.bags)
+      if((b.state==="wobble"||b.state==="falling")&&
+         Math.round(b.x)===nx&&b.y<ny)s+=flee?-6:6;
+    s+=(Math.random()-.5)*1.4; /* they are not perfect hunters */
+    if(flee?s>bestScore:s<bestScore){bestScore=s;best=d;}
+  }
+  if(!flee&&Math.random()>chaseP)
+    best=pool[Math.floor(Math.random()*pool.length)];
+  e.dir={x:best.x,y:best.y};e.face={x:best.x,y:best.y};
+}
+function dgMoveEnemy(e,dt){
+  let remain=dt,guard=0;
+  e.moving=false;
+  while(remain>0&&guard++<8){
+    if(dgAtCenter(e)){
+      e.x=Math.round(e.x);e.y=Math.round(e.y);
+      dgEnemyDecide(e);
+      if(!e.dir)break;
+    }
+    const nextX=e.dir.x>0?Math.floor(e.x)+1:e.dir.x<0?Math.ceil(e.x)-1:e.x;
+    const nextY=e.dir.y>0?Math.floor(e.y)+1:e.dir.y<0?Math.ceil(e.y)-1:e.y;
+    const dist=Math.abs(nextX-e.x)+Math.abs(nextY-e.y);
+    const aheadDirt=dgIsDirt(Math.round(e.x+e.dir.x*.6),Math.round(e.y+e.dir.y*.6));
+    const base=(2.0+.09*level+(e.hobbin?.25:0))*e.speedMul*(aheadDirt?.62:1)*(DG.bonusT>0?1.18:1);
+    const step=Math.min(dist,base*remain);
+    e.x+=e.dir.x*step;e.y+=e.dir.y*step;
+    e.moving=true;e.anim+=step;
+    remain-=step/base;
+    const cx=Math.round(e.x),cy=Math.round(e.y);
+    if(cx!==e.cellX||cy!==e.cellY){
+      e.cellX=cx;e.cellY=cy;dgEnterCellEnemy(e,cx,cy);
+    }
+    if(step<dist)break;
+  }
+}
+function dgSpawnEnemy(){
+  const sx=DG.cols-1,sy=0;
+  const busy=DG.enemies.some(e=>Math.hypot(e.x-sx,e.y-sy)<1.2)||
+    Math.hypot(DG.player.x-sx,DG.player.y-sy)<1.2;
+  if(busy){DG.spawnT=.6;return;}
+  DG.spawned++;
+  DG.enemies.push({x:sx,y:sy,dir:{x:-1,y:0},face:{x:-1,y:0},
+    hobbin:false,formT:Math.max(6,11+Math.random()*5-.5*level),
+    cellX:sx,cellY:sy,anim:Math.random()*6,moving:false,stuckT:0,
+    speedMul:.92+Math.random()*.13});
+  dgBurst(sx,sy,"#b8a6ff",8,1.2);
+  if(DG.spawned>=DG.totalMonsters&&!DG.cherry){
+    DG.cherry=true; /* the cherry appears at the entrance */
+    dgPopup(sx,sy+.8,"CHERRY!","#ff5d73");sfx.gate();
+  }
+}
+function dgKillEnemy(e,points,label){
+  DG.enemies=DG.enemies.filter(x=>x!==e);
+  DG.killed++;
+  dgAddScore(points,Math.round(e.x),Math.round(e.y),
+    label||("+"+points));
+  dgBurst(e.x,e.y,e.hobbin?"#ff5a4e":"#54ff7a",16,2.1);
+  sfx.stomp();
+  dgCheckWin();
+}
+function dgPlayerDie(cause){
+  if(DG.state!=="play"||DG.invulnT>0)return;
+  DG.lives--;DG.deaths++;DG.bonusT=0;DG.chain=0;DG.streak=0;
+  DG.fire=null;DG.held=null;DG.latch=null;DG.push=null;DG.shake=.45;
+  DG.state="dying";DG.stateT=1.15;
+  dgBurst(DG.player.x,DG.player.y,"#ff8a5c",22,2.4);
+  sfx.lose();updateDiggerHud();
+}
+function dgCheckWin(){
+  if(DG.state!=="play"&&DG.state!=="ready")return;
+  const allDead=DG.spawned>=DG.totalMonsters&&DG.enemies.length===0;
+  if(DG.emeraldLeft>0&&!allDead)return;
+  DG.state="won";DG.stateT=1.1;DG.won=true;DG.held=null;
+  sfx.win();
+}
+function diggerShoot(){
+  if(active!=="digger"||mode!=="playing"||DG.state!=="play")return false;
+  if(DG.fire||DG.fireT>0)return false;
+  const p=DG.player,f=p.face||{x:1,y:0};
+  DG.fire={x:p.x+f.x*.55,y:p.y+f.y*.55,dir:{x:f.x,y:f.y},t:0};
+  DG.fireT=DG.fireMax;
+  if(typeof beep==="function")beep(880,.16,"square",.05,240);
+  return true;
+}
+function setDiggerDir(x,y){
+  DG.held=(x===0&&y===0)?null:{x,y};
+  /* a quick tap still digs one tile: the latch holds the
+     direction until the machine sets off that way, even if the
+     finger lifts before the next frame; holding keeps digging
+     and releasing stops at the next centre */
+  if(DG.held){DG.latch={x,y};if(DG.player)DG.player.face={x,y};}
+}
+function dgBagSupported(b){
+  const bx=Math.round(b.x),by=Math.round(b.y);
+  if(by>=DG.rows-1)return true;
+  if(dgIsDirt(bx,by+1))return true;
+  if(dgGoldAt(bx,by+1))return true;
+  return DG.bags.some(o=>o!==b&&o.state!=="gone"&&
+    o.state!=="falling"&&Math.round(o.x)===bx&&
+    Math.round(o.y)===by+1);
+}
+function dgBagLandY(b){
+  const bx=Math.round(b.x);
+  let y=Math.max(Math.round(b.y),0);
+  while(y<DG.rows-1){
+    if(dgIsDirt(bx,y+1)||dgGoldAt(bx,y+1))break;
+    if(DG.bags.some(o=>o!==b&&o.state!=="gone"&&
+       o.state!=="falling"&&Math.round(o.x)===bx&&
+       Math.round(o.y)===y+1))break;
+    y++;
+  }
+  return y;
+}
+function dgUpdateBags(dt){
+  for(const b of DG.bags){
+    if(b.state==="idle"){
+      if(!dgBagSupported(b)){b.state="wobble";b.t=.8;} /* classic wobble before the drop */
+    }else if(b.state==="wobble"){
+      if(dgBagSupported(b)){b.state="idle";}
+      else{
+        b.t-=dt;
+        if(b.t<=0){b.state="falling";b.vy=0;b.fall=0;b.fromY=b.y;
+          if(typeof beep==="function")beep(300,.2,"sine",.04,90);}
+      }
+    }else if(b.state==="falling"){
+      b.vy=Math.min(9.5,b.vy+20*dt);
+      const landY=dgBagLandY(b);
+      b.y=Math.min(landY,b.y+b.vy*dt);
+      b.fall=b.y-b.fromY;
+      /* crush whatever is under the falling bag */
+      const p=DG.player;
+      if(DG.state==="play"&&Math.round(p.x)===Math.round(b.x)&&
+         p.y>b.y-.25&&p.y<b.y+1.05&&b.fall>.25)
+        dgPlayerDie("bag");
+      for(const e of DG.enemies.slice())
+        if(Math.round(e.x)===Math.round(b.x)&&
+           e.y>b.y-.25&&e.y<b.y+1.05&&b.fall>.25)
+          dgKillEnemy(e,250,"+250");
+      if(b.y>=landY){
+        b.y=landY;DG.shake=Math.max(DG.shake,.18);
+        if(b.fall>1){ /* fell more than one cell: burst open into gold */
+          b.state="gone";
+          if(!dgGoldAt(Math.round(b.x),landY))
+            DG.golds.push({x:Math.round(b.x),y:landY,
+              t:Math.max(8,14-.6*level)});
+          dgBurst(b.x,landY,"#ffd23e",18,2.1);sfx.thud();
+        }else{
+          b.state="idle";sfx.thud();
+          dgBurst(b.x,landY+.4,"#c98a4a",7,1.2);
+        }
+      }
+    }
+  }
+  DG.bags=DG.bags.filter(b=>b.state!=="gone");
+}
+function updateDigger(dt){
+  for(const p of DG.popups)p.t+=dt;
+  DG.popups=DG.popups.filter(p=>p.t<1.05);
+  for(const p of DG.particles){
+    p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=5*dt;
+  }
+  DG.particles=DG.particles.filter(p=>p.t<p.life);
+  DG.shake=Math.max(0,DG.shake-dt);
+  if(mode==="over")return;
+  if(DG.state==="ready"){
+    DG.stateT-=dt;
+    if(DG.stateT<=0)DG.state="play";
+    return;
+  }
+  if(DG.state==="dying"){
+    DG.stateT-=dt;
+    if(DG.stateT<=0){
+      if(DG.lives>0){
+        DG.player.x=DG.start.x;DG.player.y=DG.start.y;
+        DG.player.dir=null;DG.player.cellX=DG.start.x;
+        DG.player.cellY=DG.start.y;DG.player.face={x:-1,y:0};
+        DG.invulnT=2.5;DG.state="play";
+        dgEnterCellPlayer(DG.start.x,DG.start.y);
+      }else{
+        levelFailed("Out of hearts! 💔",
+          "The Nobbins got your Digger. Score: <b>"+
+          DG.score+"</b> · Emeralds: <b>"+DG.emeraldGot+" / "+
+          DG.emeraldTotal+"</b>.<br>Dig under a <b>money bag</b> "+
+          "and let it drop on them — or save your 🔥 fireball!");
+      }
+    }
+    return;
+  }
+  if(DG.state==="won"){
+    DG.stateT-=dt;
+    if(Math.random()<.35)
+      dgBurst(Math.random()*DG.cols,Math.random()*3,
+        ["#ffd23e","#5ee07f","#ff8ab0","#7cc6f7"][Math.floor(Math.random()*4)],
+        10,2);
+    if(DG.stateT<=0&&mode==="playing"){
+      const stars=DG.deaths===0?3:DG.deaths===1?2:1;
+      levelCleared(stars,
+        "Score: <b>"+DG.score+"</b> · Emeralds: <b>"+
+        DG.emeraldGot+" / "+DG.emeraldTotal+"</b> · Monsters: <b>"+
+        DG.killed+" / "+DG.totalMonsters+"</b>"+
+        (level>=8?"<br>🏆 All eight classic layouts cleared!":""));
+    }
+    return;
+  }
+  if(DG.state!=="play")return;
+  DG.invulnT=Math.max(0,DG.invulnT-dt);
+  DG.streakT=Math.max(0,DG.streakT-dt);
+  if(DG.streakT<=0)DG.streak=0;
+  DG.fireT=Math.max(0,DG.fireT-dt);
+  if(DG.bonusT>0)DG.bonusT=Math.max(0,DG.bonusT-dt);
+  /* monsters trickle in from the top-right entrance */
+  if(DG.spawned<DG.totalMonsters&&DG.enemies.length<DG.maxOn){
+    DG.spawnT-=dt;
+    if(DG.spawnT<=0){
+      dgSpawnEnemy();
+      DG.spawnT=DG.cfg.spawnEvery;
+    }
+  }
+  dgMovePlayer(dt);
+  if(DG.state!=="play")return;
+  for(const e of DG.enemies){
+    e.formT-=dt;
+    if(e.stuckT>1.4&&!e.hobbin){e.formT=0;e.stuckT=0;}
+    if(e.formT<=0){
+      e.hobbin=!e.hobbin;
+      e.formT=e.hobbin?7+Math.random()*4
+        :Math.max(6,11+Math.random()*5-.5*level);
+      dgBurst(e.x,e.y,e.hobbin?"#ff5a4e":"#54ff7a",10,1.5);
+      if(typeof beep==="function")
+        beep(e.hobbin?220:520,.18,"square",.04,e.hobbin?440:260);
+      /* turning back inside dirt: it digs its way out first */
+      if(!e.hobbin&&dgIsDirt(Math.round(e.x),Math.round(e.y)))
+        e.hobbin=true,e.formT=3;
+    }
+    dgMoveEnemy(e,dt);
+  }
+  dgUpdateBags(dt);
+  if(DG.state!=="play")return;
+  /* gold piles fade if you leave them lying */
+  for(const g of DG.golds)g.t-=dt;
+  DG.golds=DG.golds.filter(g=>g.t>0);
+  /* fireball flies straight along the tunnel */
+  if(DG.fire){
+    const f=DG.fire;f.t+=dt;
+    let alive=true,steps=3;
+    while(alive&&steps-->0){
+      f.x+=f.dir.x*9*dt/3;f.y+=f.dir.y*9*dt/3;
+      const cx=Math.round(f.x),cy=Math.round(f.y);
+      if(cx<0||cy<0||cx>=DG.cols||cy>=DG.rows||
+         dgIsDirt(cx,cy)||dgBagAt(cx,cy)){
+        dgBurst(f.x,f.y,"#ffb35c",8,1.4);alive=false;break;
+      }
+      for(const e of DG.enemies.slice())
+        if(Math.hypot(e.x-f.x,e.y-f.y)<.55){
+          dgKillEnemy(e,250,"+250");alive=false;break;
+        }
+    }
+    if(!alive||f.t>2.5)DG.fire=null;
+  }
+  /* touching a monster: eat it in bonus mode, else lose a heart */
+  for(const e of DG.enemies.slice()){
+    if(Math.hypot(e.x-DG.player.x,e.y-DG.player.y)<.55){
+      if(DG.bonusT>0){
+        const pts=Math.min(6400,200*Math.pow(2,DG.chain));
+        DG.chain++;
+        dgKillEnemy(e,pts,"+"+pts);
+      }else if(DG.invulnT<=0){
+        dgPlayerDie("monster");break;
+      }
+    }
+  }
+  updateDiggerHud();
+}
+function updateDiggerHud(){
+  if(!DG.grid.length)return;
+  setHUD(DG.score,DG.emeraldGot+" / "+DG.emeraldTotal,"");
+  if(DG.hudLives!==DG.lives||$("hudB").childElementCount!==3){
+    DG.hudLives=DG.lives;
+    let hearts="";
+    for(let i=0;i<3;i++)
+      hearts+='<span class="'+(i<DG.lives?"heart-on":"heart-off")+'">'+
+        HEART+"</span>";
+    $("hudB").innerHTML=hearts;
+  }
+  const sec=Math.floor(elapsed);
+  if(sec!==lastHudSec){lastHudSec=sec;$("hudTime").textContent=fmtTime(elapsed);}
+  const pct=DG.emeraldTotal?clamp(DG.emeraldGot/DG.emeraldTotal,0,1)*100:0;
+  $("hudProgressFill").style.width=pct.toFixed(1)+"%";
+  $("hudProgress").setAttribute("aria-valuenow",String(Math.round(pct)));
+  const fireBtn=$("dgFireBtn");
+  if(fireBtn){
+    const ready=!DG.fire&&DG.fireT<=0;
+    fireBtn.classList.toggle("charging",!ready);
+    fireBtn.style.setProperty("--dg-fire",
+      ready?"100%":Math.round((1-DG.fireT/DG.fireMax)*100)+"%");
+  }
+}
+/* Field layout: reserve the HUD at the top and, on touch
+   screens, the centred d-pad at the bottom (portrait phone:
+   the maze-style 104px clear zone above the fullscreen toast,
+   keys fitted into the leftover space) or bottom-right in
+   landscape, so arrows never cover the field. */
+function diggerLayout(){
+  const coarse=typeof window!=="undefined"&&window.matchMedia&&
+    window.matchMedia("(pointer:coarse)").matches;
+  const cw=(typeof cv!=="undefined"&&cv.clientWidth)||viewW;
+  const ch=(typeof cv!=="undefined"&&cv.clientHeight)||viewH;
+  const scale=cw/viewW||1;
+  const toU=px=>Math.ceil(px/scale);
+  const top=toU(cw<=460?142:88);
+  let left=14,right=14,bottom=toU(16),phonePortrait=false;
+  if(coarse){
+    const vmin=Math.min(cw,ch);
+    phonePortrait=ch>cw&&cw<=560;
+    const btn=phonePortrait?56:clamp(58,vmin*.1,80);
+    if(viewH>viewW){
+      bottom=phonePortrait?toU(btn*3+12+104+12):toU(btn*3+16+30);
+    }else{
+      right=toU(btn*3+16+36);
+    }
+  }
+  const availW=viewW-left-right,availH=viewH-top-bottom;
+  const cell=Math.max(8,Math.floor(Math.min(availW/DG.cols,
+                                            availH/DG.rows)));
+  const mw=cell*DG.cols,mh=cell*DG.rows;
+  const ox=Math.round(left+(availW-mw)/2);
+  let oy=Math.round(top+(availH-mh)/2);
+  if(phonePortrait){
+    oy=top;
+    const pad=document.getElementById("padDigger");
+    if(pad){
+      const padBottomRaw=parseFloat(getComputedStyle(pad).bottom);
+      const padBottom=isFinite(padBottomRaw)
+        ?Math.max(104,padBottomRaw):104;
+      const budget=ch-padBottom-(oy+mh)*scale-10;
+      const keyH=Math.max(56,Math.min(82,
+        Math.floor((budget-16)/3)))+"px";
+      if(pad.style.getPropertyValue("--dg-key-h")!==keyH)
+        pad.style.setProperty("--dg-key-h",keyH);
+    }
+  }
+  return {cell,ox,oy,mw,mh};
+}
+/* ---- classic pixel sprites (original redraws, 1983 style) ----
+   Sprites are small pixel maps in a flat CGA-like palette:
+   black field, dark brown dirt, bright green emeralds, red
+   money bags and Digger, green Nobbins, red Hobbins. */
+const DG_PX={
+  emerald:[
+    ".....D.....",
+    "....DGD....",
+    "...DGWGD...",
+    "..DGWWLGD..",
+    ".DGLLLLLGD.",
+    "DGLLLLLLLGD",
+    ".DGGGGGGGD.",
+    "..DGGGGGD..",
+    "...DGGGD...",
+    "....DGD....",
+    ".....D....."],
+  cherry:[
+    ".......GGG...",
+    "......G..LLG.",
+    ".....G....GG.",
+    "....G........",
+    "...G...G.....",
+    "..RRR.RRRR...",
+    ".RWRRRRWRRR..",
+    ".RRRRRRRRRR..",
+    "..RRRR.RRR...",
+    "...RR...RR..."],
+  gold:[
+    ".....YYYY.....",
+    "...YYWYYYYY...",
+    "..YYYYYYYYYY..",
+    ".YYOYYYYOYYYY.",
+    "YYYYYYYYYYYYYY",
+    "YYOYYOYYOYYOYY"],
+  fire:[
+    "...OOO...",
+    ".OOYYYOO.",
+    ".OYWWWYO.",
+    "OYWWWWWYO",
+    "OYWWWWWYO",
+    ".OYWWWYO.",
+    ".OOYYYOO.",
+    "...OOO..."],
+  grave:[
+    "...SSSSSS...",
+    "..SSSSSSSS..",
+    "..SSSSSSSS..",
+    "..SSSSSSSS..",
+    "..SSSSSSSS..",
+    "..SSSSSSSS..",
+    ".SSSSSSSSSS.",
+    "SSSSSSSSSSSS"],
+  /* Digger facing right: cyan cab with an eye, red body,
+     striped drill at the front, caterpillar track below.
+     Two frames: track wheels and drill stripes alternate. */
+  playerA:[
+    "....KKKKKK......",
+    "...KBBBBBBK.....",
+    "..KBWWKBBBK..Y..",
+    "..KBBBBBBBK.YYG.",
+    ".KRRRRRRRRK.YGG.",
+    "KRLRRRRRRRRKGGGG",
+    "KRRRRRRRRRRKGG..",
+    ".KRRRRRRRRK.YG..",
+    "..KKKKKKKKK..Y..",
+    ".KTTTTTTTTTTK...",
+    "KTTWTTWTTWTTK...",
+    ".KKKKKKKKKKK...."],
+  playerB:[
+    "....KKKKKK......",
+    "...KBBBBBBK.....",
+    "..KBWWKBBBK..G..",
+    "..KBBBBBBBK.GGY.",
+    ".KRRRRRRRRK.GYY.",
+    "KRLRRRRRRRRKYYYY",
+    "KRRRRRRRRRRKYY..",
+    ".KRRRRRRRRK.GY..",
+    "..KKKKKKKKK..G..",
+    ".KTTTTTTTTTTK...",
+    "KTWTTWTTWTTTK...",
+    ".KKKKKKKKKKK...."],
+  /* Nobbin / Hobbin: pointy-eared hobgoblin, two foot frames.
+     Palette swaps green (Nobbin) / red (Hobbin) / blue (bonus). */
+  enemyA:[
+    "KK..........KK",
+    "KCK........KCK",
+    ".KCCKKKKKKCCK.",
+    "..KCCCCCCCCK..",
+    ".KCCWWCCWWCCK.",
+    ".KCCWKCCWKCCK.",
+    "..KCCCCDDCCK..",
+    "..KCCKKKKKKCK..",
+    "...KCWKCWKCK..",
+    "...KCCCCCCCK..",
+    "..KCCKCCCKCCK.",
+    ".KK.KK...KK.KK"],
+  enemyB:[
+    "KK..........KK",
+    "KCK........KCK",
+    ".KCCKKKKKKCCK.",
+    "..KCCCCCCCCK..",
+    ".KCCWWCCWWCCK.",
+    ".KCCWKCCWKCCK.",
+    "..KCCCCDDCCK..",
+    "..KCCKKKKKKCK..",
+    "...KCWKCWKCK..",
+    "...KCCCCCCCK..",
+    "..KCCKCCCKCCK.",
+    "...KK.KK.KK..."]};
+function dgPx(map,pal,cx,cy,wPx,flip,rot){
+  const rows=map.length;
+  let cols=0;for(const r of map)cols=Math.max(cols,r.length);
+  const px=wPx/cols,hPx=px*rows;
+  ctx.save();ctx.translate(cx,cy);
+  if(rot)ctx.rotate(rot);
+  if(flip)ctx.scale(-1,1);
+  for(let y=0;y<rows;y++){
+    const row=map[y];
+    for(let x=0;x<row.length;x++){
+      const c=pal[row[x]];
+      if(!c)continue;
+      ctx.fillStyle=c;
+      ctx.fillRect(-wPx/2+x*px,-hPx/2+y*px,px+.6,px+.6);
+    }
+  }
+  ctx.restore();
+  return hPx;
+}
+function dgDrawEmerald(px,py,cell){
+  dgPx(DG_PX.emerald,
+    {D:"#045c22",G:"#00c93c",L:"#54ff7a",W:"#eaffea"},
+    px,py,cell*.74,false,0);
+}
+function dgDrawBag(px,py,cell,wobble,t){
+  const w=cell*.88,h=cell*.92;
+  const sway=wobble?Math.sin(t*24)*cell*.045:0;
+  ctx.save();ctx.translate(px+sway,py);
+  if(wobble)ctx.rotate(Math.sin(t*24)*.07);
+  /* stepped money-bag silhouette, flat red */
+  const pts=[[-.16,-.5],[.16,-.5],[.2,-.34],[.38,-.22],[.48,-.02],
+    [.46,.34],[.34,.5],[-.34,.5],[-.46,.34],[-.48,-.02],
+    [-.38,-.22],[-.2,-.34]];
+  ctx.beginPath();
+  pts.forEach(([ux,uy],i)=>{
+    if(i===0)ctx.moveTo(ux*w,uy*h);else ctx.lineTo(ux*w,uy*h);
+  });
+  ctx.closePath();
+  ctx.fillStyle="#d8112d";ctx.fill();
+  ctx.strokeStyle="#5c060f";ctx.lineWidth=Math.max(2,cell*.045);
+  ctx.lineJoin="miter";ctx.stroke();
+  /* tied neck + rope band */
+  ctx.fillStyle="#ff5a4e";
+  ctx.fillRect(-.13*w,-.5*h,.1*w,.16*h);
+  ctx.fillStyle="#d9a441";
+  ctx.fillRect(-.24*w,-.37*h,.48*w,.1*h);
+  ctx.fillStyle="#7a4d08";
+  ctx.fillRect(-.24*w,-.37*h,.48*w,Math.max(1.5,cell*.025));
+  ctx.fillRect(-.24*w,-.29*h,.48*w,Math.max(1.5,cell*.025));
+  /* pixel highlight down the left side */
+  ctx.fillStyle="#ff8a7a";
+  ctx.fillRect(-.36*w,-.12*h,.09*w,.34*h);
+  /* the $ sign */
+  ctx.font="900 "+Math.round(cell*.44)+"px 'Courier New',monospace";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.strokeStyle="#5c060f";ctx.lineWidth=Math.max(2,cell*.05);
+  ctx.strokeText("$",0,.16*h);
+  ctx.fillStyle="#ffe45e";ctx.fillText("$",0,.16*h);
+  ctx.restore();
+}
+function dgDrawGold(px,py,cell,t,gold){
+  if(gold.t<3&&Math.floor(t*6)%2===0)ctx.globalAlpha=.3;
+  dgPx(DG_PX.gold,{Y:"#ffd23e",W:"#fff3a3",O:"#b97a06"},
+    px,py+cell*.16,cell*.94,false,0);
+  ctx.globalAlpha=1;
+}
+function dgDrawCherry(px,py,cell){
+  dgPx(DG_PX.cherry,
+    {G:"#00a832",L:"#54ff7a",R:"#e8112d",W:"#ffd7de"},
+    px,py,cell*.9,false,0);
+}
+function dgDrawPlayer(px,py,cell,t){
+  const p=DG.player;
+  if(DG.state==="dying"){ /* classic tombstone */
+    dgPx(DG_PX.grave,{S:"#9a9a9a"},px,py+cell*.08,cell*.86,false,0);
+    ctx.font="900 "+Math.round(cell*.3)+"px 'Courier New',monospace";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillStyle="#2b2b2b";ctx.fillText("RIP",px,py-cell*.08);
+    return;
+  }
+  if(DG.invulnT>0&&DG.state==="play"&&Math.floor(t*8)%2===0)
+    ctx.globalAlpha=.4;
+  const frame=p.moving?Math.floor(p.anim*6)%2:0;
+  const map=frame?DG_PX.playerB:DG_PX.playerA;
+  const pal={K:"#101010",B:"#54e8ff",W:"#ffffff",R:"#e8112d",
+    L:"#ff8a7a",Y:"#ffe45e",G:"#b8b8b8",T:"#26262e"};
+  const f=p.face||{x:1,y:0};
+  if(f.x<0)dgPx(map,pal,px,py,cell*.96,true,0);
+  else if(f.y<0)dgPx(map,pal,px,py,cell*.96,false,-Math.PI/2);
+  else if(f.y>0)dgPx(map,pal,px,py,cell*.96,false,Math.PI/2);
+  else dgPx(map,pal,px,py,cell*.96,false,0);
+  ctx.globalAlpha=1;
+  /* fireball ready: a yellow spark at the drill tip */
+  if(DG.state==="play"&&!DG.fire&&DG.fireT<=0&&
+     Math.floor(t*4)%2===0){
+    ctx.fillStyle="#ffe45e";
+    const sx=px+f.x*cell*.56,sy=py+f.y*cell*.56,u=Math.max(2,cell*.07);
+    ctx.fillRect(sx-u/2,sy-u*1.6,u,u*3.2);
+    ctx.fillRect(sx-u*1.6,sy-u/2,u*3.2,u);
+  }
+}
+function dgDrawEnemy(e,px,py,cell,t){
+  const bonus=DG.bonusT>0;
+  const warn=e.formT<.8&&DG.state==="play";
+  const flash=warn&&Math.floor(t*10)%2===0;
+  const pal=flash?{K:"#101010",C:"#ffffff",D:"#b8b8b8",W:"#ffffff"}
+    :bonus?{K:"#0a1440",C:"#2456e8",D:"#7aa2ff",W:"#ffffff"}
+    :e.hobbin?{K:"#2b0208",C:"#e8112d",D:"#7a0a18",W:"#ffffff"}
+    :{K:"#032b10",C:"#00c93c",D:"#046a24",W:"#ffffff"};
+  const frame=e.moving?Math.floor(e.anim*7)%2:0;
+  const lookX=e.face.x*cell*.035,lookY=e.face.y*cell*.035;
+  dgPx(frame?DG_PX.enemyB:DG_PX.enemyA,pal,
+    px+lookX,py+lookY,cell*.92,e.face.x<0,0);
+  if(e.hobbin&&!bonus&&!flash){ /* angry Hobbin brows */
+    ctx.fillStyle="#2b0208";
+    const bw=cell*.2,bh=Math.max(2,cell*.055);
+    ctx.save();ctx.translate(px-cell*.17,py-cell*.3);ctx.rotate(.5);
+    ctx.fillRect(-bw/2,-bh/2,bw,bh);ctx.restore();
+    ctx.save();ctx.translate(px+cell*.17,py-cell*.3);ctx.rotate(-.5);
+    ctx.fillRect(-bw/2,-bh/2,bw,bh);ctx.restore();
+  }
+  if(bonus){ /* scared wavy mouth over the teeth */
+    ctx.fillStyle="#ffffff";
+    const u=Math.max(2,cell*.055);
+    for(let i=0;i<5;i++)
+      ctx.fillRect(px-cell*.2+i*cell*.1,py+cell*.16+((i%2)?-u:u*.4),u*1.5,u);
+  }
+}
+/* Classic top bar over the field: SCORE, emeralds, spare
+   Diggers for lives, monsters left, LEVEL (or BONUS timer),
+   and fireball recharge blocks. Pixel monospace on black. */
+function dgDrawTopBar(ox,oy,mw,cell,t){
+  const fs=Math.round(clamp(cell*.46,12,28));
+  const y=oy-cell*1.04,h=cell*.88;
+  ctx.fillStyle="#000";ctx.fillRect(ox-2,y,mw+4,h);
+  ctx.font="900 "+fs+"px 'Courier New',monospace";
+  ctx.textBaseline="middle";
+  const cy=y+h/2;
+  let x=ox+2;
+  ctx.textAlign="left";
+  ctx.fillStyle="#ffffff";ctx.fillText("SCORE",x,cy);
+  x+=ctx.measureText("SCORE ").width;
+  ctx.fillStyle="#ffe45e";
+  const score=String(DG.score).padStart(6,"0");
+  ctx.fillText(score,x,cy);
+  x+=ctx.measureText(score).width+fs*.7;
+  /* fireball recharge: four blocks, full = ready */
+  const frac=(!DG.fire&&DG.fireT<=0)?1:1-DG.fireT/DG.fireMax;
+  const bu=Math.max(3,fs*.34);
+  for(let i=0;i<4;i++){
+    ctx.fillStyle=frac>=(i+1)/4?"#ff7a1a":"#3a2410";
+    ctx.fillRect(x+i*(bu+2),cy-bu/2,bu,bu);
+  }
+  x+=4*(bu+2)+fs*.7;
+  /* emeralds collected */
+  dgDrawEmerald(x+fs*.32,cy,fs*1.05);
+  x+=fs*.75;
+  ctx.fillStyle="#54ff7a";
+  const em=DG.emeraldGot+"/"+DG.emeraldTotal;
+  ctx.fillText(em,x,cy);
+  x+=ctx.measureText(em).width+fs*.6;
+  if(DG.streak>=2){
+    ctx.fillStyle="#54ff7a";
+    ctx.fillText("x"+DG.streak,x,cy);
+    x+=ctx.measureText("x"+DG.streak).width+fs*.6;
+  }
+  /* right side: monsters left + LEVEL / BONUS; when the bar
+     sits up by the portal corner buttons, keep clear of them */
+  ctx.textAlign="right";
+  let rx=ox+mw-2-(oy<cell*2.4?cell*2.6:0);
+  if(DG.bonusT>0){
+    ctx.fillStyle=Math.floor(t*4)%2===0?"#ff5d73":"#ffe45e";
+    const bt="BONUS "+Math.ceil(DG.bonusT);
+    ctx.fillText(bt,rx,cy);
+    rx-=ctx.measureText(bt).width+fs*.8;
+  }else{
+    ctx.fillStyle="#54e8ff";
+    const lt="LEVEL "+level;
+    ctx.fillText(lt,rx,cy);
+    rx-=ctx.measureText(lt).width+fs*.8;
+  }
+  const left=DG.totalMonsters-DG.killed;
+  ctx.fillStyle="#54ff7a";
+  const mt="x"+left;
+  ctx.fillText(mt,rx,cy);
+  rx-=ctx.measureText(mt).width+fs*.15;
+  dgPx(DG_PX.enemyA,{K:"#032b10",C:"#00c93c",D:"#046a24",W:"#fff"},
+    rx-fs*.42,cy,fs*.95,false,0);
+  rx-=fs*1.1;
+  /* lives: little Diggers in the space between */
+  const lives=Math.max(0,Math.min(6,DG.lives));
+  const iconW=Math.min(cell*.72,Math.max(14,(rx-x)/Math.max(1,lives)));
+  const startX=x+Math.max(0,((rx-x)-iconW*lives)/2);
+  for(let i=0;i<lives;i++)
+    dgPx(DG_PX.playerA,
+      {K:"#101010",B:"#54e8ff",W:"#fff",R:"#e8112d",L:"#ff8a7a",
+       Y:"#ffe45e",G:"#b8b8b8",T:"#26262e"},
+      startX+iconW*(i+.5),cy,iconW*.94,false,0);
+}
+function drawDigger(t){
+  t=t||0;
+  ctx.setTransform(viewScale,0,0,viewScale,0,0);
+  ctx.fillStyle="#000";ctx.fillRect(0,0,viewW,viewH);
+  if(!DG.grid.length){ctx.setTransform(1,0,0,1,0,0);return;}
+  const {cell,ox,oy,mw,mh}=diggerLayout();
+  const shx=DG.shake>0?(Math.random()-.5)*DG.shake*14:0;
+  const shy=DG.shake>0?(Math.random()-.5)*DG.shake*14:0;
+  ctx.save();ctx.translate(shx,shy);
+  /* dirt field: flat dark brown with pixel speckles */
+  ctx.fillStyle="#5d2d0e";ctx.fillRect(ox,oy,mw,mh);
+  const dot=Math.max(2,cell*.07);
+  for(let y=0;y<DG.rows;y++)for(let x=0;x<DG.cols;x++){
+    const px=ox+x*cell,py=oy+y*cell;
+    for(let i=0;i<5;i++){
+      const sx=px+h1(x*131+y*17+i*41)*(cell-dot);
+      const sy=py+h1(x*71+y*113+i*29)*(cell-dot);
+      ctx.fillStyle=i%2?"#3d1c07":"#7d4218";
+      ctx.fillRect(sx,sy,dot,dot);
+    }
+  }
+  /* tunnels: narrow black corridors carved out of the dirt,
+     leaving dirt corners and a lighter tunnel edge, as in
+     the original */
+  const inset=cell*.14,edge=Math.max(2,cell*.045);
+  for(let y=0;y<DG.rows;y++)for(let x=0;x<DG.cols;x++){
+    if(DG.grid[y][x]!==".")continue;
+    const px=ox+x*cell,py=oy+y*cell;
+    ctx.fillStyle="#000";
+    ctx.fillRect(px+inset,py+inset,cell-2*inset,cell-2*inset);
+    if(dgCell(x-1,y)===".")ctx.fillRect(px,py+inset,inset,cell-2*inset);
+    if(dgCell(x+1,y)===".")ctx.fillRect(px+cell-inset,py+inset,inset,cell-2*inset);
+    if(dgCell(x,y-1)===".")ctx.fillRect(px+inset,py,cell-2*inset,inset);
+    if(dgCell(x,y+1)===".")ctx.fillRect(px+inset,py+cell-inset,cell-2*inset,inset);
+    ctx.fillStyle="#8a4d1c";
+    if(dgCell(x,y-1)!==".")ctx.fillRect(px+inset,py+inset-edge,cell-2*inset,edge);
+    if(dgCell(x,y+1)!==".")ctx.fillRect(px+inset,py+cell-inset,cell-2*inset,edge);
+    if(dgCell(x-1,y)!==".")ctx.fillRect(px+inset-edge,py+inset,edge,cell-2*inset);
+    if(dgCell(x+1,y)!==".")ctx.fillRect(px+cell-inset,py+inset,edge,cell-2*inset);
+  }
+  /* field border */
+  ctx.strokeStyle="#3d1c07";ctx.lineWidth=Math.max(2,cell*.06);
+  ctx.strokeRect(ox,oy,mw,mh);
+  for(let y=0;y<DG.rows;y++)for(let x=0;x<DG.cols;x++)
+    if(DG.grid[y][x]==="E")
+      dgDrawEmerald(ox+(x+.5)*cell,oy+(y+.5)*cell,cell);
+  if(DG.cherry)
+    dgDrawCherry(ox+(DG.cols-.5)*cell,oy+cell*.5,cell);
+  for(const g of DG.golds)
+    dgDrawGold(ox+(g.x+.5)*cell,oy+(g.y+.5)*cell,cell,t,g);
+  for(const b of DG.bags)
+    dgDrawBag(ox+(b.x+.5)*cell,oy+(b.y+.5)*cell,cell,
+      b.state==="wobble",t);
+  for(const e of DG.enemies)
+    dgDrawEnemy(e,ox+(e.x+.5)*cell,oy+(e.y+.5)*cell,cell,t);
+  if(DG.fire){
+    const f=DG.fire,fx=ox+(f.x+.5)*cell,fy=oy+(f.y+.5)*cell;
+    for(let i=2;i>=1;i--){ /* pixel trail */
+      ctx.fillStyle=i===1?"#ff7a1a":"#8a2a06";
+      const u=cell*(.34-i*.1);
+      ctx.fillRect(fx-f.dir.x*i*cell*.3-u/2,
+                   fy-f.dir.y*i*cell*.3-u/2,u,u);
+    }
+    dgPx(DG_PX.fire,{O:"#ff7a1a",Y:"#ffb52e",W:"#fff3a3"},
+      fx,fy,cell*.72,false,0);
+  }
+  dgDrawPlayer(ox+(DG.player.x+.5)*cell,oy+(DG.player.y+.5)*cell,cell,t);
+  /* square pixel particles + score popups */
+  for(const p of DG.particles){
+    ctx.globalAlpha=1-p.t/p.life;
+    ctx.fillStyle=p.color;
+    const u=Math.max(2,p.size*cell*1.6);
+    ctx.fillRect(ox+(p.x+.5)*cell-u/2,oy+(p.y+.5)*cell-u/2,u,u);
+  }
+  ctx.globalAlpha=1;
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  for(const p of DG.popups){
+    ctx.globalAlpha=1-p.t/1.05;
+    ctx.font="900 "+Math.round(clamp(cell*.52,13,30))+
+      "px 'Courier New',monospace";
+    const px=ox+(p.x+.5)*cell,py=oy+(p.y+.5)*cell-p.t*cell*.85;
+    ctx.strokeStyle="#000";
+    ctx.lineWidth=Math.max(3,cell*.09);ctx.lineJoin="miter";
+    ctx.strokeText(p.text,px,py);
+    ctx.fillStyle=p.color;ctx.fillText(p.text,px,py);
+  }
+  ctx.globalAlpha=1;
+  if((DG.state==="ready"&&mode==="playing")||
+     (DG.state==="won"&&mode==="playing")){
+    const txt=DG.state==="ready"?"READY!":"LEVEL CLEAR!";
+    ctx.font="900 "+Math.round(clamp(cell*1.0,24,52))+
+      "px 'Courier New',monospace";
+    const w2=ctx.measureText(txt).width;
+    const cx2=ox+mw/2,cy2=oy+mh/2;
+    ctx.fillStyle="#000";
+    ctx.fillRect(cx2-w2/2-cell*.4,cy2-cell*.55,w2+cell*.8,cell*1.1);
+    ctx.strokeStyle="#ffe45e";ctx.lineWidth=Math.max(2,cell*.06);
+    ctx.strokeRect(cx2-w2/2-cell*.4,cy2-cell*.55,w2+cell*.8,cell*1.1);
+    ctx.fillStyle="#ffe45e";ctx.fillText(txt,cx2,cy2+2);
+  }
+  ctx.restore();
+  dgDrawTopBar(ox,oy,mw,cell,t);
+  ctx.setTransform(1,0,0,1,0,0);
+}
+/* Screenshot mode for Digger: mid-dig with a tunnel trail, a
+   Nobbin and a digging Hobbin, a wobbling bag, gold and the
+   cherry waiting at the entrance. Frozen; nothing saved. */
+function startShotDigger(){
+  active="digger";level=SHOT.level;elapsed=0;mode="intro";
+  $("gameTitle").textContent=GAMES.digger.title;
+  $("gameSub").textContent="Level "+level;
+  cv.style.display="block";
+  $("memory").classList.remove("show");
+  $("math").classList.remove("show");
+  $("edu").classList.remove("show");
+  $("coder").classList.remove("show");
+  $("water").classList.remove("show");
+  $("padPlatform").classList.remove("show");
+  $("padTurbo").classList.remove("show");
+  $("padCube").classList.remove("show");
+  $("padPowder").classList.remove("show");
+  $("padSnake").classList.remove("show");
+  $("padMaze").classList.remove("show");
+  $("padDigger").classList.remove("show");
+  $("enterBtn").classList.remove("show");
+  $("gameView").classList.add("immersive","digger");
+  hideOverlay();hideUpdatePop();
+  document.title="Digger Classic — Level "+level+" · "+
+    GAMES.digger.names[level-1]+" (screenshot)";
+  showView("game");
+  resizeCanvas();
+  resetDigger();
+  DG.state="play";DG.score=3450;DG.cherry=true;
+  DG.spawned=DG.totalMonsters;DG.killed=DG.totalMonsters-2;
+  /* dig a trail from the start up into the emeralds */
+  const p=DG.player;
+  let x=DG.start.x,y=DG.start.y;
+  const trail=[[0,-1],[0,-1],[-1,0],[-1,0],[0,-1],[-1,0],[0,-1]];
+  for(const [dx,dy] of trail){
+    x=clamp(x+dx,0,DG.cols-1);y=clamp(y+dy,0,DG.rows-1);
+    if(DG.grid[y][x]==="E"){DG.emeraldLeft--;DG.emeraldGot++;}
+    if(!dgBagAt(x,y))DG.grid[y][x]=".";
+  }
+  p.x=x;p.y=y;p.cellX=x;p.cellY=y;p.face={x:-1,y:0};p.moving=true;
+  p.digging=true;
+  DG.enemies=[
+    {x:DG.cols-1,y:2,dir:{x:0,y:1},face:{x:0,y:1},hobbin:false,
+     formT:9,cellX:DG.cols-1,cellY:2,anim:2,moving:true,stuckT:0,
+     speedMul:1},
+    {x:clamp(x+4,0,DG.cols-1),y:clamp(y+1,0,DG.rows-1),
+     dir:{x:-1,y:0},face:{x:-1,y:0},hobbin:true,formT:8,
+     cellX:clamp(x+4,0,DG.cols-1),cellY:clamp(y+1,0,DG.rows-1),
+     anim:4,moving:true,stuckT:0,speedMul:1}];
+  if(DG.bags.length)DG.bags[0].state="wobble";
+  DG.golds.push({x:DG.start.x-2,y:DG.start.y,t:9});
+  DG.fire={x:p.x-1.4,y:p.y,dir:{x:-1,y:0},t:.2};
+  updateDiggerHud();
+  drawActive(performance.now()/1000);
+}
+/* small hook so Digger can be exercised in tests */
+if(typeof window!=="undefined"){
+  window.__gamePortalDigger={DG,DIGGER_LEVELS,DIGGER_CFG,
+    reset:resetDigger,update:updateDigger,shoot:diggerShoot,
+    setDir:setDiggerDir,draw:drawDigger};
+}
+/* DIGGER-END */
+
+/* ---------------- loop ---------------- */
+const RESET={platform:resetPlatform,turbo:resetTurbo,cube:resetCube,powder:resetPowder,math:resetMath,letters:resetEdu,logic:resetEdu,coder:resetCoder,water:resetWater,snake:resetSnake,breakout:resetBreakout,memory:resetMemory,maze:resetMaze,digger:resetDigger,chess:resetChess,checkers:resetCheckers};
+function drawActive(t){
+  if(active==="platform")drawPlatform(t);
+  else if(active==="turbo")drawTurbo(t);
+  else if(active==="cube")drawCube(t);
+  else if(active==="powder")drawPowder(t);
+  else if(active==="math")drawMath(t);
+  else if(active==="letters"||active==="logic")drawEdu(t);
+  else if(active==="coder")drawCoder(t);
+  else if(active==="water")drawWater(t);
+  else if(active==="snake")drawSnake(t);
+  else if(active==="breakout")drawBreakout(t);
+  else if(active==="maze")drawMaze(t);
+  else if(active==="digger")drawDigger(t);
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.033,(ts-lastTs)/1000||0);lastTs=ts;
+  if(SHOT){ /* frozen scene, ambient animation only */
+    if(view==="game"){
+      if(SHOT.game==="turbo"){
+        T.cam=clamp(T.cam,0,Math.max(0,T.levelW-viewW));
+      }else if(SHOT.game==="cube"){
+        CB.cam=clamp(CB.cam,0,Math.max(0,CB.cols*CTS-viewW));
+      }else if(isEdu(SHOT.game)||SHOT.game==="maze"||SHOT.game==="digger"){
+        /* question/maze stay put; ambient animation only */
+      }else{
+        P.cam=clamp(P.cam,0,Math.max(0,P.levelW-viewW));
+        P.camY=SHOT.under?U_FLOOR-viewH*.72
+          :level===29&&P.swimming&&P.swim
+          ?Math.max(surfaceCamY(),P.swim.floor-viewH+24)
+          :surfaceCamY();
+      }
+      drawActive(ts/1000);
+    }
+    return;
+  }
+  if(view!=="game")return;
+  if(active==="maze"&&typeof mazeNetTick==="function")mazeNetTick(dt);
+  if(mode==="playing"){
+    elapsed+=dt;
+    trackPlayTime(dt); /* usage stats: active minutes per game */
+    if(active==="platform")updatePlatform(dt);
+    else if(active==="turbo")updateTurbo(dt);
+    else if(active==="cube")updateCube(dt);
+    else if(active==="powder")updatePowder(dt);
+    else if(active==="math")updateMath(dt);
+    else if(active==="letters"||active==="logic")updateEdu(dt);
+    else if(active==="coder")updateCoder(dt);
+    else if(active==="water")updateWater(dt);
+    else if(active==="snake")updateSnake(dt);
+    else if(active==="breakout")updateBreakout(dt);
+    else if(active==="maze")updateMaze(dt);
+    else if(active==="digger")updateDigger(dt);
+  }else if(mode==="over"&&active==="platform"&&P.won){
+    updatePlatform(dt); /* Pip keeps celebrating behind the overlay */
+  }else if(mode==="over"&&active==="turbo"&&T.won){
+    updateTurbo(dt); /* Bolt keeps celebrating behind the overlay */
+  }else if(mode==="over"&&active==="cube"&&CB.won){
+    updateCube(dt); /* sparkles keep falling behind the overlay */
+  }else if(mode==="over"&&active==="powder"&&PR.won){
+    updatePowder(dt); /* rider coasts to the lodge behind the overlay */
+  }else if(mode==="over"&&active==="water"){
+    updateWater(dt); /* confetti keeps falling behind the overlay */
+  }else if(mode==="over"&&active==="maze"){
+    updateMaze(dt); /* confetti keeps falling behind the overlay */
+  }else if(mode==="over"&&active==="digger"){
+    updateDigger(dt); /* sparkles keep falling behind the overlay */
+  }
+  if(active==="platform"||active==="turbo"||active==="cube"||active==="powder"||active==="maze"||active==="digger")updatePlatformHud();
+  if(active!=="memory")drawActive(ts/1000);
+}
+
+/* ---------------- input ---------------- */
+const KEYMAP={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",
+              ArrowUp:"jump",KeyW:"jump",Space:"jump",
+              ArrowDown:"down",KeyS:"down",KeyE:"board",
+              ShiftLeft:"spin",ShiftRight:"spin",KeyX:"spin"};
+window.addEventListener("keydown",e=>{
+  /* typing a name / PIN: keys belong to the input, not the games */
+  if(e.target&&(e.target.tagName==="INPUT"||
+     e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT"))return;
+  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space"].includes(e.code))e.preventDefault();
+  if(SHOT||e.repeat)return; /* screenshot mode ignores gameplay input */
+  if($("profileSheet").classList.contains("show")||
+     $("statsSheet").classList.contains("show")){
+    if(e.code==="Escape"&&activeProfile()){
+      hideProfileSheet();hideStatsSheet();}
+    return;
+  }
+  if(view==="home"){
+    const order=["platform","turbo","cube","powder","math","letters","logic","coder","water","snake","breakout","memory","maze","digger","chess","checkers"];
+    if(/^Digit[0-9]$/.test(e.code))
+      goLevels(order[e.code==="Digit0"?9:Number(e.code.slice(-1))-1]);
+    return;
+  }
+  if($("keySheet").classList.contains("show")){
+    if(e.code==="Escape"){hideKeySheet();if(view==="game")goLevels(active);}
+    return;
+  }
+  if($("mazeLobbySheet").classList.contains("show")){
+    if(e.code==="Escape"&&typeof hideMazeLobby==="function")hideMazeLobby();
+    return;
+  }
+  if($("boardLobbySheet").classList.contains("show")){
+    if(e.code==="Escape"&&typeof hideBoardLobby==="function")hideBoardLobby();
+    return;
+  }
+  if(view==="levels"){
+    if(e.code==="Escape")goHome();
+    if(/^Digit[0-9]$/.test(e.code)){
+      const l=e.code==="Digit0"?10:Number(e.code.slice(-1));
+      if(l>=1&&l<=gameLevels(active))startLevel(active,l);
+    }
+    return;
+  }
+  /* game view */
+  if(e.code==="Escape"&&!document.fullscreenElement){
+    if(active==="maze"&&typeof mazeLeaveGame==="function")mazeLeaveGame();
+      if(typeof isBoardGame==="function"&&isBoardGame(active)&&typeof boardLeaveGame==="function")boardLeaveGame();
+    goLevels(active);return;}
+  if(e.code==="KeyP"){togglePause();return;}
+  if(e.code==="KeyF"){toggleFullscreen();return;}
+  if(mode==="intro"&&(e.code==="Space"||e.code==="Enter")){
+    if(active==="maze"&&typeof MZ!=="undefined"&&MZ.mode==="guest")return;
+    if(typeof isBoardGame==="function"&&isBoardGame(active)&&
+       typeof boardOnStartPressed==="function"&&
+       boardOnStartPressed())return;
+    hideOverlay();mode="playing";
+    if(active==="maze"&&typeof mazeHostGo==="function")mazeHostGo();
+    if(active==="math")speakMath(mathSpokenPrompt());
+    else if(active==="letters")speakMath(eduSpokenPrompt());
+    return;
+  }
+  if(active==="math"&&mode==="playing"&&["Digit1","Digit2","Digit3"].includes(e.code)){
+    const btn=$("mathAnswers").children[Number(e.code.slice(-1))-1];
+    if(btn)btn.click();
+    return;
+  }
+  if((active==="letters"||active==="logic")&&
+     mode==="playing"&&["Digit1","Digit2","Digit3","Digit4"].includes(e.code)){
+    const btn=$("eduChoices").children[Number(e.code.slice(-1))-1];
+    if(btn&&btn.classList.contains("edu-choice"))btn.click();
+    return;
+  }
+  if(active==="coder"&&mode==="playing"){
+    const d={ArrowUp:"up",KeyW:"up",ArrowDown:"down",KeyS:"down",
+             ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right"}[e.code];
+    if(d){coderAddStep(d);return;}
+    if(e.code==="Enter"||e.code==="Space"){coderRun();return;}
+    if(e.code==="Backspace"){coderUndo();return;}
+    if(e.code==="KeyR"&&level>=5){coderAddStep("loop");return;}
+    return;
+  }
+  if(active==="water"&&mode==="playing"){
+    if(e.code==="KeyH"){waterHint();return;}
+    if(e.code==="KeyR"){waterRestartPuzzle();return;}
+    return;
+  }
+  if(active==="snake"&&mode==="playing"){
+    const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],
+             ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];
+    if(d){setSnakeDir(d[0],d[1]);return;}
+  }
+  if(active==="digger"&&mode==="playing"){
+    /* hold arrows / WASD to dig (release stops at the next
+       centre); Space, X or F shoots the fireball */
+    const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],
+             ArrowLeft:[-1,0],KeyA:[-1,0],
+             ArrowRight:[1,0],KeyD:[1,0]}[e.code];
+    if(d){setDiggerDir(d[0],d[1]);return;}
+    if(e.code==="Space"||e.code==="KeyX"||e.code==="KeyF"){
+      diggerShoot();return;}
+  }
+  if(active==="maze"&&mode==="playing"){
+    /* arrows and WASD both steer your own Chomp (the second
+       player is online, on their own screen) */
+    const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],
+             ArrowLeft:[-1,0],KeyA:[-1,0],
+             ArrowRight:[1,0],KeyD:[1,0]}[e.code];
+    if(d){setMazeDir(d[0],d[1]);return;}
+  }
+  /* direction/action holds only register during play, so a key
+     held through the intro or pause can't start Pip unattended */
+  if(mode!=="playing")return;
+  if(active==="powder"){
+    /* Up / W = tuck and go faster (forward); Down / S = brake to a
+       stop. (keys.down is the internal "tuck" flag the physics reads.) */
+    const action=
+      e.code==="ArrowLeft"||e.code==="KeyA"?"left":
+      e.code==="ArrowRight"||e.code==="KeyD"?"right":
+      e.code==="ArrowUp"||e.code==="KeyW"||
+      e.code==="ShiftLeft"||e.code==="ShiftRight"?"down":
+      e.code==="ArrowDown"||e.code==="KeyS"?"brake":
+      e.code==="Space"?"jump":null;
+    if(action)pressInput("key:"+e.code,action);
+    return;
+  }
+  const k=KEYMAP[e.code];
+  if(k){
+    if((k==="jump"||k==="down"||k==="spin")&&active!=="platform"&&active!=="turbo"&&active!=="cube")return;
+    if(k==="board"&&active!=="platform"&&active!=="cube")return;
+    pressInput("key:"+e.code,k);
+  }
+});
+window.addEventListener("keyup",e=>{
+  if(e.code==="Space")e.preventDefault();
+  if(active==="digger"&&typeof DG!=="undefined"&&DG.held){
+    const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],
+             ArrowLeft:[-1,0],KeyA:[-1,0],
+             ArrowRight:[1,0],KeyD:[1,0]}[e.code];
+    if(d&&DG.held.x===d[0]&&DG.held.y===d[1])setDiggerDir(0,0);
+  }
+  /* release by physical key, whatever game is active now — the
+     source recorded at keydown knows which action it held, so
+     e.g. Powder's brake can't stick after switching games */
+  releaseInput("key:"+e.code);
+});
+/* multi-touch holds: every finger is its own tracked source, so
+   holding a direction with one thumb while tapping jump with the
+   other just works, releasing one never cancels the other — and
+   neither finger can pinch or double-tap zoom the page */
+document.querySelectorAll("[data-hold]").forEach(btn=>{
+  const k=btn.dataset.hold;
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    try{btn.setPointerCapture(e.pointerId);}catch(err){}
+    pressInput("ptr:"+e.pointerId,k,
+      {pointerId:e.pointerId,pointerType:e.pointerType,btn:btn});
+  });
+  const off=e=>{
+    e.preventDefault();
+    releasePointerInput(e.pointerId);
+    if(document.activeElement===btn)btn.blur();
+  };
+  btn.addEventListener("pointerup",off);
+  btn.addEventListener("pointercancel",off);
+  /* finger/mouse slid off the button (capture failed or was
+     released): that pointer no longer holds the direction */
+  btn.addEventListener("pointerleave",e=>releasePointerInput(e.pointerId));
+  btn.addEventListener("lostpointercapture",e=>releasePointerInput(e.pointerId));
+  btn.addEventListener("contextmenu",e=>{
+    e.preventDefault();releaseButtonInputs(btn);});
+});
+/* stuck-input safety net: a release can be swallowed by the
+   fullscreen toast, an OS gesture, a long-press menu or the
+   window losing focus. Catch the same release at window level,
+   fall back to touch/mouse end events, and drop every hold when
+   the page is hidden, blurred or flips fullscreen — Pip must
+   never keep moving with nobody holding anything. */
+window.addEventListener("pointerup",e=>releasePointerInput(e.pointerId),true);
+window.addEventListener("pointercancel",e=>releasePointerInput(e.pointerId),true);
+/* reconcile against the fingers actually on the glass: if more
+   touch holds are tracked than touches exist, the oldest ones
+   ended without a release ever arriving — drop them, so the
+   next tap on a direction always ends with Pip stopped */
+window.addEventListener("touchstart",e=>{
+  const touchSources=Array.from(inputSources.entries())
+    .filter(entry=>entry[1].pointerType==="touch");
+  let excess=touchSources.length-e.touches.length;
+  if(excess<=0)return;
+  for(const entry of touchSources){
+    if(excess--<=0)break;
+    inputSources.delete(entry[0]);
+  }
+  syncKeys();
+},true);
+window.addEventListener("touchend",e=>{
+  if(e.touches.length===0)releasePointerType("touch");},true);
+window.addEventListener("touchcancel",e=>{
+  if(e.touches.length===0)releasePointerType("touch");},true);
+window.addEventListener("mouseup",()=>releasePointerType("mouse"),true);
+document.addEventListener("mouseout",e=>{
+  if(!e.relatedTarget)releasePointerType("mouse");});
+window.addEventListener("blur",clearAllInputs);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)clearAllInputs();});
+document.addEventListener("fullscreenchange",clearAllInputs);
+document.addEventListener("webkitfullscreenchange",clearAllInputs);
+/* small hook so held-input behaviour can be exercised in tests */
+window.__gamePortalInput={keys:()=>Object.assign({},keys),
+  sources:()=>Array.from(inputSources.keys()),clear:clearAllInputs};
+/* contextual pipe button (touch): tap to sink down / pop back up */
+$("enterBtn").addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  if(active!=="platform"||mode!=="playing")return;
+  if(P.nearPortal)startPortal(P.nearPortal);
+  else if(P.nearPlane)startBoarding(P.plane);
+  else if(P.nearTrain)startBoarding(P.train);
+  else if(P.nearRocket)startBoarding(P.rocket);
+});
+$("enterBtn").addEventListener("contextmenu",e=>e.preventDefault());
+document.querySelectorAll("[data-dir]").forEach(btn=>{
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[btn.dataset.dir];
+    setSnakeDir(d[0],d[1]);
+  });
+});
+document.querySelectorAll("[data-mdir]").forEach(btn=>{
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[btn.dataset.mdir];
+    setMazeDir(d[0],d[1]);
+    btn.setPointerCapture&&e.pointerId!=null&&
+      btn.setPointerCapture(e.pointerId);
+  });
+  btn.addEventListener("contextmenu",e=>e.preventDefault());
+});
+/* Digger d-pad: hold an arrow to dig that way, release to stop
+   at the next centre; the FIRE button in the middle shoots.
+   Every finger is tracked, and a lost release can never leave
+   the Digger digging unattended. */
+const dgPadHeld=new Map();
+document.querySelectorAll("[data-ddir]").forEach(btn=>{
+  const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[btn.dataset.ddir];
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    try{btn.setPointerCapture(e.pointerId);}catch(err){}
+    dgPadHeld.set(e.pointerId,d);
+    setDiggerDir(d[0],d[1]);
+    btn.classList.add("held");
+  });
+  const off=e=>{
+    e.preventDefault();
+    const was=dgPadHeld.get(e.pointerId);
+    dgPadHeld.delete(e.pointerId);
+    btn.classList.remove("held");
+    if(was&&typeof DG!=="undefined"&&DG.held&&
+       DG.held.x===was[0]&&DG.held.y===was[1]){
+      const rest=[...dgPadHeld.values()].pop();
+      if(rest)setDiggerDir(rest[0],rest[1]);else setDiggerDir(0,0);
+    }
+    if(document.activeElement===btn)btn.blur();
+  };
+  btn.addEventListener("pointerup",off);
+  btn.addEventListener("pointercancel",off);
+  btn.addEventListener("pointerleave",off);
+  btn.addEventListener("lostpointercapture",off);
+  btn.addEventListener("contextmenu",e=>{e.preventDefault();off(e);});
+});
+$("dgFireBtn").addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  if(active==="digger"&&mode==="playing")diggerShoot();
+});
+$("dgFireBtn").addEventListener("contextmenu",e=>e.preventDefault());
+let swipeStart=null;
+function canvasPos(e){
+  const r=cv.getBoundingClientRect();
+  const scale=Math.min(r.width/W,r.height/H);
+  const ox=(r.width-W*scale)/2,oy=(r.height-H*scale)/2;
+  return {x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale};
+}
+let mazeSwipe=null;
+cv.addEventListener("pointermove",e=>{
+  if(active==="breakout"&&mode==="playing")
+    B.paddle.x=clamp(canvasPos(e).x-B.paddle.w/2,8,W-B.paddle.w-8);
+  /* Maze Muncher: steer by swiping anywhere on the maze — the
+     direction updates live as the finger moves, so one long
+     swipe can turn corners */
+  if(active==="maze"&&mode==="playing"&&mazeSwipe){
+    const dx=e.clientX-mazeSwipe.x,dy=e.clientY-mazeSwipe.y;
+    if(Math.max(Math.abs(dx),Math.abs(dy))>=26){
+      if(Math.abs(dx)>Math.abs(dy))setMazeDir(Math.sign(dx),0);
+      else setMazeDir(0,Math.sign(dy));
+      mazeSwipe={x:e.clientX,y:e.clientY};
+    }
+  }
+  /* Digger: swipe on the field to dig that way; lifting the
+     finger stops the machine at the next centre */
+  if(active==="digger"&&mode==="playing"&&mazeSwipe){
+    const dx=e.clientX-mazeSwipe.x,dy=e.clientY-mazeSwipe.y;
+    if(Math.max(Math.abs(dx),Math.abs(dy))>=22){
+      if(Math.abs(dx)>Math.abs(dy))setDiggerDir(Math.sign(dx),0);
+      else setDiggerDir(0,Math.sign(dy));
+      mazeSwipe={x:e.clientX,y:e.clientY};
+    }
+  }
+});
+cv.addEventListener("pointerdown",e=>{
+  swipeStart=canvasPos(e);
+  if(active==="maze"||active==="digger")mazeSwipe={x:e.clientX,y:e.clientY};
+  if(active==="breakout"&&mode==="playing")
+    B.paddle.x=clamp(swipeStart.x-B.paddle.w/2,8,W-B.paddle.w-8);
+});
+cv.addEventListener("pointerup",e=>{
+  if(active==="maze"){mazeSwipe=null;return;}
+  if(active==="digger"){mazeSwipe=null;setDiggerDir(0,0);return;}
+  if(active!=="snake"||!swipeStart||mode!=="playing")return;
+  const p=canvasPos(e),dx=p.x-swipeStart.x,dy=p.y-swipeStart.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+  if(Math.abs(dx)>Math.abs(dy))setSnakeDir(Math.sign(dx),0);
+  else setSnakeDir(0,Math.sign(dy));
+  swipeStart=null;
+});
+cv.addEventListener("pointercancel",()=>{mazeSwipe=null;
+  if(active==="digger")setDiggerDir(0,0);});
+
+/* ---------------- full screen by default ----------------
+   The portal always fills the viewport; opening a level also
+   requests true browser fullscreen from inside the user's tap.
+   Where the API is unavailable (iPhone Safari, embedded views)
+   the full-viewport layout is already edge-to-edge. */
+const gameEl=$("gameView");
+function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+async function enterFullscreen(){
+  if(isFullscreen())return;
+  try{
+    if(gameEl.requestFullscreen)await gameEl.requestFullscreen({navigationUI:"hide"});
+    else if(gameEl.webkitRequestFullscreen)gameEl.webkitRequestFullscreen();
+  }catch(e){/* full-viewport layout still fills the screen */}
+  /* Super Pip / Turbo Dash / learning games fill portrait and
+     landscape alike, so they never lock rotation; framed games
+     prefer landscape. */
+  try{
+    if(screen.orientation&&screen.orientation.lock&&active!=="platform"&&active!=="turbo"&&active!=="cube"&&active!=="powder"&&active!=="maze"&&active!=="digger"&&!isEdu(active))
+      await screen.orientation.lock("landscape");
+    else if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();
+  }catch(e){}
+}
+async function exitFullscreen(){
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+  if(isFullscreen()){
+    try{await (document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen());}catch(e){}
+  }
+}
+function toggleFullscreen(){if(SHOT)return;isFullscreen()?exitFullscreen():enterFullscreen();}
+cv.addEventListener("dblclick",()=>{if(active!=="cube")toggleFullscreen();}); /* cube: double-tap mines/builds */
+/* rotation / fullscreen / window size changes re-fit the scene */
+window.addEventListener("resize",resizeCanvas);
+window.addEventListener("orientationchange",()=>setTimeout(resizeCanvas,60));
+document.addEventListener("fullscreenchange",()=>setTimeout(resizeCanvas,60));
+if(window.visualViewport)window.visualViewport.addEventListener("resize",resizeCanvas);
+
+/* ---------------- no pinch / double-tap zoom ----------------
+   The viewport meta forbids user scaling and touch-action stops
+   double-tap zoom; these catch iOS Safari's gesture events and
+   multi-touch pinches that slip past both. Single taps, the game
+   touch controls and normal page panning are untouched. */
+["gesturestart","gesturechange","gestureend"].forEach(ev=>
+  document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{
+  if(e.touches.length>1)e.preventDefault();
+},{passive:false});
+
+/* ---------------- install as an app ---------------- */
+const isStandalone=window.matchMedia("(display-mode: fullscreen)").matches
+  ||window.matchMedia("(display-mode: standalone)").matches
+  ||window.navigator.standalone===true;
+if(isStandalone)document.body.classList.add("standalone");
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;});
+window.addEventListener("appinstalled",()=>{
+  deferredInstall=null;document.body.classList.add("standalone");hideInstallSheet();
+});
+function installSteps(){
+  const ua=navigator.userAgent;
+  const iOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(iOS)return [
+    "Tap the <b>Share</b> button in Safari (the square with an arrow pointing up).",
+    "Scroll down and tap <b>Add to Home Screen</b>.",
+    "Tap <b>Add</b> — Game Portal now sits on your home screen and opens full screen, like an app."];
+  if(/Android/.test(ua))return [
+    "Tap the <b>⋮ menu</b> in Chrome.",
+    "Tap <b>Install app</b> (or <b>Add to Home screen</b>).",
+    "Confirm with <b>Install</b> — it opens full screen from your home screen."];
+  return [
+    "Open your browser menu (or the install icon in the address bar).",
+    "Choose <b>Install Game Portal</b> / <b>Add to Home Screen</b>.",
+    "It opens in its own full-screen window, like a desktop app."];
+}
+function showInstallSheet(){
+  $("installSteps").innerHTML=installSteps().map(s=>"<li>"+s+"</li>").join("");
+  $("installGo").style.display=deferredInstall?"":"none";
+  $("installSheet").classList.add("show");
+  $("installClose").focus();
+}
+function hideInstallSheet(){$("installSheet").classList.remove("show");}
+async function onInstallClick(){
+  if(deferredInstall){
+    deferredInstall["prompt"]();
+    try{await deferredInstall.userChoice;}catch(e){}
+    deferredInstall=null;
+  }else showInstallSheet();
+}
+$("installBtn").addEventListener("click",onInstallClick);
+$("installGo").addEventListener("click",()=>{hideInstallSheet();onInstallClick();});
+$("installClose").addEventListener("click",hideInstallSheet);
+$("installSheet").addEventListener("click",e=>{if(e.target.id==="installSheet")hideInstallSheet();});
+
+/* ---------------- new-version checker ----------------
+   The deployment stamps the app-version meta with a build hash
+   and publishes a matching /version.json. We poll it (and nudge
+   any service worker) about once a minute, when the tab becomes
+   visible again, and on focus. A mismatch shows a friendly popup
+   — never an auto-reload, especially not mid-game. Where
+   version.json doesn't exist (e.g. inside Muse) or we're
+   offline, this fails silently. Stars live in localStorage and
+   survive the refresh untouched. */
+const APP_VERSION=(document.querySelector('meta[name="app-version"]')||{}).content||"dev";
+let updateAvailable=false,updateSnoozeUntil=0,swRegistration=null;
+function showUpdatePop(){
+  if(SHOT)return; /* never cover a screenshot */
+  const pop=$("updatePop");
+  pop.classList.toggle("compact",view==="game");
+  pop.classList.add("show");
+  pop.setAttribute("aria-hidden","false");
+}
+function hideUpdatePop(){
+  const pop=$("updatePop");
+  pop.classList.remove("show");
+  pop.setAttribute("aria-hidden","true");
+}
+function maybeShowUpdate(fromHome){
+  if(!updateAvailable)return;
+  if(!fromHome&&Date.now()<updateSnoozeUntil)return;
+  showUpdatePop();
+}
+function markUpdateAvailable(){
+  updateAvailable=true;
+  maybeShowUpdate(false);
+}
+async function checkForUpdate(){
+  if(SHOT)return;
+  if(swRegistration){
+    try{await swRegistration.update();}catch(e){/* offline: ignore */}
+  }
+  try{
+    const res=await fetch("/version.json?t="+Date.now(),{cache:"no-store"});
+    if(!res.ok)return;
+    const data=await res.json();
+    if(data&&data.version!=null&&String(data.version)!==String(APP_VERSION))
+      markUpdateAvailable();
+    else if(updateAvailable)maybeShowUpdate(false); /* snooze expired */
+  }catch(e){/* no version.json / offline / not JSON: stay quiet */}
+}
+$("updateRefresh").addEventListener("click",()=>{location.reload();});
+$("updateLater").addEventListener("click",()=>{
+  updateSnoozeUntil=Date.now()+10*60*1000; /* snooze ~10 minutes */
+  hideUpdatePop();
+});
+if("serviceWorker" in navigator){
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.getRegistration().then(reg=>{
+    if(!reg)return;
+    swRegistration=reg;
+    reg.addEventListener("updatefound",()=>{
+      const installing=reg.installing;
+      if(!installing)return;
+      installing.addEventListener("statechange",()=>{
+        if(installing.state==="installed"&&navigator.serviceWorker.controller)
+          markUpdateAvailable();
+      });
+    });
+  }).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(hadController)markUpdateAvailable();
+  });
+}
+setInterval(checkForUpdate,60000);
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible")checkForUpdate();
+  else{flushStats(); /* play time stops while hidden; push now */
+    const p=activeProfile();
+    if(p&&cloudConfigured())pushProfileCloud(p);}
+});
+window.addEventListener("focus",checkForUpdate);
+setTimeout(checkForUpdate,3500);
+/* small hook so the popup can be exercised in tests */
+window.__gamePortalUpdate={check:checkForUpdate,version:APP_VERSION,
+  simulate:()=>{updateAvailable=true;updateSnoozeUntil=0;showUpdatePop();}};
+
+refreshHome();
+initProfiles(); /* profile picker on first open; cloud flush/pull */
+if(SHOT)startShot();
+/* ?join=NNN link: auto-open Maze Muncher and join the room
+   (waits for the profile pick if nobody is chosen yet) */
+else{
+  if(typeof mazeAutoJoinFromLink==="function")mazeAutoJoinFromLink();
+  if(typeof boardAutoJoinFromLink==="function")boardAutoJoinFromLink();
+}
+requestAnimationFrame(frame);
