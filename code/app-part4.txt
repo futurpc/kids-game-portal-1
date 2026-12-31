@@ -1,7 +1,4 @@
-topX:3680,cruiseY:198}};
-  }
-  if(lvl===15){ /* Jerusalem: train through the hills, golden stone city */
-    ground(-60,1760,"station");
+ ground(-60,1760,"station");
     ground(3860,1500,"stone",280);ground(5440,1500,"stone",280);
     rail(5320,170);
     sign(200,292,"TEL AVIV","תל אביב · 🚆","#1d8fa8");
@@ -1267,4 +1264,7 @@ function refreshEnterBtn(){
       btn.textContent="✈";
       btn.setAttribute("aria-label","Board the plane to "+P.plane.dest);
     }else if(train){
-      b
+      btn.textContent="🚆";
+      btn.setAttribute("aria-label","Board the train to "+P.train.dest);
+    }else{
+      btn.textContent=P.nearPortal.dir==

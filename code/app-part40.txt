@@ -1,33 +1,4 @@
-p.digging=true;
-  DG.enemies=[
-    {x:DG.cols-1,y:2,dir:{x:0,y:1},face:{x:0,y:1},hobbin:false,
-     formT:9,cellX:DG.cols-1,cellY:2,anim:2,moving:true,stuckT:0,
-     speedMul:1},
-    {x:clamp(x+4,0,DG.cols-1),y:clamp(y+1,0,DG.rows-1),
-     dir:{x:-1,y:0},face:{x:-1,y:0},hobbin:true,formT:8,
-     cellX:clamp(x+4,0,DG.cols-1),cellY:clamp(y+1,0,DG.rows-1),
-     anim:4,moving:true,stuckT:0,speedMul:1}];
-  if(DG.bags.length)DG.bags[0].state="wobble";
-  DG.golds.push({x:DG.start.x-2,y:DG.start.y,t:9});
-  DG.fire={x:p.x-1.4,y:p.y,dir:{x:-1,y:0},t:.2};
-  updateDiggerHud();
-  drawActive(performance.now()/1000);
-}
-/* small hook so Digger can be exercised in tests */
-if(typeof window!=="undefined"){
-  window.__gamePortalDigger={DG,DIGGER_LEVELS,DIGGER_CFG,
-    reset:resetDigger,update:updateDigger,shoot:diggerShoot,
-    setDir:setDiggerDir,draw:drawDigger};
-}
-/* DIGGER-END */
-
-/* ---------------- loop ---------------- */
-const RESET={platform:resetPlatform,turbo:resetTurbo,cube:resetCube,powder:resetPowder,math:resetMath,letters:resetEdu,logic:resetEdu,coder:resetCoder,water:resetWater,snake:resetSnake,breakout:resetBreakout,memory:resetMemory,maze:resetMaze,digger:resetDigger,chess:resetChess,checkers:resetCheckers};
-function drawActive(t){
-  if(active==="platform")drawPlatform(t);
-  else if(active==="turbo")drawTurbo(t);
-  else if(active==="cube")drawCube(t);
-  else if(active==="powder")drawPowder(t);
+wPowder(t);
   else if(active==="math")drawMath(t);
   else if(active==="letters"||active==="logic")drawEdu(t);
   else if(active==="coder")drawCoder(t);
@@ -611,11 +582,13 @@ requestAnimationFrame(frame);
    banner's Dec 31 - Jan 1 gate and switches off Jan 2
    (?nye=1 previews; ?dedmoroz=1 opens straight away).
    The sleigh's place on the route comes from the clock:
-   the journey starts 8 hours before arrival (8:00 AM for
-   the default 4:00 PM landing at HOME in Pennsylvania).
-   Gosha's profile gets a hidden arrival-time picker, saved
-   on this device for today only; ?arrival=HH:MM overrides
-   it for testing. After arrival: fireworks. */
+   by default the journey runs 8:00 AM -> 4:00 PM, landing
+   at HOME in Pennsylvania. Gosha's profile gets hidden
+   start + arrival time pickers and a reset back to those
+   defaults, saved on this device for today only;
+   ?start=HH:MM&arrival=HH:MM override them for testing.
+   Progress, countdown and route-log times all recompute
+   from start -> arrival. After arrival: fireworks. */
 (function(){
   "use strict";
   var viewEl=document.getElementById("dmView");
@@ -688,7 +661,7 @@ requestAnimationFrame(frame);
            ang:Math.atan2((b.y-a.y)*H,(b.x-a.x)*W)};
   }
 
-  /* ---- arrival time ---- */
+  /* ---- start + arrival times ---- */
   function todayStr(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
   function parseHM(s){
     var m=/^(\d{1,2}):(\d{2})$/.exec(s||"");
@@ -697,21 +670,27 @@ requestAnimationFrame(frame);
     if(h>23||min>59)return null;
     return{h:h,min:min};
   }
-  function arrivalHM(){
-    var q=parseHM(params.get("arrival"));
-    if(q)return q;
+  function savedHM(key){
     try{
-      var saved=JSON.parse(localStorage.getItem("dm-arrival")||"null");
-      if(saved&&saved.d===todayStr(new Date())){
-        var s=parseHM(saved.t);if(s)return s;
-      }
+      var saved=JSON.parse(localStorage.getItem(key)||"null");
+      if(saved&&saved.d===todayStr(new Date()))return parseHM(saved.t);
     }catch(e){}
-    return{h:16,min:0};
+    return null;
   }
+  function startHM(){
+    return parseHM(params.get("start"))||savedHM("dm-start")||{h:8,min:0};
+  }
+  function arrivalHM(){
+    return parseHM(params.get("arrival"))||savedHM("dm-arrival")||{h:16,min:0};
+  }
+  function hmStr(hm){return (hm.h<10?"0":"")+hm.h+":"+(hm.min<10?"0":"")+hm.min;}
   function journey(){
-    var hm=arrivalHM(),now=new Date();
-    var arr=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hm.h,hm.min,0,0);
-    return{arr:arr,start:new Date(arr.getTime()-8*3600*1000),now:now};
+    var sh=startHM(),ah=arrivalHM(),now=new Date();
+    var at=function(hm){return new Date(now.getFullYear(),now.getMonth(),
+      now.getDate(),hm.h,hm.min,0,0);};
+    var arr=at(ah),start=at(sh);
+    if(start>=arr)start=new Date(arr.getTime()-3600*1000); /* never divide by <=0 */
+    return{arr:arr,start:start,now:now};
   }
   function fmtTime(d){
     var h=d.getHours(),min=d.getMinutes(),ap=h>=12?"PM":"AM";
@@ -1181,13 +1160,15 @@ requestAnimationFrame(frame);
       items[i].className=done?"done":(!nextSet?(nextSet=true,"next"):"");
       items[i].querySelector(".dm-dot").textContent=done?"✓":WAY[wi].icon;
     });
-    /* Gosha-only arrival picker */
+    /* Gosha-only start + arrival pickers (Simon never sees them) */
     var admin=false;
     try{admin=typeof allOpen==="function"&&allOpen();}catch(e){}
     el("dmAdmin").classList.toggle("on",admin);
-    if(admin&&document.activeElement!==el("dmTime")){
-      var hm=arrivalHM();
-      el("dmTime").value=(hm.h<10?"0":"")+hm.h+":"+(hm.min<10?"0":"")+hm.min;
+    /* don't sync while Gosha is editing either field, or the
+       1s tick would wipe the first field before he taps Set */
+    if(admin&&!el("dmAdmin").contains(document.activeElement)){
+      el("dmStart").value=hmStr(startHM());
+      el("dmTime").value=hmStr(arrivalHM());
     }
     if(arrived&&!celebrated){
       celebrated=true;
@@ -1243,16 +1224,34 @@ requestAnimationFrame(frame);
     burst(e.clientX-r.left,e.clientY-r.top,true);
     try{if(typeof sfx!=="undefined")sfx.boom();}catch(err){}
   });
+  function adminMsg(t){el("dmAdminMsg").textContent=t;}
+  ["dmStart","dmTime"].forEach(function(id){
+    el(id).addEventListener("input",function(){adminMsg("");});
+  });
   el("dmTimeSet").addEventListener("click",function(){
-    var v=el("dmTime").value;
-    if(!parseHM(v))return;
-    try{localStorage.setItem("dm-arrival",
-      JSON.stringify({d:todayStr(new Date()),t:v}));}catch(e){}
+    var sv=el("dmStart").value,av=el("dmTime").value;
+    var sh=parseHM(sv),ah=parseHM(av);
+    if(!sh||!ah){adminMsg("Pick both times first.");return;}
+    if(sh.h*60+sh.min>=ah.h*60+ah.min){
+      adminMsg("⚠️ Start must be before arrival — not saved.");return;
+    }
+    try{
+      var d=todayStr(new Date());
+      localStorage.setItem("dm-start",JSON.stringify({d:d,t:sv}));
+      localStorage.setItem("dm-arrival",JSON.stringify({d:d,t:av}));
+    }catch(e){}
     celebrated=false;state=update();
+    var j=journey();
+    adminMsg("✓ "+fmtTime(j.start)+" → "+fmtTime(j.arr)+" — sleigh moved!");
   });
   el("dmTimeReset").addEventListener("click",function(){
-    try{localStorage.removeItem("dm-arrival");}catch(e){}
+    try{
+      localStorage.removeItem("dm-start");
+      localStorage.removeItem("dm-arrival");
+    }catch(e){}
+    el("dmStart").value="08:00";el("dmTime").value="16:00";
     celebrated=false;state=update();
+    adminMsg("↺ Reset to 8:00 AM → 4:00 PM");
   });
   window.addEventListener("resize",function(){if(open)resize();});
   document.addEventListener("keydown",function(e){
@@ -1266,7 +1265,10 @@ requestAnimationFrame(frame);
     setTimeout(openTracker,350);
   /* small hook so the tracker can be exercised in tests */
   window.__dedMoroz={open:openTracker,close:closeTracker,
-    state:function(){return state;}};
+    state:function(){return state;},
+    times:function(){var j=journey();
+      return{start:hmStr(startHM()),arrival:hmStr(arrivalHM()),
+        prog:state.prog};}};
 })();
 
 ;

@@ -1,43 +1,4 @@
-   "smarter. Tap 💡 in the game for a hint!";
-  const sub=boardLevelSub(game);
-  if(sub)$("levelSub").textContent=sub;
-}
-$("boardRoboBtn").addEventListener("click",()=>{
-  sfx.pop();
-  if(BDNET.role)boardNetStop(true);
-  BD.modeSel="robo";
-  if(isBoardGame(active))goLevels(active);
-});
-$("boardLocalBtn").addEventListener("click",()=>{
-  sfx.pop();
-  if(BDNET.role)boardNetStop(true);
-  BD.modeSel="local";
-  if(isBoardGame(active))goLevels(active);
-});
-$("boardOnlineBtn").addEventListener("click",()=>{
-  sfx.pop();
-  BD.modeSel="online";
-  if(BDNET.role&&BDNET.game!==active)boardNetStop(true);
-  bdShowLobby(BDNET.role?"room":"choose");
-  refreshBoardModeBar(active);
-});
-
-/* ---------------- two screens (PeerJS rooms) ---------------- */
-const bdPeerPrefix=game=>"goshas-games-"+game+"-";
-function bdJoinLink(game,code){
-  return MAZE_PORTAL_URL+"?"+game+"="+(code||[]).join("");
-}
-function bdJoinFromUrl(){
-  try{
-    const q=new URLSearchParams(location.search);
-    for(const game of["chess","checkers"]){
-      const raw=(q.get(game)||"").trim().toLowerCase();
-      if(/^[0-7]{3}$/.test(raw))
-        return {game:game,code:raw.split("").map(Number)};
-      const names=raw.split(/[-, ]+/).filter(Boolean);
-      if(names.length===3){
-        const code=names.map(n=>MAZE_ANIMAL_NAMES.indexOf(n));
-        if(code.every(i=>i>=0))return {game:game,code:code};
+;
       }
     }
   }catch(e){}
@@ -1787,4 +1748,33 @@ function startShotDigger(){
     if(!dgBagAt(x,y))DG.grid[y][x]=".";
   }
   p.x=x;p.y=y;p.cellX=x;p.cellY=y;p.face={x:-1,y:0};p.moving=true;
-  
+  p.digging=true;
+  DG.enemies=[
+    {x:DG.cols-1,y:2,dir:{x:0,y:1},face:{x:0,y:1},hobbin:false,
+     formT:9,cellX:DG.cols-1,cellY:2,anim:2,moving:true,stuckT:0,
+     speedMul:1},
+    {x:clamp(x+4,0,DG.cols-1),y:clamp(y+1,0,DG.rows-1),
+     dir:{x:-1,y:0},face:{x:-1,y:0},hobbin:true,formT:8,
+     cellX:clamp(x+4,0,DG.cols-1),cellY:clamp(y+1,0,DG.rows-1),
+     anim:4,moving:true,stuckT:0,speedMul:1}];
+  if(DG.bags.length)DG.bags[0].state="wobble";
+  DG.golds.push({x:DG.start.x-2,y:DG.start.y,t:9});
+  DG.fire={x:p.x-1.4,y:p.y,dir:{x:-1,y:0},t:.2};
+  updateDiggerHud();
+  drawActive(performance.now()/1000);
+}
+/* small hook so Digger can be exercised in tests */
+if(typeof window!=="undefined"){
+  window.__gamePortalDigger={DG,DIGGER_LEVELS,DIGGER_CFG,
+    reset:resetDigger,update:updateDigger,shoot:diggerShoot,
+    setDir:setDiggerDir,draw:drawDigger};
+}
+/* DIGGER-END */
+
+/* ---------------- loop ---------------- */
+const RESET={platform:resetPlatform,turbo:resetTurbo,cube:resetCube,powder:resetPowder,math:resetMath,letters:resetEdu,logic:resetEdu,coder:resetCoder,water:resetWater,snake:resetSnake,breakout:resetBreakout,memory:resetMemory,maze:resetMaze,digger:resetDigger,chess:resetChess,checkers:resetCheckers};
+function drawActive(t){
+  if(active==="platform")drawPlatform(t);
+  else if(active==="turbo")drawTurbo(t);
+  else if(active==="cube")drawCube(t);
+  else if(active==="powder")dra
