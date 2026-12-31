@@ -1,4 +1,50 @@
-)}
+as owns the whole viewport — no page background, margins,
+     header/footer bars or HUD strip. Layout follows the reference:
+     back + Level pill + hearts + coin pill top-left, sound top-right,
+     big direction squares bottom-left, big round jump bottom-right.
+     Score / time / progress ride along as smaller pills. */
+  #hudTimeChip,.hud-progress{display:none}
+  #gameView.immersive{background:#000}
+  #gameView.immersive .game-inner{position:relative;padding:0;gap:0}
+  #gameView.immersive .screen{position:absolute;inset:0;border:0;border-radius:0}
+  #gameView.immersive canvas{width:100%;height:100%}
+  #gameView.immersive .overlay{z-index:6}
+  #gameView.immersive .topbar{position:absolute;top:0;left:0;right:0;z-index:5;pointer-events:none;
+    align-items:center;gap:10px;
+    padding:calc(12px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px))
+            0 calc(14px + env(safe-area-inset-left,0px))}
+  #gameView.immersive .icon-btn{pointer-events:auto;width:52px;height:52px;border-radius:50%;
+    background:linear-gradient(rgba(255,255,255,.98),rgba(232,240,252,.94));border:0;color:#232946;font-size:1.7rem;line-height:1;
+    box-shadow:0 5px 16px rgba(20,40,80,.32),inset 0 1px 0 #fff,inset 0 -3px 7px rgba(120,150,200,.28);touch-action:none}
+  #gameView.immersive .icon-btn:active{background:var(--gold);color:#231a00}
+  #gameView.immersive #pauseBtn{margin-left:auto}
+  #gameView.immersive #pauseBtn,#gameView.immersive #restartBtn,
+  #gameView.immersive .sound-btn{width:44px;height:44px;font-size:1.05rem}
+  #gameView.immersive .titles{flex:0 1 auto;margin:0;padding:11px 20px;border-radius:999px;
+    background:linear-gradient(rgba(255,255,255,.98),rgba(232,240,252,.94));
+    box-shadow:0 5px 16px rgba(20,40,80,.32),inset 0 1px 0 #fff,inset 0 -3px 7px rgba(120,150,200,.28)}
+  #gameView.immersive .titles h2{display:none}
+  #gameView.immersive .titles .sub{color:#232946;font-weight:900;font-size:1.08rem}
+  /* hearts + coins sit right after the Level pill; score/time follow */
+  #gameView.immersive .hud{position:absolute;z-index:5;align-items:center;gap:10px;
+    top:calc(12px + env(safe-area-inset-top,0px));
+    left:calc(196px + env(safe-area-inset-left,0px));
+    width:max-content;max-width:calc(100vw - 380px);flex-wrap:wrap;
+    pointer-events:none}
+  #gameView.immersive .chip{flex:0 1 auto;display:flex;align-items:center;gap:7px;
+    min-height:46px;padding:8px 16px;border-radius:999px;color:#232946;
+    background:linear-gradient(rgba(255,255,255,.98),rgba(232,240,252,.94));border:0;
+    box-shadow:0 5px 16px rgba(20,40,80,.32),inset 0 1px 0 #fff,inset 0 -3px 7px rgba(120,150,200,.28)}
+  #gameView.immersive .chip small{color:#7c8199}
+  #gameView.immersive .chip b{font-size:1.05rem}
+  #gameView.immersive #hudLevelChip{display:none} /* the Level pill covers it */
+  #gameView.immersive #hudChipB{order:1;background:transparent;box-shadow:none;padding:8px 2px}
+  #gameView.immersive #hudChipB small{display:none}
+  #gameView.immersive #hudB{display:flex;gap:3px}
+  #gameView.immersive #hudB svg{width:29px;height:27px;display:block;
+    filter:drop-shadow(0 2px 5px rgba(20,40,80,.35))}
+  #gameView.immersive .heart-on svg{fill:#ff4757}
+  #gameView.immersive .heart-off svg{fill:rgba(255,71,87,.25)}
   #gameView.immersive #hudChipA{order:2}
   #gameView.immersive #hudChipA small{display:none}
   #gameView.immersive #hudChipA::before{content:"";width:22px;height:22px;border-radius:50%;flex:none;
@@ -862,56 +908,4 @@
     padding:8px 10px}
   .stats-tab.sel{background:linear-gradient(165deg,#ffc93c,#f5760a);color:#3d2400;
     box-shadow:0 4px 12px rgba(245,118,10,.35)}
-  .admin-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 2px}
-  .admin-bar .profile-note{flex:1;min-width:160px}
-  .admin-bar .btn{min-height:48px}
-  .admin-bar .btn[disabled]{opacity:.55}
-  .admin-state{border-radius:16px;padding:14px;margin:12px 0;font-weight:800;
-    line-height:1.5;background:#12172b;border:1px solid var(--line);color:#d7dcf0}
-  .admin-state b{color:var(--gold)}
-  .admin-h{margin:20px 0 4px;font-size:1.15rem}
-  .admin-players{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-  .admin-player{display:flex;align-items:center;gap:13px;width:100%;text-align:left;
-    border:1px solid var(--line);border-radius:18px;padding:13px 15px;cursor:pointer;
-    background:linear-gradient(165deg,#2b3358,#1a2038);color:var(--ink);font:inherit}
-  .admin-player:active{transform:scale(.99)}
-  .admin-player .ap-avatar{font-size:2.5rem;line-height:1;flex:none}
-  .admin-player .ap-main{flex:1;min-width:0}
-  .admin-player .ap-name{font-weight:900;font-size:1.15rem;white-space:nowrap;
-    overflow:hidden;text-overflow:ellipsis}
-  .admin-player .ap-sub{color:var(--muted);font-weight:800;font-size:.88rem;
-    line-height:1.45}
-  .admin-player .ap-badge{display:inline-block;border-radius:999px;padding:1px 9px;
-    background:rgba(255,201,60,.16);color:var(--gold);font-size:.78rem;
-    font-weight:900;vertical-align:2px}
-  .admin-player .ap-badge.local{background:rgba(140,170,255,.16);color:#a9c2ff}
-  .admin-player .ap-chev{flex:none;color:var(--muted);font-size:1.5rem;font-weight:900}
-  .admin-mini-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;
-    background:#12172b;margin-top:7px;border:1px solid rgba(255,255,255,.22)}
-  .admin-mini-bar .edu-part{background:linear-gradient(90deg,#35c759,#1d9e8f)}
-  .admin-mini-bar .fun-part{background:linear-gradient(90deg,#ffc93c,#f5760a)}
-  @media (max-width:640px){
-    /* phone home head: avatar-only profile button so title,
-       stats, tickets and sound all fit one row */
-    .profile-btn{max-width:none;padding:5px 9px;font-size:.92rem;min-height:44px}
-    .profile-btn .p-name{display:none}
-    .profile-btn .p-avatar{font-size:1.4rem}
-    .home-head{gap:6px}
-    .home-head .icon-btn{width:42px;height:42px;border-radius:13px}
-    .stats-row{grid-template-columns:1fr 1fr;gap:8px 12px}
-    .stats-row.head{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0}
-    .stats-row.head .sort-btn{border:1.5px solid var(--line);border-radius:999px;
-      background:#12172b;padding:7px 13px;min-height:42px}
-    .stats-row.head .sort-btn.sel{border-color:var(--gold);
-      background:rgba(255,201,60,.13)}
-    .stats-row .g-name{grid-column:span 2}
-    .stats-row .g-cell.g-last{grid-column:span 2}
-    .stats-row .g-cell .cl{display:block;color:var(--muted);font-size:.68rem;
-      text-transform:uppercase;letter-spacing:.05em;font-weight:900}
-    .profile-sheet .sheet-card,.stats-sheet .sheet-card{padding:20px 16px}
-  }
-  /* ============ new-version popup ============ */
-  #updatePop{position:fixed;z-index:60;left:50%;top:calc(14px + env(safe-area-inset-top,0px));
-    transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);
-    display:flex;align-items:center;gap:14px;max-width:min(94vw,560px);
-    background:linear-gradient(#ffffff,#eef1fa
+  .admin-bar{display:flex
