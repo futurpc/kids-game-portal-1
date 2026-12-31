@@ -1008,4 +1008,23 @@ function resetProgressGlobals(){
   for(const g of Object.keys(GAMES)){
     unlocked[g]=1;stars[g]={};keyUnlocked[g]=[];grandfathered[g]=1;
   }
-  passBalance=ST
+  passBalance=STARTER_PASSES;
+}
+/* apply one progress snapshot (legacy save or a profile's) to
+   the working globals — call resetProgressGlobals() first when
+   switching profiles so nothing leaks between players */
+function applyProgressData(data){
+  if(!data||typeof data!=="object"){migratedSave=true;return;}
+    /* First Words / Shape Safari were replaced by Logic Lab /
+       Little Coder: their stars, unlocks and grandfathering carry
+       over to the new games (passes are untouched), so nothing
+       Simon earned is ever lost in the swap */
+    for(const [oldG,newG] of [["words","logic"],["shapes","coder"]]){
+      for(const field of ["unlocked","stars","keyUnlocked","grandfathered"]){
+        if(data[field]&&typeof data[field]==="object"&&
+           data[field][newG]==null&&data[field][oldG]!=null){
+          data[field][newG]=data[field][oldG];migratedSave=true;
+        }
+      }
+    }
+    for(const g of Object.keys(GAME
