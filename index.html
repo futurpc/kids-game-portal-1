@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#10131f">
 <meta name="description" content="Sixteen games with levels: Super Pip Adventure (38 levels, from Green Hills to Paris, the Norway fjords, the Moon, Mars, a winter Ski Mountain, London, Egypt, Tokyo, Australia, a Florida tour — Sarasota manatees, Orlando theme parks and Miami — a swim through the Underwater Reef, then the Jungle, Candy Land, Rainbow Clouds, Dinosaur Valley and the Volcano Core, a sky trilogy: ride and steer friendly drones over the city rooftops, pilot the rocket through an asteroid field to the Moon, and bounce around the Moon base in low gravity with the rover, the lander and a flag to plant, and finally the glowing Ice Cave — slippery ice slide, icicle platforms, penguins, snowflake collectibles, a frozen pond, an ice-block ferry and a New Year fireworks finale at the flag; bonk ? blocks and secret spots for mushroom bonuses — red grows Pip big with a shield heart, green gives +1 heart, blue zooms, gold is invincible star power, bubble mushrooms float in the reef), Turbo Dash, Cube Builder (13 levels — mine blocks, build bridges, collect crystals and diamonds, climb vines in the Jungle Temple, swim the Ocean Monument, bridge the lava of the Ember Fortress, hop the Void Islands, climb Diamond Mountain, then celebrate New Year: Ded Moroz Village with a snowy izba and decorated yolka, Snegurochka Ice Palace, and New Year Night with fireworks, a midnight clock tower and Ded Moroz in his reindeer sleigh — mine gift boxes and diamond ore, build bridges and pillars, and collect diamonds and gifts), Powder Ride 3D (downhill skiing and snowboarding in 3D), Web Hero Math, ABC Letters, Logic Lab (odd one out, sorting, patterns and mazes — no sound needed), Little Coder (10 levels — tap arrows to guide a robot to the star: longer paths, two gems, repeat loops, two robots at once and big mazes), Water Works (10 levels — turn the pipes to guide the water stream to the flowers, the thirsty elephant, the duck pond, a fire truck, a pirate ship, an ice rink, a rocket and the grand fountain, with two targets at once in the later levels), Snake, Brick Breaker, Memory Match and Maze Muncher (guide Chomp through five classic arcade mazes solo, or team up online with a teal second Chomp — scan the QR code, open the join link, or tap the animal code; munch every dot, grab power pellets to chase the ghosts and find the fruit bonus), Digger Classic (the eight original 15x10 digging layouts, exactly as in the classic game — carve tunnels through the dirt, scoop up emeralds, drop money bags on the green Nobbins before they turn into red digging Hobbins, shoot fireballs, and grab the cherry to chase them back), Chess Pals and Checkers Pals (friendly pieces with faces, a hint light bulb, play Robo the robot through five strengths, a grown-up on the same screen, or two screens online with a QR code, join link or animal code — the guest joins free).">
-<meta name="app-version" content="v61-f6d4c04f3c">
+<meta name="app-version" content="v62-809e840d57">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,6 +33,49 @@
       <span class="stars-total" id="homeStars" aria-label="Total stars"></span>
       <button class="icon-btn sound-btn" aria-label="Sound off — tap to turn sound on" aria-pressed="false">🔇</button>
     </div>
+    <!-- New Year banner: shown Dec 31 - Jan 1 (local date) only,
+         auto-off Jan 2; tap the yolka for fireworks -->
+    <div class="nye-banner" id="nyeBanner" hidden>
+      <button type="button" class="nye-tree" id="nyeTree"
+        aria-label="New Year tree — tap for fireworks">
+        <svg viewBox="0 0 90 110" aria-hidden="true">
+          <polygon points="45,0 48.2,7 55.5,7.4 49.8,11.8 51.6,19 45,14.8 38.4,19 40.2,11.8 34.5,7.4 41.8,7" fill="#ffc93c"/>
+          <polygon points="45,14 62,42 28,42" fill="#1e8a4c"/>
+          <polygon points="45,31 70,66 20,66" fill="#177a41"/>
+          <polygon points="45,51 78,92 12,92" fill="#126b38"/>
+          <ellipse cx="45" cy="42" rx="17" ry="3" fill="rgba(255,255,255,.35)"/>
+          <ellipse cx="45" cy="66" rx="25" ry="3.4" fill="rgba(255,255,255,.28)"/>
+          <rect x="40" y="92" width="10" height="10" rx="2" fill="#7c4a21"/>
+          <circle cx="45" cy="30" r="3.2" fill="#e83a30"/>
+          <circle cx="36" cy="52" r="3.2" fill="#ffc93c"/>
+          <circle cx="55" cy="54" r="3.2" fill="#ff5d9e"/>
+          <circle cx="30" cy="78" r="3.4" fill="#3d9bff"/>
+          <circle cx="47" cy="74" r="3.4" fill="#e83a30"/>
+          <circle cx="62" cy="80" r="3.4" fill="#ffc93c"/>
+          <circle class="nye-light" cx="39" cy="37" r="1.9" fill="#ffe98a"/>
+          <circle class="nye-light" style="animation-delay:.35s" cx="52" cy="40" r="1.9" fill="#7ef0e0"/>
+          <circle class="nye-light" style="animation-delay:.7s" cx="44" cy="60" r="1.9" fill="#ffc2d4"/>
+          <circle class="nye-light" style="animation-delay:.2s" cx="60" cy="64" r="1.9" fill="#ffe98a"/>
+          <circle class="nye-light" style="animation-delay:.55s" cx="27" cy="66" r="1.9" fill="#a8ecf5"/>
+          <circle class="nye-light" style="animation-delay:.9s" cx="38" cy="86" r="1.9" fill="#ffe98a"/>
+          <circle class="nye-light" style="animation-delay:.45s" cx="55" cy="88" r="1.9" fill="#7ef0e0"/>
+          <rect x="13" y="97" width="15" height="11" rx="2" fill="#e83a30"/>
+          <rect x="19" y="97" width="3" height="11" fill="#ffc93c"/>
+          <rect x="62" y="98" width="13" height="10" rx="2" fill="#3d9bff"/>
+          <rect x="67" y="98" width="3" height="10" fill="#fff"/>
+        </svg>
+      </button>
+      <div class="nye-text">
+        <h2><span class="nye-grad">Happy New Year!</span></h2>
+        <p id="nyeSub">Tap the yolka for fireworks!</p>
+      </div>
+      <span class="nye-side" aria-hidden="true">🎅</span>
+    </div>
+    <canvas id="nyeCanvas" aria-hidden="true"></canvas>
+    <script>(function(){try{var d=new Date(),m=d.getMonth(),day=d.getDate();
+      if((m===11&&day===31)||(m===0&&day===1)||
+         new URLSearchParams(location.search).get("nye")==="1")
+        document.getElementById("nyeBanner").hidden=false;}catch(e){}})();</script>
     <nav class="shelf" aria-label="Games">
       <button class="card" data-game="platform" aria-label="Super Pip Adventure — choose a level">
         <span class="art art-platform" aria-hidden="true">
@@ -603,5 +646,213 @@
 
 <!--three-loader-->
 <script>Promise.all(['code/style-part1.txt','code/style-part2.txt','code/style-part3.txt','code/style-part4.txt','code/style-part5.txt','code/style-part6.txt','code/style-part7.txt','code/style-part8.txt','code/style-part9.txt','code/style-part10.txt','code/three-part1.txt','code/three-part2.txt','code/three-part3.txt','code/three-part4.txt','code/three-part5.txt','code/three-part6.txt','code/three-part7.txt','code/three-part8.txt','code/three-part9.txt','code/three-part10.txt','code/three-part11.txt','code/three-part12.txt','code/three-part13.txt','code/three-part14.txt','code/app-part1.txt','code/app-part2.txt','code/app-part3.txt','code/app-part4.txt','code/app-part5.txt','code/app-part6.txt','code/app-part7.txt','code/app-part8.txt','code/app-part9.txt','code/app-part10.txt','code/app-part11.txt','code/app-part12.txt','code/app-part13.txt','code/app-part14.txt','code/app-part15.txt','code/app-part16.txt','code/app-part17.txt','code/app-part18.txt','code/app-part19.txt','code/app-part20.txt','code/app-part21.txt','code/app-part22.txt','code/app-part23.txt','code/app-part24.txt','code/app-part25.txt','code/app-part26.txt','code/app-part27.txt','code/app-part28.txt','code/app-part29.txt','code/app-part30.txt','code/app-part31.txt','code/app-part32.txt','code/app-part33.txt','code/app-part34.txt','code/app-part35.txt','code/app-part36.txt','code/app-part37.txt','code/app-part38.txt','code/app-part39.txt','code/app-part40.txt'].map(u=>fetch(u).then(r=>r.text()))).then(p=>{var st=document.createElement('style');st.textContent=p.slice(0,10).join('');document.head.appendChild(st);(0,eval)(p.slice(10).join(''));}).catch(e=>console.error(e));</script>
+
+<script>
+/* ---------------- New Year home fireworks ----------------
+   Banner + fireworks live on the home screen on Dec 31 and
+   Jan 1 (the player's local date) and switch themselves off
+   on Jan 2 — checked on load, every 30s and when the tab
+   becomes visible again, so a portal left open over midnight
+   turns itself off. Tap the yolka (or anywhere on the banner)
+   for a fireworks burst + confetti; a lone firework goes up
+   every few seconds while the home screen is showing. The
+   canvas never takes taps, so game cards, profile, tickets
+   and the install bar work exactly as before. Sound follows
+   the portal rule: silent unless the speaker was turned on.
+   ?nye=1 previews it on any date. */
+(function(){
+  "use strict";
+  var banner=document.getElementById("nyeBanner");
+  if(!banner)return;
+  var tree=document.getElementById("nyeTree");
+  var sub=document.getElementById("nyeSub");
+  var canvas=document.getElementById("nyeCanvas");
+  var cx=canvas.getContext("2d");
+  var reduced=false,forced=false;
+  try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+  try{forced=new URLSearchParams(location.search).get("nye")==="1";}catch(e){}
+  var shot=document.body.classList.contains("shot");
+  var COLORS=["#ffc93c","#ff5d9e","#3d9bff","#35c759","#9b6bff",
+              "#ff8a5c","#7ef0e0","#ffffff"];
+  var parts=[],rockets=[],confetti=[];
+  var raf=0,lastT=0,ambientTimer=0,active=false;
+  var W=0,H=0;
+
+  function isNY(d){
+    var m=d.getMonth(),day=d.getDate();
+    return (m===11&&day===31)||(m===0&&day===1);
+  }
+  function homeShowing(){
+    return !document.hidden&&
+      (typeof view==="undefined"||view==="home")&&
+      !document.querySelector(".sheet.show");
+  }
+  function resize(){
+    var dpr=Math.min(2,window.devicePixelRatio||1);
+    W=window.innerWidth;H=window.innerHeight;
+    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+    cx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function pick(a){return a[Math.floor(Math.random()*a.length)];}
+
+  function burst(x,y,big){
+    if(parts.length>900)return;
+    var n=reduced?26:(big?110:72);
+    var color=pick(COLORS),color2=pick(COLORS);
+    var ring=Math.random()<.35;
+    for(var i=0;i<n;i++){
+      var ang=ring?(i/n)*Math.PI*2:Math.random()*Math.PI*2;
+      var sp=ring?(big?5.4:4.2):(1.2+Math.random()*(big?5.6:4.4));
+      parts.push({x:x,y:y,px:x,py:y,
+        vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-.6,
+        life:1,decay:.008+Math.random()*.01,
+        color:Math.random()<.75?color:color2,
+        size:1.6+Math.random()*1.6});
+    }
+    ensureLoop();
+  }
+  function rocket(){
+    rockets.push({x:W*(.12+Math.random()*.76),y:H+6,
+      vx:(Math.random()-.5)*1.1,vy:-(H*.011+Math.random()*2.2),
+      targetY:H*(.12+Math.random()*.26),color:pick(COLORS)});
+    ensureLoop();
+  }
+  function confettiBurst(x,y){
+    var n=reduced?18:64;
+    for(var i=0;i<n;i++){
+      confetti.push({x:x+(Math.random()-.5)*70,y:y,
+        vx:(Math.random()-.5)*7,vy:-(3.5+Math.random()*5.5),
+        w:5+Math.random()*5,h:3+Math.random()*4,
+        rot:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,
+        color:pick(COLORS),life:1,decay:.0045+Math.random()*.004});
+    }
+    ensureLoop();
+  }
+  function celebrate(){
+    if(!active)return;
+    tree.classList.remove("wiggle");void tree.offsetWidth;
+    tree.classList.add("wiggle");
+    var r=tree.getBoundingClientRect();
+    var tx=r.left+r.width/2,ty=r.top+6;
+    burst(tx,Math.max(70,ty-30),true);
+    confettiBurst(tx,ty+10);
+    var shots=reduced?1:4;
+    for(var i=1;i<shots;i++){
+      (function(i){
+        setTimeout(function(){
+          if(active&&homeShowing())
+            burst(W*(.14+Math.random()*.72),H*(.1+Math.random()*.3),i===shots-1);
+        },i*170);
+      })(i);
+    }
+    /* beep() already refuses while sound is off (the default) */
+    if(typeof sfx!=="undefined"){
+      sfx.star();
+      setTimeout(function(){sfx.boom();},260);
+    }
+  }
+  function scheduleAmbient(first){
+    clearTimeout(ambientTimer);
+    if(!active||reduced)return;
+    ambientTimer=setTimeout(function(){
+      if(active&&homeShowing()){
+        rocket();
+        if(Math.random()<.3)setTimeout(function(){
+          if(active&&homeShowing())rocket();
+        },420);
+      }
+      scheduleAmbient(false);
+    },first?1400:3400+Math.random()*3600);
+  }
+  function welcome(tries){
+    if(!active)return;
+    if(homeShowing()){
+      burst(W*.28,H*.16,true);
+      setTimeout(function(){if(active)burst(W*.72,H*.13,true);},380);
+      setTimeout(function(){if(active)burst(W*.5,H*.24,false);},760);
+    }else if(tries<8){
+      setTimeout(function(){welcome(tries+1);},900);
+    }
+  }
+  function ensureLoop(){
+    if(!raf){lastT=performance.now();raf=requestAnimationFrame(frame);}
+  }
+  function frame(t){
+    raf=0;
+    var dt=Math.min(2.2,(t-lastT)/16.7||1);lastT=t;
+    cx.clearRect(0,0,W,H);
+    cx.lineCap="round";
+    var i,p;
+    for(i=rockets.length-1;i>=0;i--){
+      p=rockets[i];
+      p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.045*dt;
+      cx.strokeStyle=p.color;cx.globalAlpha=.9;cx.lineWidth=2.4;
+      cx.beginPath();cx.moveTo(p.x,p.y+13);cx.lineTo(p.x,p.y);cx.stroke();
+      if(p.y<=p.targetY||p.vy>=-1.4){
+        rockets.splice(i,1);
+        if(active)burst(p.x,p.y,false);
+      }
+    }
+    for(i=parts.length-1;i>=0;i--){
+      p=parts[i];
+      p.px=p.x;p.py=p.y;
+      p.x+=p.vx*dt;p.y+=p.vy*dt;
+      p.vy+=.055*dt;p.vx*=.985;p.vy*=.992;
+      p.life-=p.decay*dt;
+      if(p.life<=0){parts.splice(i,1);continue;}
+      cx.strokeStyle=p.color;cx.globalAlpha=Math.max(0,p.life);
+      cx.lineWidth=p.size;
+      cx.beginPath();cx.moveTo(p.px,p.py);cx.lineTo(p.x,p.y);cx.stroke();
+    }
+    for(i=confetti.length-1;i>=0;i--){
+      p=confetti[i];
+      p.x+=p.vx*dt+Math.sin(t/130+p.rot*4)*.7*dt;
+      p.y+=p.vy*dt;p.vy+=.11*dt;if(p.vy>3.4)p.vy=3.4;
+      p.vx*=.97;p.rot+=p.vr*dt;p.life-=p.decay*dt;
+      if(p.life<=0||p.y>H+24){confetti.splice(i,1);continue;}
+      cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);
+      cx.globalAlpha=Math.min(1,p.life*1.6);
+      cx.fillStyle=p.color;
+      cx.fillRect(-p.w/2,-p.h/2,p.w,p.h*(0.35+0.65*Math.abs(Math.sin(t/160+p.rot))));
+      cx.restore();
+    }
+    cx.globalAlpha=1;
+    if(parts.length||rockets.length||confetti.length)
+      raf=requestAnimationFrame(frame);
+    else cx.clearRect(0,0,W,H);
+  }
+  function refresh(){
+    var now=new Date();
+    var on=!shot&&(forced||isNY(now));
+    if(now.getMonth()===11&&now.getDate()===31)
+      sub.textContent=(now.getFullYear()+1)+" is almost here — tap the yolka for fireworks!";
+    else if(now.getMonth()===0&&now.getDate()===1)
+      sub.textContent="Welcome to "+now.getFullYear()+" — tap the yolka for fireworks!";
+    else sub.textContent="Tap the yolka for fireworks!";
+    if(on===active)return;
+    active=on;
+    banner.hidden=!on;
+    if(on){
+      resize();
+      scheduleAmbient(true);
+      setTimeout(function(){welcome(0);},550);
+    }else{
+      clearTimeout(ambientTimer);
+      parts=[];rockets=[];confetti=[];
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;cx.clearRect(0,0,W,H);
+    }
+  }
+  banner.addEventListener("click",celebrate);
+  window.addEventListener("resize",function(){if(active)resize();});
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible")refresh();
+  });
+  setInterval(refresh,30000); /* auto-off at local Jan 2 midnight */
+  refresh();
+  /* small hook so the celebration can be exercised in tests */
+  window.__nye={celebrate:celebrate,active:function(){return active;}};
+})();
+</script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script></body>
 </html>
