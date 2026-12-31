@@ -1,12 +1,4 @@
-len*.3,rise*.55);};
-  const dip=(len,depth)=>{slope(len*.3,depth*.55);slope(len*.2,depth*.45);
-    slope(len*.2,-depth*.45);slope(len*.3,-depth*.55);};
-  const gap=(len,kind,landDy)=>{
-    zones.push({x0:cx,x1:cx+len,y:cy+58,kind:kind||"pit"});
-    cx+=len;cy+=(landDy||0);};
-  const ringRow=(x,y,n,g)=>{for(let i=0;i<n;i++)
-    rings.push({x:x+i*(g||46),y,taken:false,ph:i*.6});};
-  const ringArc=(x,y,n)=>{n=n||7;for(let i=0;i<n;i++)
+++)
     rings.push({x:x+i*44,y:y-Math.sin(i/(n-1)*Math.PI)*76,taken:false,ph:i*.6});};
   const enemy=(x,min,max,kind,floorY)=>enemies.push({x,
     y:(floorY!=null?floorY:cy)-(kind==="bee"?150:40),w:44,h:40,min,max,dir:1,
@@ -1519,4 +1511,15 @@ function drawTurbo(t){
    before the first loop (or the level start / an x= camera), with
    trail and dust seeded so the frozen scene still reads as speed.
    Gameplay stays frozen; progress is never written. */
-function s
+function startShotTurbo(){
+  active="turbo";level=SHOT.level;elapsed=0;mode="intro";
+  $("gameTitle").textContent=GAMES.turbo.title;
+  $("gameSub").textContent="Level "+level;
+  cv.style.display="block";
+  $("memory").classList.remove("show");
+  $("math").classList.remove("show");
+  $("padPlatform").classList.remove("show");
+  $("padTurbo").classList.remove("show");
+  $("padSnake").classList.remove("show");
+  $("enterBtn").classList.remove("show");
+  $("gameView").classList

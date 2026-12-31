@@ -1,11 +1,4 @@
- for(const dx of[-58,58]){
-        ctx.beginPath();ctx.moveTo(x+dx,pr.y);ctx.lineTo(x+dx,pr.y-92);ctx.stroke();
-        ell(x+dx,pr.y-98,8,8,"#ffc93c");
-      }
-      ctx.beginPath();ctx.moveTo(x-58,pr.y-92);
-      ctx.quadraticCurveTo(x,pr.y-122,x+58,pr.y-92);ctx.stroke();
-      const g=vgrad(x,pr.y-118,44,[[0,"#ffffff"],[1,"#dbe8f5"]]);
-      ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x-64,pr.y-118,128,44,12);ctx.fill();
+4,pr.y-118,128,44,12);ctx.fill();
       ctx.strokeStyle="#1d7a35";ctx.lineWidth=4;ctx.stroke();
       ctx.fillStyle="#1d7a35";ctx.font="900 27px system-ui";ctx.textAlign="center";
       ctx.fillText("MÉTRO",x,pr.y-88);
@@ -1269,4 +1262,12 @@ function buildTurbo(lvl){
   const flat=len=>segTo(cx+len,cy);
   const slope=(len,dy)=>segTo(cx+len,cy+dy);
   const hill=(len,rise)=>{slope(len*.3,-rise*.55);slope(len*.2,-rise*.45);
-    slope(len*.2,rise*.45);slope(
+    slope(len*.2,rise*.45);slope(len*.3,rise*.55);};
+  const dip=(len,depth)=>{slope(len*.3,depth*.55);slope(len*.2,depth*.45);
+    slope(len*.2,-depth*.45);slope(len*.3,-depth*.55);};
+  const gap=(len,kind,landDy)=>{
+    zones.push({x0:cx,x1:cx+len,y:cy+58,kind:kind||"pit"});
+    cx+=len;cy+=(landDy||0);};
+  const ringRow=(x,y,n,g)=>{for(let i=0;i<n;i++)
+    rings.push({x:x+i*(g||46),y,taken:false,ph:i*.6});};
+  const ringArc=(x,y,n)=>{n=n||7;for(let i=0;i<n;i

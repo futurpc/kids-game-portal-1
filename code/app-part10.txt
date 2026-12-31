@@ -1,10 +1,4 @@
-,sp3=470,k0=Math.floor(off3/sp3)-1;
-  for(let i=k0;i<k0+Math.ceil(viewW/sp3)+2;i++){
-    const mx=i*sp3-off3+h1(i*73)*150;
-    const bob=Math.sin(t*1.8+i*2.7)*2.6;
-    capsule(mx,base-12+bob,mx,base-168+bob,4.4,"#5c4a34");
-    ctx.strokeStyle="rgba(255,240,220,.55)";ctx.lineWidth=1.8;
-    ctx.beginPath();ctx.moveTo(mx,base-164+bob);ctx.lineTo(mx-52,base-16+bob);
+-164+bob);ctx.lineTo(mx-52,base-16+bob);
     ctx.moveTo(mx,base-164+bob);ctx.lineTo(mx+56,base-16+bob);ctx.stroke();
     ctx.fillStyle="#f2e8d2";ctx.beginPath(); /* furled sail */
     ctx.moveTo(mx+3,base-150+bob);ctx.lineTo(mx+30,base-44+bob);
@@ -1376,4 +1370,16 @@ function drawOrlandoBackdrop(cam,t){
         const a=j/14*Math.PI*2+k;
         ctx.strokeStyle=cols[(k+j)%5];ctx.lineWidth=3.4;
         ctx.beginPath();
-        ctx.moveTo(fx+Math.cos(a)*rr*
+        ctx.moveTo(fx+Math.cos(a)*rr*.72,fy+Math.sin(a)*rr*.72);
+        ctx.lineTo(fx+Math.cos(a)*rr,fy+Math.sin(a)*rr+rr*.14);
+        ctx.stroke();
+        ell(fx+Math.cos(a)*rr,fy+Math.sin(a)*rr+rr*.14,3,3,cols[(k+j)%5]);
+      }
+      ell(fx,fy,5,5,"#ffffff");
+    }
+    ctx.globalAlpha=1;
+  }
+}
+function drawMiamiBackdrop(cam,t){
+  const base=474,center=cam+viewW/2;
+  /* pastel art deco hot

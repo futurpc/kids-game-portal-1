@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#10131f">
 <meta name="description" content="Sixteen games with levels: Super Pip Adventure (38 levels, from Green Hills to Paris, the Norway fjords, the Moon, Mars, a winter Ski Mountain, London, Egypt, Tokyo, Australia, a Florida tour — Sarasota manatees, Orlando theme parks and Miami — a swim through the Underwater Reef, then the Jungle, Candy Land, Rainbow Clouds, Dinosaur Valley and the Volcano Core, a sky trilogy: ride and steer friendly drones over the city rooftops, pilot the rocket through an asteroid field to the Moon, and bounce around the Moon base in low gravity with the rover, the lander and a flag to plant, and finally the glowing Ice Cave — slippery ice slide, icicle platforms, penguins, snowflake collectibles, a frozen pond, an ice-block ferry and a New Year fireworks finale at the flag; bonk ? blocks and secret spots for mushroom bonuses — red grows Pip big with a shield heart, green gives +1 heart, blue zooms, gold is invincible star power, bubble mushrooms float in the reef), Turbo Dash, Cube Builder (13 levels — mine blocks, build bridges, collect crystals and diamonds, climb vines in the Jungle Temple, swim the Ocean Monument, bridge the lava of the Ember Fortress, hop the Void Islands, climb Diamond Mountain, then celebrate New Year: Ded Moroz Village with a snowy izba and decorated yolka, Snegurochka Ice Palace, and New Year Night with fireworks, a midnight clock tower and Ded Moroz in his reindeer sleigh — mine gift boxes and diamond ore, build bridges and pillars, and collect diamonds and gifts), Powder Ride 3D (downhill skiing and snowboarding in 3D), Web Hero Math, ABC Letters, Logic Lab (odd one out, sorting, patterns and mazes — no sound needed), Little Coder (10 levels — tap arrows to guide a robot to the star: longer paths, two gems, repeat loops, two robots at once and big mazes), Water Works (10 levels — turn the pipes to guide the water stream to the flowers, the thirsty elephant, the duck pond, a fire truck, a pirate ship, an ice rink, a rocket and the grand fountain, with two targets at once in the later levels), Snake, Brick Breaker, Memory Match and Maze Muncher (guide Chomp through five classic arcade mazes solo, or team up online with a teal second Chomp — scan the QR code, open the join link, or tap the animal code; munch every dot, grab power pellets to chase the ghosts and find the fruit bonus), Digger Classic (the eight original 15x10 digging layouts, exactly as in the classic game — carve tunnels through the dirt, scoop up emeralds, drop money bags on the green Nobbins before they turn into red digging Hobbins, shoot fireballs, and grab the cherry to chase them back), Chess Pals and Checkers Pals (friendly pieces with faces, a hint light bulb, play Robo the robot through five strengths, a grown-up on the same screen, or two screens online with a QR code, join link or animal code — the guest joins free).">
-<meta name="app-version" content="v63-a0b8326e3c">
+<meta name="app-version" content="v64-de64fb3dd2">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -651,7 +651,7 @@
 
 <!-- Ded Moroz tracker: New Year only (same gate as the banner),
      auto-off Jan 2; ?nye=1 previews, ?dedmoroz=1 opens it,
-     ?arrival=HH:MM overrides the arrival time for testing -->
+     ?start=HH:MM&amp;arrival=HH:MM override the times for testing -->
 <section id="dmView" aria-label="Where is Ded Moroz?">
   <div class="dm-scroll">
     <div class="dm-inner">
@@ -698,10 +698,19 @@
             <p id="dmFact">Ded Moroz lives in Veliky Ustyug, far away in Russia. His three reindeer fly all the way across the ocean to bring Simon his New Year gift!</p>
           </div>
           <div class="dm-card dm-admin" id="dmAdmin">
-            <label for="dmTime">👑 Arrival time</label>
-            <input type="time" id="dmTime" value="16:00">
-            <button type="button" id="dmTimeSet">Set</button>
-            <button type="button" class="dm-ghost" id="dmTimeReset">4:00 PM</button>
+            <div class="dm-field">
+              <label for="dmStart">🛷 Start time</label>
+              <input type="time" id="dmStart" value="08:00">
+            </div>
+            <div class="dm-field">
+              <label for="dmTime">👑 Arrival time</label>
+              <input type="time" id="dmTime" value="16:00">
+            </div>
+            <div class="dm-admin-btns">
+              <button type="button" id="dmTimeSet">Set times</button>
+              <button type="button" class="dm-ghost" id="dmTimeReset">↺ Reset · 8:00 AM → 4:00 PM</button>
+            </div>
+            <span class="dm-admin-msg" id="dmAdminMsg" role="status"></span>
           </div>
         </div>
       </div>

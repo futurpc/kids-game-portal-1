@@ -1,16 +1,4 @@
-.72,fy+Math.sin(a)*rr*.72);
-        ctx.lineTo(fx+Math.cos(a)*rr,fy+Math.sin(a)*rr+rr*.14);
-        ctx.stroke();
-        ell(fx+Math.cos(a)*rr,fy+Math.sin(a)*rr+rr*.14,3,3,cols[(k+j)%5]);
-      }
-      ell(fx,fy,5,5,"#ffffff");
-    }
-    ctx.globalAlpha=1;
-  }
-}
-function drawMiamiBackdrop(cam,t){
-  const base=474,center=cam+viewW/2;
-  /* pastel art deco hotel row */
+el row */
   const off=cam*.3,spacing=270,i0=Math.floor(off/spacing)-1;
   const pals=[["#ffd9e8","#e89ec0","#1db9c9"],["#c9f5e8","#7ac9b0","#ff7aa8"],
               ["#fff3c9","#e8c97a","#7a3ae8"],["#d9e8ff","#9ab8e8","#ff8a5c"]];
@@ -1453,4 +1441,11 @@ function drawTravelProps(cam,t){
     }else if(pr.kind==="metro"){ /* Paris Métro entrance */
       blobShadow(x,pr.y+3,72,.24);
       ctx.strokeStyle="#1d6b4a";ctx.lineWidth=5;ctx.lineCap="round";
-     
+      for(const dx of[-58,58]){
+        ctx.beginPath();ctx.moveTo(x+dx,pr.y);ctx.lineTo(x+dx,pr.y-92);ctx.stroke();
+        ell(x+dx,pr.y-98,8,8,"#ffc93c");
+      }
+      ctx.beginPath();ctx.moveTo(x-58,pr.y-92);
+      ctx.quadraticCurveTo(x,pr.y-122,x+58,pr.y-92);ctx.stroke();
+      const g=vgrad(x,pr.y-118,44,[[0,"#ffffff"],[1,"#dbe8f5"]]);
+      ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x-6

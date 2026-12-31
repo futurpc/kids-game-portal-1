@@ -1027,4 +1027,5 @@ function applyProgressData(data){
         }
       }
     }
-    for(const g of Object.keys(GAME
+    for(const g of Object.keys(GAMES)){
+      const maxL=gameLevels(g);
