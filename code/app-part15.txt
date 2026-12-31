@@ -1,314 +1,4 @@
-spawnT>0)c.spawnT-=dt;
-  /* Player 1 always (secret autopilot may be steering it —
-     locally only, the synced state carries no trace of it);
-     the teal Player 2 comes from the guest's position
-     messages online */
-  if(mazeAutoActive())mazeAutoThink(MZ.chomp,MZ.chomp2);
-  mazeMovePlayer(MZ.chomp,dt);
-  if(MZ.state!=="play")return; /* last dot: won */
-  if(MZ.chomp2&&MZ.chomp2.active){
-    /* host: guest position is authoritative for eating */
-    MZ.chomp2.mouth+=dt*(MZ.chomp2.moving?13:3.5);
-    mazeSmooth(MZ.chomp2,dt);
-    mazeCheckActorTile(MZ.chomp2);
-    if(MZ.state!=="play")return;
-  }
-  /* ghosts */
-  for(const g of MZ.ghosts){
-    if(g.state==="house"){
-      g.delay-=dt;
-      g.y=g.homeY+Math.sin(performance.now()/280+g.homeX*2)*.07;
-      if(g.delay<=0){
-        g.y=g.homeY;g.state="leaving";
-        g.path=[{x:MZ.door.x,y:g.homeY},{x:MZ.door.x,y:MZ.door.y-1}];
-      }
-    }else if(g.state==="leaving"){
-      if(mazeMoveWaypoints(g,2.7,dt)){
-        g.state="active";g.dir={x:0,y:-1};mazeGhostDecide(g);
-      }
-    }else if(g.state==="eyes"){
-      if(mazeMoveWaypoints(g,7.5,dt)){
-        g.state="entering";
-        g.path=[{x:MZ.door.x,y:g.homeY},{x:g.homeX,y:g.homeY}];
-      }
-    }else if(g.state==="entering"){
-      if(mazeMoveWaypoints(g,3.4,dt)){g.state="house";g.delay=.7;}
-    }else{ /* active */
-      mazeMoveAlong(g,MZ.frightT>0?2.15:MZ.cfg.ghostSpeed,dt,mazeGhostDecide);
-    }
-    g.rx=g.x;g.ry=g.y;
-  }
-  /* bumps: either Chomp can catch a blue ghost, and either
-     getting caught loses one shared heart */
-  for(const g of MZ.ghosts){
-    if(g.state!=="active")continue;
-    for(const c of mazePlayers()){
-      if(Math.hypot(g.x-c.x,g.y-c.y)>=.55)continue;
-      if(MZ.frightT>0){
-        MZ.chain=Math.min(MZ.chain+1,4);
-        const pts=200*Math.pow(2,MZ.chain-1);
-        MZ.score+=pts;MZ.freezeT=.35;
-        mazePopup(g.x,g.y-.6,"+"+pts,"#9bd4ff");
-        mazeBurst(g.x,g.y,g.def.color,20);
-        beep(520,.16,"square",.055,1040);
-        setTimeout(()=>beep(780,.2,"square",.05,1560),80);
-        g.state="eyes";g.path=mazeEyesPath(g);
-        updateMazeHud();
-        if(typeof mazeSendFx==="function")
-          mazeSendFx("ghost",g.x,g.y,pts);
-      }else if(MZ.invulnT<=0&&!(c.spawnT>0)){
-        MZ.lives--;MZ.state="dying";MZ.stateT=0;MZ.dyingWho=c.who;
-        mazeBurst(c.x,c.y,c.who===2?"#2ec4b6":"#ffd23e",22);
-        sfx.hurt();
-        setTimeout(()=>beep(660,.7,"triangle",.06,110),160);
-        updateMazeHud();
-        if(typeof mazeSendFx==="function")
-          mazeSendFx("hurt",c.x,c.y,c.who);
-        return;
-      }
-      break; /* one bump per ghost per frame */
-    }
-  }
-}
-function updateMazeHud(){
-  if(!MZ.grid)return;
-  setHUD(MZ.score,MZ.eaten+" / "+MZ.dotsTotal,"");
-  /* setHUD blanks hudB, so rewrite the hearts whenever they are
-     gone (first frame, after another game's HUD) or changed */
-  if(MZ.hudLives!==MZ.lives||$("hudB").childElementCount!==3){
-    MZ.hudLives=MZ.lives;
-    let hearts="";
-    for(let i=0;i<3;i++)
-      hearts+='<span class="'+(i<MZ.lives?"heart-on":"heart-off")+'">'+HEART+"</span>";
-    $("hudB").innerHTML=hearts;
-  }
-  const sec=Math.floor(elapsed);
-  if(sec!==lastHudSec){lastHudSec=sec;$("hudTime").textContent=fmtTime(elapsed);}
-  /* power time: small contained chip in the HUD row, only while
-     the ghosts are blue — no bar across the maze. The fill drains
-     with frightT and flashes pink in the last moments, matching
-     the ghosts. Dots progress stays in the eaten / total chip. */
-  const pwOn=MZ.frightT>0;
-  if(pwOn!==MZ.hudPower){
-    MZ.hudPower=pwOn;
-    $("hudPowerChip").classList.toggle("show",pwOn);
-  }
-  if(pwOn){
-    const frac=clamp(MZ.frightT/(MZ.cfg.fright||1),0,1);
-    const fill=$("hudPowerFill");
-    fill.style.width=(frac*100).toFixed(1)+"%";
-    fill.style.background=MZ.frightT<1.6&&Math.floor(elapsed*6)%2===0
-      ?"linear-gradient(90deg,#ff5d73,#ffb3c0)"
-      :"linear-gradient(90deg,#3d9bff,#7df0e2)";
-  }
-}
-/* Exact grid layout, like the classic arcade maze: the cell size
-   is a whole number of units and the maze origin is a whole
-   number too, so every dot centre, wall edge and corridor
-   centreline lands on the same integer grid — rows and columns
-   stay perfectly straight at any screen size. The space reserved
-   for the HUD (top) and the touch d-pad(s) is measured in real
-   CSS pixels and converted to canvas units, so neither ever
-   overlaps the maze; the maze is then centred in what remains. */
-function mazeLayout(){
-  const coarse=typeof window!=="undefined"&&window.matchMedia&&
-    window.matchMedia("(pointer:coarse)").matches;
-  const cw=(typeof cv!=="undefined"&&cv.clientWidth)||viewW;
-  const ch=(typeof cv!=="undefined"&&cv.clientHeight)||viewH;
-  const scale=cw/viewW||1; /* CSS pixels per canvas unit */
-  const toU=px=>Math.ceil(px/scale);
-  const online=MZ.mode==="host"||MZ.mode==="guest";
-  /* HUD reserve: measure the real pill rows (they wrap to two rows
-     on phones, and the safe-area inset moves them on notched
-     screens) so nothing ever lies across the top corridor — a
-     fixed guess under-reserved by ~27px on phones and the old
-     progress bar + TIME pill sat on the maze. Re-measured at most
-     twice a second; the floor covers screenshot mode (HUD hidden)
-     and the first frame. */
-  const now=typeof performance!=="undefined"?performance.now():0;
-  if(!MZ.hudTopPx||now-(MZ.hudTopAt||0)>500||MZ.hudTopW!==cw){
-    MZ.hudTopAt=now;MZ.hudTopW=cw;
-    let bottom=0;
-    if(typeof document!=="undefined"){
-      const hud=document.querySelector("#gameView .hud");
-      const bar=document.querySelector("#gameView .topbar");
-      if(hud)bottom=Math.max(bottom,hud.getBoundingClientRect().bottom);
-      if(bar)bottom=Math.max(bottom,bar.getBoundingClientRect().bottom);
-    }
-    MZ.hudTopPx=Math.max(cw<=460?164:88,bottom?bottom+8:0);
-  }
-  const top=toU(MZ.hudTopPx);
-  let left=16,right=16,bottom=toU(18),phonePortrait=false;
-  if(coarse){
-    const vmin=Math.min(cw,ch);
-    /* portrait phone: the cell size below still reserves the old
-       compact 56px keys + 104px toast-clear zone, so the maze is
-       exactly as big as before; the real (centred, wider) keys
-       are then fitted into the leftover space under the maze */
-    phonePortrait=ch>cw&&cw<=560;
-    const btn=phonePortrait?56:clamp(62,vmin*.105,86);
-    if(viewH>viewW){ /* portrait: d-pad strip below the maze */
-      bottom=phonePortrait
-        ?toU(btn*3+12+(online?36:0)+104+12)
-        :toU(btn*3+16+(online?36:0)+30);
-    }else{ /* landscape: d-pad in the bottom-right corner */
-      right=toU(btn*3+16+44);
-    }
-  }
-  const availW=viewW-left-right,availH=viewH-top-bottom;
-  const cell=Math.max(8,Math.floor(Math.min(availW/MZ.cols,
-                                             availH/MZ.rows)));
-  const mw=cell*MZ.cols,mh=cell*MZ.rows;
-  const ox=Math.round(left+(availW-mw)/2);
-  let oy=Math.round(top+(availH-mh)/2);
-  if(phonePortrait){
-    /* pin the maze right under the HUD so every spare pixel goes
-       to the centred d-pad below it, and size the key height to
-       fill the gap down to the 104px toast-clear zone (plus the
-       online player label when it shows) without ever reaching
-       up into the maze */
-    oy=top;
-    const pad=document.getElementById("padMaze");
-    if(pad){
-      const padBottomRaw=parseFloat(getComputedStyle(pad).bottom);
-      const padBottom=isFinite(padBottomRaw)
-        ?Math.max(104,padBottomRaw):104;
-      const budget=ch-padBottom-(online?31:0)-(oy+mh)*scale-10;
-      const keyH=Math.max(56,Math.min(82,
-        Math.floor((budget-16)/3)))+"px";
-      if(pad.style.getPropertyValue("--mz-key-h")!==keyH)
-        pad.style.setProperty("--mz-key-h",keyH);
-    }
-  }
-  return {cell,ox,oy,mw,mh};
-}
-function drawMazeGhost(g,px,py,cell,t){
-  const w=cell*.88,h=cell*.94;
-  const fright=MZ.frightT>0&&(g.state==="active"||g.state==="leaving");
-  const flash=fright&&MZ.frightT<1.6&&Math.floor(t*6)%2===0;
-  const eyesOnly=g.state==="eyes"||g.state==="entering";
-  if(!eyesOnly){
-    const body=fright
-      ?(flash?vgrad(px,py-h/2,h,[[0,"#ffffff"],[.55,"#f2f4ff"],[1,"#c9d4ff"]])
-             :vgrad(px,py-h/2,h,[[0,"#5c6df5"],[.55,"#2b3fe0"],[1,"#16207a"]]))
-      :vgrad(px,py-h/2,h,[[0,g.def.light],[.45,g.def.color],[1,g.def.dark]]);
-    ctx.fillStyle=body;
-    ctx.beginPath();
-    ctx.moveTo(px-w/2,py+h/2);
-    ctx.lineTo(px-w/2,py-h*.08);
-    ctx.arc(px,py-h*.08,w/2,Math.PI,0);
-    ctx.lineTo(px+w/2,py+h/2);
-    const bumps=4;
-    for(let i=1;i<=bumps;i++){
-      const bx=px+w/2-(w/bumps)*i;
-      const by=py+h/2-((i%2)?cell*.13*(0.6+0.4*Math.sin(t*11+g.homeX*3)):0);
-      ctx.lineTo(bx+(w/bumps)/2,by-cell*.1);
-      ctx.lineTo(bx,py+h/2-((i%2===0)?cell*.05:0));
-    }
-    ctx.closePath();ctx.fill();
-    ctx.strokeStyle=fright?"rgba(10,16,70,.55)":"rgba(30,10,40,.4)";
-    ctx.lineWidth=Math.max(1.6,cell*.045);ctx.stroke();
-    ell(px-w*.22,py-h*.3,w*.16,h*.1,"rgba(255,255,255,.4)",-.5);
-    if(!fright){ /* each ghost wears a little accessory */
-      const ax=px+w*.3,ay=py-h*.46,s=cell*.16;
-      if(g.def.acc==="bow"){
-        ctx.fillStyle="#ff2e63";
-        for(const sgn of[-1,1]){
-          ctx.beginPath();
-          ctx.moveTo(ax,ay);
-          ctx.lineTo(ax+sgn*s*1.15,ay-s*.72);
-          ctx.lineTo(ax+sgn*s*1.15,ay+s*.72);
-          ctx.closePath();ctx.fill();
-        }
-        ell(ax,ay,s*.42,s*.42,"#ff8ab0");
-      }else if(g.def.acc==="star"){
-        ctx.fillStyle="#fff3c4";ctx.beginPath();
-        for(let i=0;i<10;i++){
-          const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.5:s*1.05;
-          const vx=ax+Math.cos(a)*r,vy=ay+Math.sin(a)*r;
-          if(i===0)ctx.moveTo(vx,vy);else ctx.lineTo(vx,vy);
-        }
-        ctx.closePath();ctx.fill();
-        ctx.strokeStyle="rgba(160,100,0,.6)";ctx.lineWidth=1.4;ctx.stroke();
-      }else if(g.def.acc==="leaf"){
-        ell(ax,ay,s*1.05,s*.5,"#159a4e",-.6);
-        ctx.strokeStyle="rgba(10,90,40,.7)";ctx.lineWidth=1.6;
-        ctx.beginPath();ctx.moveTo(ax-s*.8,ay+s*.45);
-        ctx.quadraticCurveTo(ax,ay,ax+s*.85,ay-s*.5);ctx.stroke();
-      }else{ /* moon */
-        ell(ax,ay,s*.85,s*.85,"#ffe98a");
-        ell(ax+s*.42,ay-s*.22,s*.72,s*.72,g.def.color);
-      }
-    }
-  }
-  const d=g.dir||{x:0,y:0};
-  if(fright&&!eyesOnly){
-    const fc=flash?"#ff5d73":"#ffffff";
-    ell(px-w*.2,py-h*.14,cell*.075,cell*.075,fc);
-    ell(px+w*.2,py-h*.14,cell*.075,cell*.075,fc);
-    ctx.strokeStyle=fc;ctx.lineWidth=Math.max(2,cell*.055);
-    ctx.lineCap="round";ctx.beginPath();
-    for(let i=0;i<=4;i++){
-      const mx=px-w*.3+(w*.6/4)*i,my=py+h*.14+((i%2)?-cell*.07:cell*.03);
-      if(i===0)ctx.moveTo(mx,my);else ctx.lineTo(mx,my);
-    }
-    ctx.stroke();
-  }else{
-    for(const sgn of[-1,1]){
-      const ex=px+sgn*w*.21+d.x*cell*.05,ey=py-h*.16+d.y*cell*.05;
-      ell(ex,ey,cell*.145,cell*.185,"#ffffff");
-      ell(ex+d.x*cell*.07,ey+d.y*cell*.07,cell*.075,cell*.095,"#232946");
-      ell(ex+d.x*cell*.07-cell*.025,ey+d.y*cell*.07-cell*.03,
-          cell*.026,cell*.026,"#ffffff");
-    }
-    if(!eyesOnly){
-      ell(px-w*.33,py+h*.08,cell*.09,cell*.055,"rgba(255,120,150,.5)");
-      ell(px+w*.33,py+h*.08,cell*.09,cell*.055,"rgba(255,120,150,.5)");
-    }
-  }
-}
-function drawMazeChomp(c,px,py,cell,t,ox,oy,mw,mh){
-  const teal=c.who===2;
-  let r=cell*.47,ang=Math.atan2(c.face.y,c.face.x);
-  let half=.1+.34*Math.abs(Math.sin(c.mouth));
-  const dying=MZ.state==="dying"&&MZ.dyingWho===c.who;
-  if(dying){
-    const k=clamp(MZ.stateT/1.15,0,1);
-    r*=1-k*.92;ang+=k*7;half=.25+k*1.1;
-  }
-  if((MZ.invulnT>0||c.spawnT>0)&&MZ.state==="play"){
-    ctx.strokeStyle="rgba(155,212,255,.75)";
-    ctx.lineWidth=Math.max(2,cell*.06);
-    ctx.beginPath();ctx.arc(px,py,cell*.58,0,7);ctx.stroke();
-  }
-  const g=ctx.createRadialGradient(px-r*.35,py-r*.4,r*.15,px,py,r*1.15);
-  if(teal){g.addColorStop(0,"#c9fff6");g.addColorStop(.5,"#2ec4b6");
-    g.addColorStop(1,"#0f766e");}
-  else{g.addColorStop(0,"#fff3a3");g.addColorStop(.5,"#ffd23e");
-    g.addColorStop(1,"#f59a0a");}
-  ctx.fillStyle=g;
-  ctx.beginPath();
-  ctx.moveTo(px,py);
-  ctx.arc(px,py,r,ang+half,ang+Math.PI*2-half);
-  ctx.closePath();ctx.fill();
-  ctx.strokeStyle=teal?"rgba(6,70,64,.6)":"rgba(150,90,0,.55)";
-  ctx.lineWidth=Math.max(1.6,cell*.045);ctx.stroke();
-  if(!dying){
-    const ex=px+Math.cos(ang-1.15)*r*.42,ey=py+Math.sin(ang-1.15)*r*.42;
-    ell(ex,ey,r*.21,r*.25,"#ffffff");
-    ell(ex+c.face.x*r*.09,ey+c.face.y*r*.09,r*.11,r*.13,"#232946");
-    ell(ex+c.face.x*r*.09-r*.04,ey+c.face.y*r*.09-r*.05,r*.04,r*.04,"#ffffff");
-    const cx2=px+Math.cos(ang+2.2)*r*.55,cy2=py+Math.sin(ang+2.2)*r*.55;
-    ell(cx2,cy2,r*.2,r*.13,"rgba(255,120,150,.55)",ang);
-  }
-  /* name label in 2-player games — plain player names only,
-     autopilot never shows here */
-  if(MZ.players>1&&!dying){
-    const label=teal?MZ.name2:MZ.name1;
-    if(label){
-      ctx.font="900 "+Math.round(clamp(cell*.34,11,19))+"px system-ui";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      const tw=ctx.measureText(label).width;
+w=ctx.measureText(label).width;
       /* keep the label inside the maze: clamped sideways at the
          edge corridors, and flipped below Chomp on the top row
          instead of riding up into the HUD */
@@ -1560,3 +1250,300 @@ const MATH_THEMES=[
    win:"#ffe98a",night:false},
   {sky:["#1d9e8f","#5ec9b8","#d8f7e8"],sun:"#fff3b0",sunCore:"#ffffff",sunX:.85,sunY:.15,
    cloud:"rgba(255,255,255,.9)",far:"#4a9e8f",near:"#2a5c54",nearD:"#1c423c",roof:"#3d7d70",
+   win:"#fff3c4",night:false},
+  {sky:["#070d2b","#1b2350","#35427d"],sun:"#f4f1d8",sunCore:"#ffffff",sunX:.86,sunY:.15,
+   cloud:"rgba(138,151,201,.5)",far:"#232f5c",near:"#1e2a52",nearD:"#141d3a",roof:"#31406e",
+   win:"#ffe98a",night:true},
+  {sky:["#3a3a8f","#c95a7d","#ffc96e"],sun:"#ffd76e",sunCore:"#fff3c4",sunX:.5,sunY:.34,
+   cloud:"rgba(255,217,194,.88)",far:"#6e5484",near:"#3a2f63",nearD:"#28204a",roof:"#544a85",
+   win:"#ffe98a",night:false}
+];
+const MATH_NOUNS={
+  balloon:{one:"balloon",many:"balloons",verb1:"floats away",verbN:"float away"},
+  apple:{one:"apple",many:"apples",verb1:"rolls away",verbN:"roll away"},
+  kitten:{one:"kitten",many:"kittens",verb1:"runs home",verbN:"run home"},
+  star:{one:"star",many:"stars",verb1:"twinkles out",verbN:"twinkle out"},
+  web:{one:"web",many:"webs",verb1:"blows away",verbN:"blow away"}
+};
+const MATH_PRAISE=["Great job! 🎉","You did it! ⭐","Great counting! 🎉",
+  "Web-tastic! 🕸️","Hooray! 🎉","That's right! ⭐"];
+const MATH_TRY=["Almost! Let's count together! 💪","Good try — let's count together!",
+  "You can do it — let's count together! 💪"];
+/* anti-mashing: pictures need a beat between taps, and the answers
+   need a beat after they unlock before a tap counts */
+const MATH_OBJECT_DEBOUNCE_MS=180;
+const MATH_ANSWER_GUARD_MS=600;
+const MH={token:0,phase:"counting",counted:new Set(),countTotal:0};
+const mathRand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const mathReduced=()=>{try{return window.matchMedia("(prefers-reduced-motion: reduce)").matches;}
+  catch(e){return false;}};
+
+/* One question, always inside the level's gentle limits:
+   addition sums never pass the level max, subtraction never
+   goes below 1, and the correct answer is always among the
+   three choices (two nearby distractors). */
+function genMathQuestion(lvl,avoid){
+  const cfg=MATH_LEVELS[lvl-1];
+  for(let tries=0;tries<80;tries++){
+    const op=cfg.op==="mixed"?(Math.random()<.5?"add":"sub"):cfg.op;
+    let a,b;
+    if(op==="add"){a=mathRand(1,cfg.max-1);b=mathRand(1,cfg.max-a);}
+    else{a=mathRand(2,cfg.max);b=mathRand(1,a-1);}
+    const answer=op==="add"?a+b:a-b;
+    const key=op+a+"_"+b;
+    if(avoid&&avoid.has(key)&&tries<50)continue;
+    const pool=[answer-2,answer-1,answer+1,answer+2]
+      .filter(n=>n>=1&&n<=cfg.max+2&&n!==answer)
+      .sort(()=>Math.random()-.5);
+    const choices=[answer,pool[0],pool[1]].sort(()=>Math.random()-.5);
+    return {op,a,b,answer,choices,key};
+  }
+}
+function mathKind(){
+  const objs=MATH_LEVELS[level-1].objects;
+  return objs[(MH.qIndex+MH.objOffset)%objs.length];
+}
+function mathPromptText(){
+  const q=MH.current,n=MATH_NOUNS[mathKind()];
+  if(q.op==="add")
+    return "Help Web Hero! "+q.a+" "+(q.a===1?n.one:n.many)+
+      " and "+q.b+" more. How many "+n.many+" in all?";
+  return q.a+" "+n.many+". "+q.b+" "+(q.b===1?n.verb1:n.verbN)+
+    ". How many are left?";
+}
+/* what "Hear it" (and the level start) reads aloud: the question,
+   plus the counting instruction while the gate is still locked */
+function mathSpokenPrompt(){
+  if(MH.celebrating)return "You saved the day! Web Hero rescued the kitten!";
+  return mathPromptText()+(MH.phase==="counting"
+    ?" Tap each picture to count it.":"");
+}
+/* counting pictures, drawn as little inline SVGs (original art) */
+function mathObjSVG(kind,i){
+  const pals={
+    balloon:[["#ff8ab0","#e83a6b"],["#7cc6f7","#2f7fe0"],["#ffe98a","#f5a623"],
+             ["#a4e982","#35b558"],["#c9a6ff","#8a4ae0"]],
+    apple:[["#ff8a76","#e83a30"],["#a4e982","#35b558"],["#ffe98a","#f5a623"]],
+    kitten:[["#ffb35c","#e87a1e"],["#cfd6e4","#8a94a8"],["#fff3d6","#d9b878"],
+            ["#8a94a8","#565e6e"]],
+    star:[["#ffe98a","#f5a623"]],
+    web:[["#8a94c9","#57679e"]]
+  }[kind];
+  const c=pals[i%pals.length];
+  if(kind==="balloon")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
+    '<path d="M32 46 q-5 7 1 12" fill="none" stroke="#8a94a8" stroke-width="2.4" stroke-linecap="round"/>'+
+    '<ellipse cx="32" cy="26" rx="19" ry="22" fill="'+c[1]+'"/>'+
+    '<ellipse cx="25" cy="17" rx="7" ry="10" fill="'+c[0]+'" opacity=".85"/>'+
+    '<path d="M28 47 h8 l-4 6 z" fill="'+c[1]+'"/></svg>';
+  if(kind==="apple")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
+    '<path d="M32 18 q2-9 9-11" fill="none" stroke="#7a4a16" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M36 10 q12-7 16 2 q-9 7-16-2z" fill="#35b558"/>'+
+    '<path d="M32 22 q-4-5-12-4 q-13 2-12 17 q1 16 13 21 q6 3 11 0 q5 3 11 0 q12-5 13-21 q1-15-12-17 q-8-1-12 4z" fill="'+c[1]+'"/>'+
+    '<ellipse cx="22" cy="32" rx="5" ry="8" fill="'+c[0]+'" opacity=".8"/></svg>';
+  if(kind==="kitten")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
+    '<path d="M14 22 L10 6 L27 13z" fill="'+c[1]+'"/><path d="M50 22 L54 6 L37 13z" fill="'+c[1]+'"/>'+
+    '<path d="M16 19 L13 10 L24 14z" fill="#ffb3c4"/><path d="M48 19 L51 10 L40 14z" fill="#ffb3c4"/>'+
+    '<circle cx="32" cy="36" r="23" fill="'+c[0]+'"/>'+
+    '<circle cx="24" cy="34" r="3.4" fill="#232946"/><circle cx="40" cy="34" r="3.4" fill="#232946"/>'+
+    '<path d="M29 42 h6 l-3 4z" fill="#e83a6b"/>'+
+    '<path d="M32 46 q0 4-6 4 M32 46 q0 4 6 4" fill="none" stroke="#8a5a3a" stroke-width="2.2" stroke-linecap="round"/>'+
+    '<path d="M6 40 h13 M8 48 l12-3 M58 40 H45 M56 48 l-12-3" stroke="#a8b0c4" stroke-width="2" stroke-linecap="round"/></svg>';
+  if(kind==="star")return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
+    '<path d="M32 4 L40 24 L61 25 L45 38 L50 59 L32 47 L14 59 L19 38 L3 25 L24 24z" '+
+    'fill="'+c[0]+'" stroke="'+c[1]+'" stroke-width="3" stroke-linejoin="round"/>'+
+    '<circle cx="26" cy="30" r="2.6" fill="#8a5600"/><circle cx="38" cy="30" r="2.6" fill="#8a5600"/>'+
+    '<path d="M26 38 q6 5 12 0" fill="none" stroke="#8a5600" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  /* web */
+  let spokes="",rings="";
+  for(let k=0;k<8;k++){const an=k*Math.PI/4;
+    spokes+='<path d="M32 32 L'+(32+27*Math.cos(an)).toFixed(1)+" "+(32+27*Math.sin(an)).toFixed(1)+'"/>';}
+  [9,17,25].forEach(r=>{let d="";
+    for(let k=0;k<=8;k++){const an=k*Math.PI/4;
+      d+=(k?"L":"M")+(32+r*Math.cos(an)).toFixed(1)+" "+(32+r*Math.sin(an)).toFixed(1);}
+    rings+='<path d="'+d+'z"/>';});
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="'+c[1]+
+    '" stroke-width="2.6" stroke-linecap="round">'+spokes+rings+'</g>'+
+    '<circle cx="32" cy="32" r="3.4" fill="'+c[0]+'"/></svg>';
+}
+/* one tray of tappable counting pictures. Countable pictures are
+   buttons with an (initially empty) number badge; the faded
+   "leaving" pictures in subtraction are buttons too, so tapping
+   one can gently explain that those don't get counted. */
+function mathTray(count,kind,leavingFrom,cls,group){
+  const noun=MATH_NOUNS[kind].one;
+  let h='<div class="math-tray'+(cls?" "+cls:"")+'">';
+  for(let i=0;i<count;i++){
+    const leaving=leavingFrom!=null&&i>=leavingFrom;
+    h+='<button type="button" class="math-obj'+(leaving?" leaving":" countable")+
+      '" data-count-id="'+group+"-"+i+'" data-group="'+group+
+      '" data-leaving="'+(leaving?1:0)+'" aria-label="'+
+      (leaving?noun+" going away — don't count this one":"Count this "+noun)+'">'+
+      mathObjSVG(kind,i)+'<span class="math-count-badge" aria-hidden="true"></span></button>';
+  }
+  return h+"</div>";
+}
+function mathObjectButtons(){
+  return Array.from($("mathGroups").querySelectorAll(".math-obj"));
+}
+function mathFirstGroupCounted(){
+  let n=0;
+  MH.counted.forEach(id=>{if(id.startsWith("0-"))n++;});
+  return n;
+}
+/* addition counts in sequence: the first group, then the added
+   group continues the count — so the added group waits (greyed
+   halo) until the first group is fully counted */
+function updateMathWaiting(){
+  const q=MH.current;
+  const waiting=q&&q.op==="add"&&mathFirstGroupCounted()<q.a;
+  const noun=MATH_NOUNS[mathKind()].one;
+  mathObjectButtons().forEach(btn=>{
+    const isWaiting=waiting&&btn.dataset.group==="1"&&
+      !MH.counted.has(btn.dataset.countId);
+    btn.classList.toggle("waiting",!!isWaiting);
+    if(btn.dataset.leaving==="1"||MH.counted.has(btn.dataset.countId))return;
+    btn.setAttribute("aria-label",isWaiting
+      ?"Count the first group first, then this "+noun
+      :"Count this "+noun);
+  });
+}
+function mathCountFeedback(recount){
+  const done=MH.counted.size,total=MH.countTotal;
+  return "👆 Tap each picture "+(recount?"again ":"")+"to count — "+done+" of "+total;
+}
+/* keep the gate pill, the instruction line and the waiting group
+   in step with how much has been counted */
+function updateMathCountUI(recount){
+  const gate=$("mathAnswers").querySelector(".math-count-gate");
+  if(gate)gate.textContent="🔒 Count first · "+MH.counted.size+" of "+MH.countTotal;
+  if(MH.phase==="counting"){
+    const fb=$("mathFeedback");
+    fb.textContent=mathCountFeedback(recount);
+    fb.className="math-feedback count";
+  }
+  updateMathWaiting();
+}
+/* the three answers, visible immediately but locked behind the
+   count gate: dimmed, lock-badged, disabled and out of the tab
+   order until counting ends, then they light up */
+function renderMathAnswers(){
+  const box=$("mathAnswers");
+  box.innerHTML="";box.style.visibility="";
+  box.className="math-answers locked";
+  MH.current.choices.forEach(v=>{
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.className="math-answer";btn.textContent=v;
+    btn.disabled=true;btn.tabIndex=-1;
+    btn.setAttribute("aria-label","Answer "+v+" (locked — count the pictures first)");
+    box.appendChild(btn);
+  });
+  const gate=document.createElement("div");
+  gate.className="math-count-gate";
+  gate.setAttribute("aria-hidden","true");
+  box.appendChild(gate);
+  updateMathCountUI(MH.recounting);
+}
+function renderMathDots(){
+  const dots=$("mathDots");dots.innerHTML="";
+  for(let i=0;i<MH.total;i++){
+    const d=document.createElement("i");
+    if(i<MH.done)d.className="done";
+    else if(i===MH.qIndex&&!MH.celebrating)d.className="now";
+    dots.appendChild(d);
+  }
+}
+function renderMathQuestion(){
+  const q=MH.current,kind=mathKind();
+  /* every question starts at the count gate: badges empty,
+     answers locked. The count target is the answer itself —
+     addition counts both groups, subtraction counts what's left */
+  MH.phase="counting";MH.recounting=false;MH.lock=false;
+  MH.counted=new Set();MH.countTotal=q.answer;MH.countGatePassed=false;
+  MH.answersReady=false;MH.objectTapLocked=false;
+  renderMathDots();
+  $("mathPrompt").textContent=mathPromptText();
+  $("mathEq").innerHTML='<span class="na">'+q.a+'</span><span class="nop">'+
+    (q.op==="add"?"+":"−")+'</span><span class="nb">'+q.b+
+    '</span><span>=</span><span class="nq">?</span>';
+  $("mathGroups").innerHTML=q.op==="add"
+    ?mathTray(q.a,kind,null,"",0)+'<span class="math-plus">+</span>'+mathTray(q.b,kind,null,"b",1)
+    :mathTray(q.a,kind,q.a-q.b,"",0);
+  renderMathAnswers();
+  setHUD(MH.correct*100,(MH.qIndex+1)+" / "+MH.total,MH.firstTry);
+}
+/* counting finished: celebrate a little, pop the answers in, and
+   only make them tappable after the anti-mashing beat */
+function unlockMathAnswers(spokenCount){
+  if(MH.phase!=="counting"||MH.counted.size<MH.countTotal)return;
+  MH.phase="answering";
+  MH.answersReady=false;MH.unlockSeq=(MH.unlockSeq||0)+1;
+  if(!MH.countGatePassed){MH.countGatePassed=true;MH.countedQuestions++;}
+  $("mathPrompt").textContent=mathPromptText();
+  const fb=$("mathFeedback");
+  fb.textContent="Great counting! Now tap the answer ⭐";
+  fb.className="math-feedback";
+  const box=$("mathAnswers");
+  box.classList.remove("locked");
+  box.classList.add("unlocking","warming");
+  const token=MH.token,unlockSeq=MH.unlockSeq;
+  setTimeout(()=>{
+    if(token!==MH.token||MH.phase!=="answering"||
+       MH.unlockSeq!==unlockSeq||active!=="math"||view!=="game")return;
+    MH.answersReady=true;
+    box.classList.remove("unlocking","warming");
+    box.querySelectorAll(".math-answer").forEach(btn=>{
+      btn.disabled=false;btn.tabIndex=0;
+      btn.setAttribute("aria-label","Answer "+btn.textContent);
+    });
+  },MATH_ANSWER_GUARD_MS);
+  sfx.check();
+  const hp=mathHeroPos(performance.now()/1000);
+  spawnMathConfetti(hp.x,hp.y,26,false);
+  speakMath((spokenCount?spokenCount+"! ":"")+
+    "Great counting! Now tap the answer.");
+}
+/* one picture tap = one count. Already-counted pictures never
+   recount, the added group waits its turn, faded subtraction
+   pictures explain themselves, and mashing is debounced — so
+   the only way to the answers is counting every picture */
+function tapMathObject(btn){
+  if(SHOT||mode!=="playing"||MH.lock||MH.celebrating||
+     MH.phase!=="counting")return;
+  if(MH.objectTapLocked)return;
+  MH.objectTapLocked=true;
+  setTimeout(()=>{MH.objectTapLocked=false;},MATH_OBJECT_DEBOUNCE_MS);
+  const q=MH.current,noun=MATH_NOUNS[mathKind()].one;
+  const fb=$("mathFeedback");
+  const nudge=()=>{
+    btn.classList.remove("just-counted");void btn.offsetWidth;
+    btn.classList.add("just-counted");
+    setTimeout(()=>btn.classList.remove("just-counted"),520);
+  };
+  if(btn.dataset.leaving==="1"){
+    nudge();sfx.bump();
+    fb.textContent="Those are going away — count the ones that are left! 👆";
+    fb.className="math-feedback count";
+    return;
+  }
+  const id=btn.dataset.countId;
+  if(MH.counted.has(id)){
+    nudge();
+    const badge=btn.querySelector(".math-count-badge");
+    fb.textContent="You counted that "+noun+": "+(badge?badge.textContent:"")+
+      ". Find another one! 👆";
+    fb.className="math-feedback count";
+    return;
+  }
+  if(q.op==="add"&&btn.dataset.group==="1"&&mathFirstGroupCounted()<q.a){
+    nudge();sfx.bump();
+    fb.textContent="Count the first group first! 👈";
+    fb.className="math-feedback count";
+    speakMath("Count the first group first!");
+    return;
+  }
+  MH.counted.add(id);
+  const n=MH.counted.size;
+  const badge=btn.querySelector(".math-count-badge");
+  if(badge)badge.textContent=n;
+  btn.cla

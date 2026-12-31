@@ -1,297 +1,4 @@
-65,B:.65,O:.7,
-  J:.55,M:.55,R:.5,C:.4,Q:.45,Y:.8,F:.8,H:.5,U:.35};
-const CUBE_COLORS={
-  G:{top:"#58c95c",topD:"#2f9440",body:"#96601f",bodyD:"#6e451e",dot:"#7c4c18"},
-  D:{top:"#a8662c",topD:"#7c4c18",body:"#96601f",bodyD:"#6e451e",dot:"#5d3410"},
-  S:{top:"#a8b0ba",topD:"#7d858f",body:"#8a929c",bodyD:"#646c76",dot:"#565e68"},
-  W:{top:"#c98a4a",topD:"#96601f",body:"#7c5527",bodyD:"#54320f",dot:"#4a2808"},
-  P:{top:"#e0aa5e",topD:"#b97635",body:"#c98a4a",bodyD:"#96601f",dot:"#7c5527"},
-  A:{top:"#ffe9a8",topD:"#e8c96e",body:"#f2d98a",bodyD:"#d9b95c",dot:"#c9a84a"},
-  T:{top:"#f2dc9e",topD:"#d9b95c",body:"#e8cc82",bodyD:"#c9a84a",dot:"#a8883a"},
-  N:{top:"#ffffff",topD:"#cfe8f7",body:"#e8f4fc",bodyD:"#b8d8ee",dot:"#9cc4e0"},
-  I:{top:"#c9f2ff",topD:"#7ad9f2",body:"#9ae6f7",bodyD:"#4ab8d9",dot:"#2f8ab8"},
-  B:{top:"#c95a4a",topD:"#9c3a2e",body:"#b04a3a",bodyD:"#7c2e24",dot:"#5c1f18"},
-  X:{top:"#565e68",topD:"#363c44",body:"#454c56",bodyD:"#2c3138",dot:"#1d2126"},
-  E:{top:"#57c25e",topD:"#2f7a35",body:"#3d9e42",bodyD:"#256b2c",dot:"#1d5c27"},
-  O:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#4a5058"},
-  L:{top:"#ffb35c",topD:"#f5760a",body:"#e85a06",bodyD:"#b83a06",dot:"#ffd76e"},
-  J:{top:"#57c25e",topD:"#2f7a35",body:"#7a7f6a",bodyD:"#565b47",dot:"#3d9e42"},
-  M:{top:"#7ae0d4",topD:"#35a7a0",body:"#2f8f8a",bodyD:"#1d6660",dot:"#a8f2e8"},
-  R:{top:"#8a3a2e",topD:"#66281f",body:"#6e2a24",bodyD:"#4a1a16",dot:"#ffb35c"},
-  C:{top:"#c95ad9",topD:"#9c35b0",body:"#7a3a8f",bodyD:"#552664",dot:"#e8a6f2"},
-  Q:{top:"#ffe98a",topD:"#f2c94a",body:"#e8a83c",bodyD:"#b8761d",dot:"#fff3c4"},
-  Y:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#3dc9f2"},
-  F:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#2fd66f"},
-  H:{top:"#e83a30",topD:"#b8202a",body:"#d92b3a",bodyD:"#a81c2c",dot:"#ffd76e"},
-  U:{top:"#2f9e4f",topD:"#1d7a35",body:"#256b3a",bodyD:"#175c2c",dot:"#ff8ab0"},
-  V:{top:"#57c25e",topD:"#2f7a35",body:"#3d9e42",bodyD:"#256b2c",dot:"#7ed957"},
-  "~":{top:"#7ad9f7",topD:"#3dc9f2",body:"#2f9be8",bodyD:"#1760b8",dot:"#c9f6ff"}
-};
-function cubeHash(x,y){let h=(x*73856093)^(y*19349663);h=(h^(h>>13))*1274126177;
-  return ((h^(h>>16))>>>0)/4294967295;}
-function cubeCell(cx,cy){
-  if(cy<0||cy>=CROWS)return "."; /* open sky below: falling hurts */
-  if(cx<0||cx>=CB.cols)return "X";
-  return CB.grid[cy][cx];
-}
-function cubeSolidAtPx(px,py){
-  return CUBE_SOLID.has(cubeCell(Math.floor(px/CTS),Math.floor(py/CTS)));
-}
-/* is the hero's body overlapping a cell of this kind (water,
-   vines)? Shrunk box so brushing the edge doesn't count. */
-function cubeHeroIn(ch){
-  const x0=Math.floor((CB.x+6)/CTS),x1=Math.floor((CB.x+CB.w-6)/CTS);
-  const y0=Math.floor((CB.y+6)/CTS),y1=Math.floor((CB.y+CB.h-4)/CTS);
-  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
-    if(cubeCell(cx,cy)===ch)return true;
-  return false;
-}
-function cubeBuildLevel(l){
-  const defs=[null,
-    {cols:54,theme:0,need:3,par:90,startInv:5,startCol:2,flagCol:50,flagRow:11},
-    {cols:58,theme:1,need:3,par:110,startInv:11,startCol:2,flagCol:55,flagRow:11},
-    {cols:60,theme:2,need:3,par:110,startInv:5,startCol:2,flagCol:57,flagRow:11},
-    {cols:62,theme:3,need:4,par:130,startInv:14,startCol:2,flagCol:52,flagRow:6},
-    {cols:64,theme:4,need:4,par:140,startInv:16,startCol:2,flagCol:60,flagRow:8,portal:true},
-    {cols:66,theme:5,need:5,par:150,startInv:8,startCol:2,flagCol:63,flagRow:11},
-    {cols:68,theme:6,need:6,par:160,startInv:6,startCol:2,flagCol:65,flagRow:6},
-    {cols:68,theme:7,need:5,par:170,startInv:16,startCol:2,flagCol:64,flagRow:11},
-    {cols:70,theme:8,need:6,par:180,startInv:18,startCol:2,flagCol:66,flagRow:8,portal:true},
-    {cols:72,theme:9,need:6,par:200,startInv:6,startCol:2,flagCol:69,flagRow:5},
-    {cols:70,theme:10,need:6,par:190,startInv:8,startCol:2,flagCol:67,flagRow:11},
-    {cols:72,theme:11,need:8,par:200,startInv:9,startCol:2,flagCol:69,flagRow:4},
-    {cols:74,theme:12,need:8,par:210,startInv:11,startCol:2,flagCol:71,flagRow:11}
-  ];
-  const d=defs[l];
-  CB.cols=d.cols;CB.theme=d.theme;CB.need=d.need;CB.par=d.par;
-  CB.inv=d.startInv;CB.slippery=(l===3||l>=11);
-  CB.grid=Array.from({length:CROWS},()=>Array(d.cols).fill("."));
-  CB.crystalList=[];CB.enemies=[];CB.signs=[];CB.decor=[];
-  const set=(x,y,ch)=>{if(x>=0&&x<d.cols&&y>=0&&y<CROWS)CB.grid[y][x]=ch;};
-  const rect=(x,y,w,h,ch)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,ch);};
-  const ground=(x0,x1,top,under)=>{rect(x0,11,x1-x0+1,1,top);rect(x0,12,x1-x0+1,2,under);};
-  const crystal=(x,y,kind)=>CB.crystalList.push({cx:x,cy:y,got:false,kind:kind||"crystal",ph:cubeHash(x,y)*6.28});
-  const gift=(x,y)=>crystal(x,y,"gift");
-  const enemy=(x,row,type)=>CB.enemies.push({x:x*CTS+7,y:row*CTS-36,w:34,h:36,
-    vx:0,vy:0,dir:-1,type:type||"slime",t:cubeHash(x,row)*2,dead:false,squash:0,
-    baseY:row*CTS-36});
-  const sign=(x,row,text)=>CB.signs.push({col:x,row:row,text:text});
-  const tree=(x,topRow)=>{CB.decor.push({kind:"tree",col:x,row:topRow});};
-  const island=(x0,x1,top,topCh,underCh)=>{rect(x0,top,x1-x0+1,1,topCh||"G");
-    rect(x0,top+1,x1-x0+1,2,underCh||"D");
-    set(x0,top+2,".");set(x1,top+2,".");};     /* tapered underside */
-  const vine=(x,y0,y1)=>{for(let y=y0;y<=y1;y++)set(x,y,"V");};
-  const water=(x0,x1,y0,y1)=>rect(x0,y0,x1-x0+1,y1-y0+1,"~");
-  /* a 3-high wall on a plateau (topRow+3) with ore at feet
-     height: mine through it for the diamond / emerald */
-  const oreWall=(x,topRow,oreCh,wallCh)=>{
-    rect(x,topRow,1,3,wallCh);set(x,topRow+2,oreCh);};
-  if(l===1){ /* Green Meadow — learn to mine, then build up the cliff */
-    ground(0,53,"G","D");
-    rect(8,10,3,1,"D");set(9,9,"O");            /* crystal ore on a dirt mound */
-    sign(4,11,"⛏️ Mine blocks!");
-    tree(14,11);
-    set(11,10,"W");crystal(17,10);
-    enemy(20,11,"slime");
-    sign(23,11,"🧱 Build up!");
-    CB.checkpointCol=25;
-    rect(27,8,16,6,"S");rect(29,9,12,5,"X");rect(27,7,16,1,"G"); /* cliff */
-    crystal(32,6);crystal(36,6);
-    enemy(38,7,"grumb");
-    rect(43,8,1,6,"D");set(43,8,"G");rect(44,9,1,5,"D");set(44,9,"G");
-    rect(45,10,1,4,"D");set(45,10,"G");
-    crystal(47,10);tree(49,11);
-  }else if(l===2){ /* Desert Pyramid — bridge the pit, pillar up the pyramid */
-    ground(0,57,"A","T");
-    sign(4,11,"⛏️ Mine sand!");
-    CB.decor.push({kind:"cactus",col:12,row:11},{kind:"cactus",col:52,row:11});
-    crystal(15,10);enemy(18,11,"slime");
-    rect(21,9,3,2,"T");set(22,9,"O");           /* treasure ore in a sandstone block */
-    sign(20,11,"💎 Treasure!");
-    sign(25,11,"🌉 Build a bridge!");
-    CB.checkpointCol=25;
-    rect(27,11,6,2,".");                        /* sand pit (floor stays at row 13) */
-    CB.checkpointCol2=35;
-    /* pyramid: steps up, then a 4-high wall to build over, steps down */
-    const tops={36:10,37:9,38:8,39:4,40:4,41:4,42:4,43:4,44:4,
-                45:5,46:6,47:7,48:8,49:9,50:10};
-    for(const cx in tops){const top=tops[cx];
-      rect(+cx,top,1,14-top,"T");set(+cx,top,"A");}
-    rect(40,7,7,7,"X");                         /* solid core — no tunnelling */
-    crystal(41,3);enemy(43,4,"grumb");crystal(48,7);
-    enemy(54,11,"slime");
-  }else if(l===3){ /* Snowy Village — slippery ice, igloo, snowy cliff */
-    ground(0,59,"N","D");
-    sign(4,11,"⛏️ Mine snow!");
-    crystal(10,10);
-    CB.decor.push({kind:"pine",col:13,row:11},{kind:"pine",col:37,row:11});
-    rect(16,11,14,1,"I");                       /* frozen lake */
-    sign(15,11,"🧊 Slippery ice!");
-    crystal(22,10);enemy(26,11,"slime");
-    CB.decor.push({kind:"igloo",col:33,row:11},{kind:"house",col:40,row:11});
-    CB.checkpointCol=32;
-    sign(42,11,"🧱 Build up!");
-    rect(44,8,9,6,"S");rect(46,9,5,5,"X");rect(44,7,9,1,"N"); /* snowy cliff */
-    crystal(47,6);enemy(50,7,"grumb");
-    rect(53,8,1,6,"D");set(53,8,"N");rect(54,9,1,5,"D");set(54,9,"N");
-    rect(55,10,1,4,"D");set(55,10,"N");
-    crystal(56,10);
-  }else if(l===4){ /* Lava Castle — bridge the lava, pillar up the castle */
-    ground(0,61,"B","S");
-    sign(4,11,"⛏️ Mine stone!");
-    crystal(10,10);enemy(14,11,"grumb");
-    CB.decor.push({kind:"tower",col:6,row:11});
-    sign(18,11,"🌉 Bridge over lava!");
-    CB.checkpointCol=19;
-    rect(21,11,8,2,"L");rect(21,13,8,1,"X");    /* lava pool */
-    crystal(32,10);enemy(34,11,"slime");
-    set(38,10,"O");                             /* crystal ore by the castle */
-    sign(37,11,"🧱 Build up!");
-    rect(40,7,15,7,"B");rect(42,8,11,6,"X");rect(40,6,15,1,"S"); /* castle */
-    crystal(45,5);enemy(48,6,"grumb");crystal(50,5);
-    CB.decor.push({kind:"tower",col:53,row:6});
-  }else if(l===5){ /* Sky Islands — build bridges between floating islands */
-    island(0,11,11);island(17,28,10);island(34,45,9);island(51,63,8);
-    sign(4,11,"🌉 Build bridges!");
-    crystal(6,10);tree(9,11);
-    CB.checkpointCol=18;CB.checkpointCol2=35;CB.checkpointCol3=52;
-    set(20,9,"W");crystal(22,9);enemy(25,10,"slime");
-    crystal(39,8);enemy(40,9,"grumb");set(42,8,"O");
-    crystal(55,7);enemy(57,8,"slime");
-    sign(53,8,"🌀 The portal!");
-  }else if(l===6){ /* Jungle Temple — mine the temple, climb vines, bridge the pit */
-    ground(0,53,"G","D");ground(60,65,"G","D");rect(54,13,6,1,"D");
-    sign(4,11,"🌿 Jungle Temple!");
-    crystal(8,10);enemy(13,11,"slime");
-    CB.decor.push({kind:"jungle",col:15,row:11},{kind:"jungle",col:33,row:11},
-      {kind:"statue",col:21,row:8},{kind:"statue",col:46,row:5},
-      {kind:"jungle",col:61,row:11});
-    sign(17,11,"⛏️ Mine the temple!");
-    rect(18,10,1,4,"J");rect(19,9,1,5,"J");            /* temple steps */
-    rect(20,8,11,6,"J");rect(22,9,7,5,"X");            /* plateau, solid core */
-    oreWall(24,5,"F","J");                              /* emerald in the wall */
-    crystal(26,6);
-    oreWall(28,5,"Y","J");                              /* diamond in the wall */
-    enemy(30,8,"grumb");
-    CB.checkpointCol=20;
-    sign(34,11,"🌿 Climb the vines!");
-    vine(37,5,10);
-    rect(38,5,11,9,"J");rect(40,6,7,8,"X");            /* vine tower */
-    set(42,4,"Y");crystal(45,3);enemy(47,5,"grumb");
-    CB.checkpointCol2=39;
-    rect(49,6,1,8,"J");rect(50,7,1,7,"J");rect(51,8,1,6,"J");
-    rect(52,9,1,5,"J");rect(53,10,1,4,"J");            /* steps down */
-    sign(51,8,"🌉 Bridge the pit!");
-    crystal(57,9);enemy(61,11,"slime");
-    CB.checkpointCol3=60;
-  }else if(l===7){ /* Ocean Monument — swim, dive for ore, build up the tower */
-    ground(0,13,"A","T");
-    sign(4,11,"🏊 Swim! Hold ▲");
-    crystal(7,10);enemy(11,11,"grumb");
-    CB.decor.push({kind:"palm",col:10,row:11},{kind:"kelp",col:17,row:11},
-      {kind:"coral",col:31,row:11},{kind:"kelp",col:53,row:11});
-    sign(12,11,"💎 Dive for diamonds!");
-    rect(14,11,20,1,"M");rect(14,12,20,2,"X");         /* sea floor */
-    water(14,33,8,10);
-    crystal(20,10);set(25,10,"Y");enemy(29,10,"puffer");
-    rect(34,10,1,4,"M");rect(35,9,1,5,"M");            /* monument steps */
-    rect(36,8,15,6,"M");rect(38,9,11,5,"X");
-    set(38,8,"Q");set(48,8,"Q");                       /* glow blocks */
-    sign(37,8,"⛏️ Sea-stone temple!");
-    oreWall(42,5,"Y","M");crystal(46,6);enemy(49,8,"grumb");
-    CB.checkpointCol=36;
-    rect(51,11,6,1,"M");rect(51,12,6,2,"X");           /* second pool */
-    water(51,56,9,10);crystal(53,9);
-    ground(57,58,"A","T");
-    sign(57,11,"🧱 Build up!");
-    CB.checkpointCol2=57;
-    rect(59,6,8,8,"M");rect(61,7,4,7,"X");             /* monument tower */
-    set(59,6,"Q");set(61,5,"Y");crystal(63,4);
-  }else if(l===8){ /* Ember Fortress — lava bridges, pillar up, ember sprites */
-    ground(0,17,"R","X");ground(26,67,"R","X");
-    rect(18,11,8,2,"L");rect(18,13,8,1,"X");           /* lava pool */
-    rect(54,11,6,2,"L");rect(54,13,6,1,"X");           /* second lava pool */
-    sign(4,11,"🔥 Ember Fortress!");
-    crystal(8,10);enemy(13,10,"ember");
-    sign(16,11,"🌉 Bridge the lava!");
-    crystal(21,9);
-    CB.checkpointCol=27;
-    sign(27,11,"🧱 Build up!");
-    rect(28,10,1,4,"B");rect(29,9,1,5,"B");            /* fortress steps */
-    rect(30,6,17,8,"B");rect(32,7,13,7,"X");           /* fortress, solid core */
-    set(32,6,"Q");set(44,6,"Q");
-    CB.checkpointCol2=31;
-    oreWall(36,3,"Y","B");crystal(40,4);enemy(43,5,"ember");
-    rect(47,7,1,7,"B");rect(48,8,1,6,"B");rect(49,9,1,5,"B");
-    rect(50,10,1,4,"B");                               /* steps down */
-    crystal(56,9);enemy(60,11,"grumb");set(62,10,"Y");
-    CB.checkpointCol3=60;
-  }else if(l===9){ /* Void Islands — long bridges, twilight trees, portal */
-    island(0,11,11,"C","S");island(18,29,10,"C","S");
-    island(36,47,9,"C","S");island(54,69,8,"C","S");
-    sign(4,11,"🌀 Void Islands!");
-    crystal(6,10);
-    CB.decor.push({kind:"chorus",col:9,row:11},{kind:"chorus",col:20,row:10},
-      {kind:"chorus",col:38,row:9},{kind:"chorus",col:56,row:8});
-    sign(10,11,"🌉 Build bridges!");
-    crystal(23,9);set(26,9,"Y");enemy(28,10,"grumb");
-    CB.checkpointCol=19;
-    crystal(41,8);set(44,8,"Y");
-    CB.checkpointCol2=37;
-    enemy(58,7,"ember");crystal(61,7);set(64,7,"Y");
-    CB.checkpointCol3=55;
-    sign(57,8,"🌀 The portal!");
-  }else if(l===10){ /* Diamond Mountain — crevasse bridge, vine cliff, summit wall */
-    ground(0,16,"G","D");rect(17,13,6,1,"S");          /* crevasse */
-    sign(4,11,"💎 Diamond Mountain!");
-    crystal(8,10);set(11,10,"Y");enemy(13,11,"slime");
-    CB.decor.push({kind:"pine",col:15,row:11},{kind:"pine",col:28,row:6},
-      {kind:"spire",col:60,row:5},{kind:"spire",col:70,row:5});
-    sign(14,11,"🌉 Bridge the gap!");
-    crystal(19,9);
-    rect(23,10,1,4,"S");rect(24,9,1,5,"S");rect(25,8,1,6,"S");
-    rect(26,7,1,7,"S");                                /* mountain steps */
-    rect(27,6,10,8,"S");rect(29,7,6,7,"X");rect(27,6,10,1,"N");
-    crystal(31,4);enemy(34,6,"grumb");
-    CB.checkpointCol=27;
-    rect(37,7,1,7,"S");rect(38,8,1,6,"S");rect(39,9,1,5,"S");
-    ground(40,43,"G","D");
-    sign(41,11,"🌿 Climb the vines!");
-    vine(43,3,10);
-    rect(44,3,13,11,"S");rect(46,4,9,10,"X");rect(44,3,13,1,"N");
-    CB.checkpointCol2=45;
-    oreWall(50,0,"Y","S");crystal(53,1);enemy(55,2,"ember");
-    rect(57,4,1,10,"S");                               /* step to the summit */
-    rect(58,5,14,9,"S");rect(60,6,10,8,"X");rect(58,5,14,1,"N");
-    crystal(62,3);set(65,4,"Y");enemy(67,5,"grumb");
-    CB.checkpointCol3=59;
-  }else if(l===11){ /* Ded Moroz Village — izba, yolka, frozen pond,
-       pillar up the village hill, bridge the snow pit. Floating
-       4 + mineable 3 (gift, diamond, gift) = 7, need 6: mining
-       and building are both required. */
-    ground(0,69,"N","D");
-    sign(4,11,"🎄 Ded Moroz Village!");
-    gift(6,10);crystal(13,10);enemy(15,11,"snowman");
-    CB.decor.push({kind:"pine",col:5,row:11},{kind:"izba",col:10,row:11},
-      {kind:"yolka",col:18,row:11},{kind:"dedmoroz",col:21,row:11});
-    rect(23,11,7,1,"I");                         /* frozen pond */
-    sign(22,11,"🧊 Frozen pond!");
-    rect(31,10,3,1,"N");set(32,9,"H");           /* gift box on a snow mound */
-    sign(34,11,"🧱 Build up!");
-    rect(36,8,14,6,"W");rect(38,9,10,5,"X");rect(36,7,14,1,"N"); /* village hill */
-    CB.checkpointCol=37;
-    oreWall(40,4,"Y","W");crystal(43,6);oreWall(46,4,"H","W");
-    enemy(48,7,"snowman");
-    rect(50,8,1,6,"D");set(50,8,"N");rect(51,9,1,5,"D");set(51,9,"N");
-    rect(52,10,1,4,"D");set(52,10,"N");          /* steps down */
-    CB.checkpointCol2=53;
-    sign(54,11,"🌉 Bridge the pit!");
-    rect(55,11,6,2,".");rect(55,13,6,1,"S");     /* snow pit */
-    gift(57,9);
-    enemy(62,11,"snowman");
-    CB.decor.push({kind:"yolka",col:64,row:11},{kind:"pine",col:68,row:11});
-  }else if(l===12){ /* Snegurochka Ice Palace — bridge the moat,
-       mine the palace walls, climb garland vines to the roof.
+
        Floating 6 + mineable 4 = 10, need 8. */
     ground(0,71,"N","D");
     sign(4,11,"❄️ Ice Palace!");
@@ -1390,4 +1097,284 @@ function drawCube(t){
       }
     }else if(d.kind==="izba"){ /* snowy log izba, warm windows */
       ctx.fillStyle="#8a5a2e";ctx.fillRect(x-78,y-104,156,104);
-      ctx.strokeStyle="#6e451e";ctx.lineWi
+      ctx.strokeStyle="#6e451e";ctx.lineWidth=4;
+      for(let i=1;i<5;i++){ctx.beginPath();
+        ctx.moveTo(x-78,y-104+i*21);ctx.lineTo(x+78,y-104+i*21);ctx.stroke();}
+      ctx.fillStyle="#a8662c";
+      for(const lx of[-78,66])for(let i=0;i<5;i++)
+        ctx.fillRect(x+lx,y-100+i*21,12,12);       /* log ends */
+      ctx.fillStyle="#7c4c18";                      /* steep roof */
+      ctx.beginPath();ctx.moveTo(x-94,y-100);ctx.lineTo(x+94,y-100);
+      ctx.lineTo(x,y-176);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#ffffff";                      /* snow on roof */
+      ctx.beginPath();ctx.moveTo(x-94,y-100);ctx.lineTo(x-30,y-100);
+      ctx.lineTo(x,y-176);ctx.lineTo(x+34,y-100);ctx.lineTo(x+94,y-100);
+      ctx.lineTo(x+58,y-122);ctx.lineTo(x,y-158);ctx.lineTo(x-58,y-122);
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle="#96601f";ctx.fillRect(x+40,y-168,20,44); /* chimney */
+      ctx.fillStyle="#fff";ctx.fillRect(x+36,y-174,28,9);
+      ctx.fillStyle="rgba(255,255,255,.75)";        /* smoke puffs */
+      for(let i=0;i<3;i++){
+        const ph=((t*.35+i/3)%1);
+        ctx.globalAlpha=.75*(1-ph);
+        ctx.beginPath();ctx.arc(x+50+ph*26,y-182-ph*52,8+ph*13,0,6.29);ctx.fill();
+      }
+      ctx.globalAlpha=1;
+      ctx.fillStyle="#5d3410";ctx.fillRect(x-16,y-64,32,64);  /* door */
+      ctx.fillStyle="#ffd76e";ctx.beginPath();ctx.arc(x+9,y-32,3.6,0,6.29);ctx.fill();
+      for(const wx of[-58,34]){                     /* glowing windows */
+        ctx.fillStyle="#ffe98a";ctx.fillRect(x+wx,y-82,28,32);
+        ctx.strokeStyle="#5d3410";ctx.lineWidth=4;ctx.strokeRect(x+wx,y-82,28,32);
+        ctx.beginPath();ctx.moveTo(x+wx+14,y-82);ctx.lineTo(x+wx+14,y-50);
+        ctx.moveTo(x+wx,y-66);ctx.lineTo(x+wx+28,y-66);ctx.stroke();
+        ctx.fillStyle="#e83a30";ctx.fillRect(x+wx-3,y-88,34,7); /* carved trim */
+      }
+      ctx.fillStyle="#fff";ctx.fillRect(x-84,y-8,168,8);      /* snow drift */
+    }else if(d.kind==="yolka"){ /* decorated New Year yolka */
+      ctx.fillStyle="#6e451e";ctx.fillRect(x-8,y-30,16,30);
+      const tiers=[[104,-24],[84,-78],[62,-128],[40,-172]];
+      for(const[w,ty]of tiers){
+        ctx.fillStyle="#1d7a35";
+        ctx.beginPath();ctx.moveTo(x-w/2,y+ty);ctx.lineTo(x+w/2,y+ty);
+        ctx.lineTo(x,y+ty-66);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#2f9e4f";
+        ctx.beginPath();ctx.moveTo(x-w/2,y+ty);ctx.lineTo(x,y+ty);
+        ctx.lineTo(x,y+ty-66);ctx.closePath();ctx.fill();
+        ctx.fillStyle="rgba(255,255,255,.85)";      /* snow dusting */
+        ctx.beginPath();ctx.moveTo(x-13,y+ty-46);ctx.lineTo(x+13,y+ty-46);
+        ctx.lineTo(x,y+ty-66);ctx.closePath();ctx.fill();
+      }
+      const cols=["#ff5a6e","#ffd76e","#7ae0ff","#ff8ab0","#9bffb0"];
+      for(let i=0;i<22;i++){                        /* baubles + garland lights */
+        const row=i%4,ty=[-38,-92,-140,-182][row];
+        const spread=[42,34,24,14][row];
+        const ox=(cubeHash(i,d.col)-.5)*2*spread;
+        const tw=.55+.45*Math.sin(t*4+i*1.7);
+        ctx.globalAlpha=tw;ctx.fillStyle=cols[i%5];
+        ctx.beginPath();ctx.arc(x+ox,y+ty+cubeHash(i,9)*16,5,0,6.29);ctx.fill();
+        ctx.globalAlpha=1;ctx.fillStyle="rgba(255,255,255,.9)";
+        ctx.fillRect(x+ox-1.8,y+ty+cubeHash(i,9)*16-2.6,3,3);
+      }
+      ctx.save();ctx.translate(x,y-248);            /* star on top */
+      ctx.rotate(Math.sin(t*2)*.12);
+      ctx.fillStyle="#ffd76e";ctx.beginPath();
+      for(let i=0;i<10;i++){
+        const a=-Math.PI/2+i*Math.PI/5,r=i%2?8:19;
+        const px=Math.cos(a)*r,py=Math.sin(a)*r;
+        if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.closePath();ctx.fill();ctx.restore();
+      for(const[gx,col]of[[-38,"#d92b3a"],[24,"#2f68d8"],[-6,"#2f9e4f"]]){
+        ctx.fillStyle=col;ctx.fillRect(x+gx,y-22,26,22);      /* gifts below */
+        ctx.fillStyle="#ffd76e";ctx.fillRect(x+gx+10,y-22,6,22);
+        ctx.fillRect(x+gx,y-14,26,5);
+      }
+    }else if(d.kind==="dedmoroz"){ /* Ded Moroz: red coat, beard, staff */
+      ctx.fillStyle="#b8202a";                      /* long coat */
+      ctx.beginPath();ctx.moveTo(x-24,y);ctx.lineTo(x-16,y-96);
+      ctx.lineTo(x+16,y-96);ctx.lineTo(x+24,y);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#d92b3a";
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-96);
+      ctx.lineTo(x+16,y-96);ctx.lineTo(x+24,y);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#ffffff";ctx.fillRect(x-24,y-12,48,12);  /* fur hem */
+      ctx.fillRect(x-4,y-96,8,86);                             /* fur trim */
+      ctx.fillStyle="#ffd76e";ctx.fillRect(x-15,y-58,30,7);    /* belt */
+      ctx.fillStyle="#ffcf9e";ctx.beginPath();ctx.arc(x,y-112,17,0,6.29);ctx.fill();
+      ctx.fillStyle="#ffffff";                      /* big white beard */
+      ctx.beginPath();ctx.moveTo(x-16,y-108);ctx.lineTo(x+16,y-108);
+      ctx.lineTo(x+8,y-66);ctx.lineTo(x,y-58);ctx.lineTo(x-8,y-66);
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle="#ffcf9e";ctx.beginPath();ctx.arc(x,y-110,10,0,6.29);ctx.fill();
+      ctx.fillStyle="#232946";ctx.fillRect(x-7,y-114,3.6,4.6);ctx.fillRect(x+4,y-114,3.6,4.6);
+      ctx.fillStyle="#e88a76";ctx.beginPath();ctx.arc(x,y-104,3.6,0,6.29);ctx.fill();
+      ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.lineCap="round"; /* brows */
+      ctx.beginPath();ctx.moveTo(x-9,y-118);ctx.lineTo(x-2,y-117);
+      ctx.moveTo(x+9,y-118);ctx.lineTo(x+2,y-117);ctx.stroke();
+      ctx.fillStyle="#d92b3a";                      /* fur hat */
+      ctx.beginPath();ctx.moveTo(x-18,y-122);ctx.lineTo(x+18,y-122);
+      ctx.lineTo(x+6,y-150);ctx.lineTo(x-8,y-146);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#fff";ctx.fillRect(x-19,y-126,38,9);
+      ctx.beginPath();ctx.arc(x+8,y-150,7,0,6.29);ctx.fill();
+      ctx.strokeStyle="#7ae0ff";ctx.lineWidth=5;    /* magic staff */
+      ctx.beginPath();ctx.moveTo(x+34,y);ctx.lineTo(x+30,y-128);ctx.stroke();
+      ctx.fillStyle="#c9f6ff";ctx.beginPath();ctx.arc(x+30,y-138,11,0,6.29);ctx.fill();
+      ctx.fillStyle="#fff";ctx.font="900 17px ui-rounded,system-ui,sans-serif";
+      ctx.fillText("❄",x+30,y-137);
+      ctx.fillStyle="#ffcf9e";ctx.beginPath();ctx.arc(x+31,y-84,7,0,6.29);ctx.fill();
+      ctx.fillStyle="#2f9e4f";                      /* gift sack */
+      ctx.beginPath();ctx.ellipse(x-34,y-24,19,25,.2,0,6.29);ctx.fill();
+      ctx.fillStyle="#ffd76e";ctx.fillRect(x-44,y-52,20,7);
+      ctx.fillStyle="#d92b3a";ctx.fillRect(x-42,y-34,15,13);
+      ctx.fillStyle="#ffd76e";ctx.fillRect(x-36,y-34,3.4,13);
+    }else if(d.kind==="snegurochka"){ /* Snegurochka: blue coat, braid */
+      ctx.fillStyle="#7ad9f2";                      /* long coat */
+      ctx.beginPath();ctx.moveTo(x-22,y);ctx.lineTo(x-14,y-92);
+      ctx.lineTo(x+14,y-92);ctx.lineTo(x+22,y);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#a8e8fa";
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-92);
+      ctx.lineTo(x+14,y-92);ctx.lineTo(x+22,y);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#ffffff";ctx.fillRect(x-22,y-11,44,11);
+      ctx.fillRect(x-3.5,y-92,7,82);
+      ctx.fillStyle="#c9f6ff";                      /* snowflake trim */
+      ctx.font="900 13px ui-rounded,system-ui,sans-serif";
+      ctx.fillText("❄",x-12,y-34);ctx.fillText("❄",x+12,y-52);ctx.fillText("❄",x-11,y-68);
+      ctx.fillStyle="#ffe3c4";ctx.beginPath();ctx.arc(x,y-108,16,0,6.29);ctx.fill();
+      ctx.fillStyle="#f2d98a";                      /* blonde hair + braid */
+      ctx.beginPath();ctx.arc(x,y-114,16.5,Math.PI,0);ctx.closePath();ctx.fill();
+      for(let i=0;i<4;i++){
+        ctx.beginPath();ctx.arc(x+17+(i%2?3:-1),y-96+i*13,6.4,0,6.29);ctx.fill();
+      }
+      ctx.fillStyle="#7ad9f2";ctx.beginPath();ctx.arc(x+18,y-42,5,0,6.29);ctx.fill();
+      ctx.fillStyle="#232946";ctx.fillRect(x-7,y-110,3.6,4.8);ctx.fillRect(x+4,y-110,3.6,4.8);
+      ctx.fillStyle="rgba(255,138,176,.75)";
+      ctx.beginPath();ctx.arc(x-10,y-101,4,0,6.29);ctx.fill();
+      ctx.beginPath();ctx.arc(x+10,y-101,4,0,6.29);ctx.fill();
+      ctx.strokeStyle="#c95a7a";ctx.lineWidth=2.6;ctx.lineCap="round";
+      ctx.beginPath();ctx.arc(x,y-100,5,.3,Math.PI-.3);ctx.stroke();
+      ctx.fillStyle="#c9f2ff";                      /* kokoshnik crown */
+      ctx.beginPath();ctx.moveTo(x-17,y-120);ctx.quadraticCurveTo(x,y-152,x+17,y-120);
+      ctx.quadraticCurveTo(x,y-130,x-17,y-120);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#7ad9f2";ctx.lineWidth=3;ctx.stroke();
+      ctx.fillStyle="#ff8ab0";ctx.beginPath();ctx.arc(x,y-136,4.6,0,6.29);ctx.fill();
+      ctx.fillStyle="#ffd76e";ctx.beginPath();ctx.arc(x-10,y-128,3.4,0,6.29);ctx.fill();
+      ctx.beginPath();ctx.arc(x+10,y-128,3.4,0,6.29);ctx.fill();
+      ctx.strokeStyle="#a8e8fa";ctx.lineWidth=9;    /* arms + muff */
+      ctx.beginPath();ctx.moveTo(x-14,y-82);ctx.lineTo(x-4,y-56);
+      ctx.moveTo(x+14,y-82);ctx.lineTo(x+4,y-56);ctx.stroke();
+      ctx.fillStyle="#ffffff";
+      ctx.beginPath();ctx.ellipse(x,y-52,13,9,0,0,6.29);ctx.fill();
+    }else if(d.kind==="icepalace"){ /* Snegurochka's ice palace */
+      const tower=(ox,w,h)=>{
+        const g=ctx.createLinearGradient(x+ox,y-h,x+ox,y);
+        g.addColorStop(0,"rgba(201,246,255,.95)");g.addColorStop(1,"rgba(122,217,242,.75)");
+        ctx.fillStyle=g;ctx.fillRect(x+ox-w/2,y-h,w,h);
+        ctx.fillStyle="#9ae6f7";
+        ctx.beginPath();ctx.moveTo(x+ox-w/2-7,y-h);ctx.lineTo(x+ox+w/2+7,y-h);
+        ctx.lineTo(x+ox,y-h-64);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#ffffff";
+        ctx.beginPath();ctx.moveTo(x+ox-11,y-h-38);ctx.lineTo(x+ox+11,y-h-38);
+        ctx.lineTo(x+ox,y-h-64);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#ffd76e";ctx.beginPath();ctx.arc(x+ox,y-h-68,5,0,6.29);ctx.fill();
+        ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=2.6;
+        ctx.beginPath();ctx.moveTo(x+ox-w/4,y-h+12);ctx.lineTo(x+ox-w/4,y-12);ctx.stroke();
+      };
+      tower(-64,52,128);tower(64,52,128);tower(0,76,178);
+      ctx.fillStyle="rgba(168,232,250,.9)";ctx.fillRect(x-92,y-74,184,74);
+      ctx.fillStyle="#ffffff";ctx.fillRect(x-98,y-84,196,13);   /* snow roofline */
+      for(let i=0;i<9;i++){                         /* icicles */
+        const ix=x-88+i*22;
+        ctx.fillStyle="#c9f6ff";
+        ctx.beginPath();ctx.moveTo(ix,y-71);ctx.lineTo(ix+9,y-71);
+        ctx.lineTo(ix+4.5,y-52-(i%3)*7);ctx.closePath();ctx.fill();
+      }
+      ctx.fillStyle="#2a6a9a";                      /* arched door glow */
+      ctx.beginPath();ctx.moveTo(x-21,y);ctx.lineTo(x-21,y-44);
+      ctx.quadraticCurveTo(x,y-68,x+21,y-44);ctx.lineTo(x+21,y);
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle="#ffe98a";
+      ctx.beginPath();ctx.moveTo(x-14,y);ctx.lineTo(x-14,y-42);
+      ctx.quadraticCurveTo(x,y-60,x+14,y-42);ctx.lineTo(x+14,y);
+      ctx.closePath();ctx.fill();
+      for(const wx of[-64,64]){                     /* tower windows */
+        ctx.fillStyle="#ffe98a";ctx.fillRect(x+wx-10,y-104,20,28);
+        ctx.strokeStyle="#2a6a9a";ctx.lineWidth=3.4;ctx.strokeRect(x+wx-10,y-104,20,28);
+      }
+      const cols=["#ff5a6e","#ffd76e","#7ae0ff","#ff8ab0"];
+      for(let i=0;i<10;i++){                        /* garland swag */
+        const gx=x-84+i*18.6,gy=y-92+Math.sin(i/9*Math.PI)*13;
+        ctx.globalAlpha=.6+.4*Math.sin(t*4+i*1.9);ctx.fillStyle=cols[i%4];
+        ctx.beginPath();ctx.arc(gx,gy,4.6,0,6.29);ctx.fill();ctx.globalAlpha=1;
+      }
+    }else if(d.kind==="clocktower"){ /* midnight clock tower */
+      ctx.fillStyle="#8a4a3a";ctx.fillRect(x-42,y-196,84,196);
+      ctx.fillStyle="#a85a44";ctx.fillRect(x-42,y-196,30,196);
+      ctx.strokeStyle="rgba(255,235,220,.35)";ctx.lineWidth=3;
+      for(let i=1;i<7;i++){ctx.beginPath();
+        ctx.moveTo(x-42,y-196+i*28);ctx.lineTo(x+42,y-196+i*28);ctx.stroke();}
+      ctx.fillStyle="#5c3428";ctx.fillRect(x-50,y-208,100,14);
+      ctx.fillStyle="#2f7a5c";                      /* spire */
+      ctx.beginPath();ctx.moveTo(x-46,y-208);ctx.lineTo(x+46,y-208);
+      ctx.lineTo(x,y-292);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#ffffff";
+      ctx.beginPath();ctx.moveTo(x-15,y-262);ctx.lineTo(x+15,y-262);
+      ctx.lineTo(x,y-292);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#ffd76e";ctx.beginPath();ctx.arc(x,y-298,7,0,6.29);ctx.fill();
+      ctx.strokeStyle="#ffd76e";ctx.lineWidth=3.4;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(x,y-292);ctx.lineTo(x,y-306);ctx.stroke();
+      ctx.fillStyle="#fff7e0";                      /* clock face: 11:55 */
+      ctx.beginPath();ctx.arc(x,y-162,34,0,6.29);ctx.fill();
+      ctx.strokeStyle="#5c3428";ctx.lineWidth=5;ctx.stroke();
+      ctx.fillStyle="#5c3428";
+      for(let i=0;i<12;i++){
+        const a=i/12*6.283;
+        ctx.fillRect(x+Math.cos(a)*27-2,y-162+Math.sin(a)*27-2,4,4);
+      }
+      ctx.strokeStyle="#232946";ctx.lineWidth=5;
+      ctx.beginPath();ctx.moveTo(x,y-162);ctx.lineTo(x-4,y-184);ctx.stroke();
+      ctx.lineWidth=3.6;
+      ctx.beginPath();ctx.moveTo(x,y-162);ctx.lineTo(x-24,y-172);ctx.stroke();
+      ctx.fillStyle="#e83a30";ctx.beginPath();ctx.arc(x,y-162,4.6,0,6.29);ctx.fill();
+      ctx.fillStyle="#ffe98a";ctx.fillRect(x-13,y-104,26,34);  /* lit window */
+      ctx.strokeStyle="#5c3428";ctx.lineWidth=3.4;ctx.strokeRect(x-13,y-104,26,34);
+      ctx.fillStyle="#3a241c";                      /* arched door */
+      ctx.beginPath();ctx.moveTo(x-17,y);ctx.lineTo(x-17,y-36);
+      ctx.quadraticCurveTo(x,y-56,x+17,y-36);ctx.lineTo(x+17,y);
+      ctx.closePath();ctx.fill();
+      const cols=["#ff5a6e","#ffd76e","#7ae0ff","#ff8ab0"];
+      for(let i=0;i<8;i++){                         /* garland under clock */
+        const gx=x-38+i*11,gy=y-116+Math.sin(i/7*Math.PI)*9;
+        ctx.globalAlpha=.6+.4*Math.sin(t*4+i*2.1);ctx.fillStyle=cols[i%4];
+        ctx.beginPath();ctx.arc(gx,gy,4,0,6.29);ctx.fill();ctx.globalAlpha=1;
+      }
+    }else if(d.kind==="sleigh"){ /* Ded Moroz sleigh + reindeer */
+      /* reindeer (right, facing right) */
+      const rx=x+86,ry=y;
+      ctx.strokeStyle="#7c5527";ctx.lineWidth=7;ctx.lineCap="round";
+      for(const[lx,ph]of[[-26,0],[-12,2],[16,1],[30,3]]){
+        const sw=Math.sin(t*3+ph)*4;
+        ctx.beginPath();ctx.moveTo(rx+lx,ry-44);ctx.lineTo(rx+lx+sw,ry-2);ctx.stroke();
+      }
+      ctx.fillStyle="#a8662c";
+      ctx.beginPath();ctx.ellipse(rx,ry-58,44,24,0,0,6.29);ctx.fill();
+      ctx.fillStyle="#c98a4a";
+      ctx.beginPath();ctx.ellipse(rx-4,ry-64,36,16,0,0,6.29);ctx.fill();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(rx-42,ry-66,9,0,6.29);ctx.fill();
+      ctx.strokeStyle="#a8662c";ctx.lineWidth=17;   /* neck */
+      ctx.beginPath();ctx.moveTo(rx+34,ry-70);ctx.lineTo(rx+56,ry-98);ctx.stroke();
+      ctx.fillStyle="#a8662c";                      /* head */
+      ctx.beginPath();ctx.ellipse(rx+66,ry-102,19,12,.5,0,6.29);ctx.fill();
+      ctx.fillStyle="#c98a4a";
+      ctx.beginPath();ctx.ellipse(rx+80,ry-94,9,6.4,.5,0,6.29);ctx.fill();
+      ctx.fillStyle="#e83a30";                      /* red nose */
+      ctx.beginPath();ctx.arc(rx+88,ry-91,5.4,0,6.29);ctx.fill();
+      ctx.fillStyle="#232946";ctx.beginPath();ctx.arc(rx+62,ry-106,3.4,0,6.29);ctx.fill();
+      ctx.strokeStyle="#e8d8b8";ctx.lineWidth=4.4;  /* antlers */
+      for(const sgn of[-1,1]){
+        ctx.beginPath();ctx.moveTo(rx+54+sgn*5,ry-112);
+        ctx.quadraticCurveTo(rx+46+sgn*9,ry-140,rx+54+sgn*13,ry-156);
+        ctx.moveTo(rx+49+sgn*8,ry-132);ctx.lineTo(rx+34+sgn*8,ry-142);
+        ctx.moveTo(rx+51+sgn*11,ry-146);ctx.lineTo(rx+66+sgn*11,ry-154);
+        ctx.stroke();
+      }
+      ctx.fillStyle="#d92b3a";ctx.fillRect(rx+38,ry-84,17,9);  /* collar */
+      ctx.fillStyle="#ffd76e";ctx.beginPath();ctx.arc(rx+47,ry-71,5,0,6.29);ctx.fill();
+      /* reins + harness to sleigh */
+      ctx.strokeStyle="#5d3410";ctx.lineWidth=3.4;
+      ctx.beginPath();ctx.moveTo(rx+40,ry-80);
+      ctx.quadraticCurveTo(x+30,y-84,x+2,y-78);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(rx-40,ry-56);ctx.lineTo(x+34,y-40);ctx.stroke();
+      /* sleigh body */
+      ctx.fillStyle="#b8202a";
+      ctx.beginPath();ctx.moveTo(x-72,y-34);ctx.lineTo(x+34,y-34);
+      ctx.quadraticCurveTo(x+52,y-34,x+50,y-58);ctx.lineTo(x+38,y-58);
+      ctx.lineTo(x+34,y-46);ctx.lineTo(x-58,y-46);
+      ctx.quadraticCurveTo(x-76,y-46,x-72,y-34);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#d92b3a";ctx.fillRect(x-72,y-40,112,7);
+      ctx.fillStyle="#ffd76e";ctx.fillRect(x-72,y-34,112,4.4);
+      ctx.strokeStyle="#c9d4de";ctx.lineWidth=5;    /* runners */
+      ctx.beginPath();ctx.moveTo(x-84,y-8);ctx.lineTo(x+44,y-8);
+      ctx.quadraticCurveTo(x+62,y-8,x+60,y-24);ctx.stroke();
+      ctx.lineWidth=4;
+      for(const sx of[-58,-18,24]){
+        ctx.beginPath();ctx.moveTo(x+sx,y-30);ctx.lineTo(x+sx,y-9);ctx.stroke();
+   

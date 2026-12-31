@@ -1,291 +1,4 @@
-lStyle=metal;
-    ctx.beginPath();ctx.roundRect(cx-22,cy-16,44,34,11);ctx.fill();
-    ctx.fillStyle=th.accent;
-    ctx.beginPath();ctx.roundRect(cx-22,cy+6,44,8,4);ctx.fill();
-    /* glass dome + glowing eye */
-    const dome=ctx.createRadialGradient(cx-6,cy-26,3,cx,cy-14,24);
-    dome.addColorStop(0,"rgba(255,255,255,.95)");
-    dome.addColorStop(.5,"rgba(160,220,255,.75)");
-    dome.addColorStop(1,"rgba(70,130,190,.85)");
-    ctx.fillStyle=dome;
-    ctx.beginPath();ctx.arc(cx,cy-13,19,Math.PI,0);ctx.closePath();ctx.fill();
-    ctx.save();ctx.shadowColor="#ff5d73";ctx.shadowBlur=10;
-    ell(cx+e.dir*6,cy-19,5.4,6.4,"#ff4757");ctx.restore();
-    ell(cx+e.dir*6+1.8,cy-21.4,1.8,1.8,"#ffffff");
-    capsule(cx,cy-32,cx,cy-44,3.6,"#565e82");
-    ell(cx,cy-47,4.2,4.2,Math.sin(t*7+e.ph)>0?"#ffd76e":"#a87c2e");
-    /* arms */
-    ctx.strokeStyle="#7d8595";ctx.lineWidth=6;ctx.lineCap="round";
-    for(const s of[-1,1]){
-      const sw=Math.sin(t*8+e.ph+s*3)*5;
-      ctx.beginPath();ctx.moveTo(cx+s*21,cy-4);
-      ctx.lineTo(cx+s*31,cy+8+sw);ctx.stroke();
-      ell(cx+s*32,cy+10+sw,5,5,"#565e82");
-    }
-  }
-}
-
-/* Bolt the comet fox: orange fur, cream muzzle/belly, teal scarf
-   and sneakers, goggles pushed up on his forehead. */
-function drawBolt(x,y,face,opts){
-  opts=opts||{};
-  const cx=x+T.w/2,feet=y+T.h;
-  ctx.save();
-  ctx.translate(cx,feet);
-  ctx.scale(face,1);
-  if(opts.ghost)ctx.globalAlpha=opts.alpha;
-  const speedK=clamp(Math.abs(T.vx)/820,0,1);
-  if(opts.ball){
-    ctx.translate(0,-23);
-    const g=ctx.createRadialGradient(-8,-9,4,0,0,27);
-    g.addColorStop(0,"#ffb35c");g.addColorStop(.55,"#f5760a");g.addColorStop(1,"#c94a06");
-    ell(0,0,26,26,g);
-    ctx.save();ctx.rotate(opts.ang||0);
-    ctx.strokeStyle="#14b8a6";ctx.lineWidth=7;ctx.lineCap="round";
-    ctx.beginPath();ctx.arc(0,0,17,-.4,1.7);ctx.stroke();
-    ctx.strokeStyle="#fff3d6";
-    ctx.beginPath();ctx.arc(0,0,17,2.7,4.6);ctx.stroke();
-    ctx.strokeStyle="rgba(140,60,0,.65)";ctx.lineWidth=5;
-    ctx.beginPath();ctx.arc(0,0,9,.6,3.4);ctx.stroke();
-    ctx.restore();
-    ell(-9,-11,8,5,"rgba(255,255,255,.55)",-.5);
-    ctx.restore();
-    return;
-  }
-  const charge=T.charge||0;
-  const crouch=charge*.34+(T.squash||0);
-  ctx.scale(1+crouch*.5,1-crouch);
-  if(charge>0)ctx.translate((Math.random()-.5)*3.4*charge,0);
-  const lean=(opts.lean!=null?opts.lean:speedK*.3)*(T.ground||opts.pose?1:.55);
-  ctx.rotate(lean*.55);
-  const run=T.ground||opts.pose;
-  const ph=T.runPh;
-  /* bushy tail streaming behind */
-  const tailWave=Math.sin(ph*.9)*5-speedK*7;
-  ctx.save();ctx.translate(-11,-24);ctx.rotate(.5+speedK*.75+Math.sin(ph*.9)*.09);
-  const tailG=vgrad(-46,-12,26,[[0,"#ffb35c"],[1,"#e86a06"]]);
-  ctx.fillStyle=tailG;
-  ctx.beginPath();
-  ctx.moveTo(0,-7);ctx.quadraticCurveTo(-30,-17,-52,-4+tailWave*.4);
-  ctx.quadraticCurveTo(-34,7,-2,8);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#fff3d6";
-  ctx.beginPath();
-  ctx.moveTo(-38,-11);ctx.quadraticCurveTo(-50,-7,-52,-4+tailWave*.4);
-  ctx.quadraticCurveTo(-44,4,-34,5);ctx.quadraticCurveTo(-40,-3,-38,-11);
-  ctx.closePath();ctx.fill();
-  ctx.restore();
-  /* scarf fluttering behind the neck */
-  ctx.strokeStyle="#0d9488";ctx.lineCap="round";
-  for(let i=0;i<3;i++){
-    ctx.lineWidth=8-i*1.6;
-    ctx.strokeStyle=i?"#14b8a6":"#0f766e";
-    ctx.beginPath();ctx.moveTo(-4,-36+i*2);
-    ctx.quadraticCurveTo(-24-speedK*22,-38+i*3+Math.sin(ph*1.7+i)*4,
-      -40-speedK*36,-32+i*4+Math.sin(ph*1.7+i+1.2)*6);
-    ctx.stroke();
-  }
-  /* legs + teal sneakers */
-  const legSwing=run?Math.sin(ph)*15:9;
-  const legLift=run?Math.max(0,Math.cos(ph))*9:4;
-  for(const s of[0,1]){
-    const sw=s?legSwing:-legSwing,lift=s?legLift:Math.max(0,-Math.cos(ph))*9;
-    const hipX=s?4:-3,footX=sw+(run?0:(s?11:-8)),footY=-lift-(run?0:(s?9:2));
-    ctx.strokeStyle=s?"#e86a06":"#c94a06";ctx.lineWidth=9;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(hipX,-19);
-    ctx.quadraticCurveTo((hipX+footX)/2+5,-11,footX,footY-5);ctx.stroke();
-    ctx.save();ctx.translate(footX,footY-4);ctx.rotate(run?sw*.012:-.2);
-    const shoe=vgrad(-8,-8,13,[[0,"#5eead4"],[.55,"#14b8a6"],[1,"#0f766e"]]);
-    ctx.fillStyle=shoe;
-    ctx.beginPath();ctx.roundRect(-8,-9,23,11,5);ctx.fill();
-    ctx.fillStyle="#ffffff";ctx.fillRect(-8,-1,23,3.6);
-    ctx.fillStyle="#fff3d6";
-    ctx.beginPath();ctx.roundRect(8,-9,8,11,4);ctx.fill();
-    ctx.restore();
-  }
-  /* torso */
-  const torso=vgrad(-13,-44,30,[[0,"#ffb35c"],[.55,"#f5760a"],[1,"#d95d06"]]);
-  ctx.fillStyle=torso;
-  ctx.beginPath();ctx.ellipse(0,-29,14.5,16.5,lean*.4,0,7);ctx.fill();
-  ell(4.5,-26,8.6,11.5,"#fff3d6",lean*.4);
-  /* arms swinging */
-  for(const s of[0,1]){
-    const sw=run?Math.sin(ph+(s?Math.PI:0))*12:(s?13:-9);
-    ctx.strokeStyle=s?"#f5760a":"#d95d06";ctx.lineWidth=8;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(s?7:-5,-38);
-    ctx.quadraticCurveTo(s?12:-10,-29,sw+(s?8:-4),-21+(run?Math.abs(Math.cos(ph))*3:2));
-    ctx.stroke();
-    ell(sw+(s?8:-4),-20+(run?Math.abs(Math.cos(ph))*3:2),5.4,5.4,"#fff3d6");
-  }
-  /* head */
-  ctx.save();ctx.translate(6+lean*7,-52);
-  /* ears */
-  for(const s of[0,1]){
-    const ex=s?8:-8,tilt=s?.34:-.3-speedK*.35;
-    ctx.save();ctx.translate(ex,-12);ctx.rotate(tilt);
-    const ear=vgrad(-8,-26,28,[[0,"#ffb35c"],[1,"#e86a06"]]);
-    ctx.fillStyle=ear;
-    ctx.beginPath();ctx.moveTo(-8,2);ctx.lineTo(0,-27);ctx.lineTo(9,2);
-    ctx.closePath();ctx.fill();
-    ctx.fillStyle="#ffb3a7";
-    ctx.beginPath();ctx.moveTo(-4,-1);ctx.lineTo(0,-18);ctx.lineTo(4.6,-1);
-    ctx.closePath();ctx.fill();
-    ctx.restore();
-  }
-  const head=vgrad(-17,-19,38,[[0,"#ffb35c"],[.55,"#f5760a"],[1,"#d95d06"]]);
-  ell(0,0,17.5,16,head);
-  /* cheek fluff */
-  ctx.fillStyle="#f5760a";
-  for(const s of[-1,1]){
-    ctx.beginPath();ctx.moveTo(s*13,2);ctx.lineTo(s*23,7);ctx.lineTo(s*12,11);
-    ctx.closePath();ctx.fill();
-  }
-  /* cream muzzle + nose + grin */
-  ell(9,6.5,10.5,7.6,"#fff3d6");
-  ell(17.5,3.4,4.2,3.4,"#2c2c3a");
-  ell(18.8,2.2,1.4,1.1,"rgba(255,255,255,.8)");
-  ctx.strokeStyle="#8a4a1e";ctx.lineWidth=2.2;ctx.lineCap="round";
-  ctx.beginPath();ctx.arc(10,6,6.4,.25,1.65);ctx.stroke();
-  /* determined eye + brow */
-  ell(8.6,-4.6,4.6,6,"#ffffff");
-  ell(10.4,-4.4,2.7,3.9,"#173a2e");
-  ell(11.4,-6.2,1.1,1.1,"#ffffff");
-  ctx.strokeStyle="#8a3d06";ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(3.4,-12.6);ctx.lineTo(13,-10.2);ctx.stroke();
-  /* goggles pushed up */
-  ctx.strokeStyle="#0f766e";ctx.lineWidth=5;
-  ctx.beginPath();ctx.arc(0,-3,16.4,Math.PI*1.18,Math.PI*1.86);ctx.stroke();
-  for(const gx of[-7,8]){
-    ctx.fillStyle="#2c3352";
-    ctx.beginPath();ctx.roundRect(gx-8,-23,17,12,6);ctx.fill();
-    const lens=vgrad(gx,-23,12,[[0,"#bdeaff"],[1,"#3d9bff"]]);
-    ctx.fillStyle=lens;
-    ctx.beginPath();ctx.roundRect(gx-5.6,-20.6,12.4,7.4,4);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.75)";
-    ctx.fillRect(gx-4,-19.6,5,2.2);
-  }
-  ctx.restore();
-  /* scarf knot */
-  ell(-3,-40,7.5,6,"#14b8a6");
-  ell(-5,-42,3.4,2.4,"rgba(255,255,255,.5)",-.4);
-  ctx.restore();
-}
-function drawTurbo(t){
-  const cam=T.cam,th=T.theme;
-  const top=T.camY,bottom=top+viewH;
-  viewOffY=-top;
-  ctx.setTransform(viewScale,0,0,viewScale,0,viewOffY*viewScale);
-  turboSky(t,th,top,bottom);
-  /* depth inside the pits */
-  const pit=vgrad(0,462,Math.max(1,bottom-462),
-    [[0,"rgba(10,16,40,.10)"],[1,"rgba(6,10,28,.5)"]]);
-  ctx.fillStyle=pit;ctx.fillRect(0,462,viewW,Math.max(0,bottom-462));
-  turboLoopDraw(t,th);
-  turboTerrain(t,th,top,bottom);
-  turboProps(t,th);
-  for(const e of T.enemies)if(!e.dead)turboRobot(e,t,th);
-  /* motion trail ghosts */
-  for(const tr of T.trail){
-    const a=(1-tr.t/.3)*.34;
-    drawBolt(tr.x-cam,tr.y,tr.face,{ghost:true,alpha:a,ball:tr.ball,
-      ang:tr.ang,pose:true,lean:.3});
-  }
-  /* hero shadow + Bolt (blinks while invulnerable) */
-  const gy=turboGroundY(T.x+T.w/2);
-  if(gy-(T.y+T.h)<190)blobShadow(T.x+T.w/2-cam,gy+5,24,
-    .3*(1-clamp((gy-(T.y+T.h))/190,0,1)*.7));
-  if(!(T.inv>0&&Math.floor(t*14)%2===0))
-    drawBolt(T.x-cam,T.y,T.face,{ball:T.spinTimer>0||!!T.loop,ang:T.ballAng});
-  /* spin-dash charge meter */
-  if(T.charge>0){
-    const bx=T.x+T.w/2-cam,by=T.y-34;
-    ctx.fillStyle="rgba(10,16,40,.55)";
-    ctx.beginPath();ctx.roundRect(bx-34,by,68,11,6);ctx.fill();
-    ctx.fillStyle=vgrad(bx-31,by,8,[[0,"#5eead4"],[1,"#14b8a6"]]);
-    ctx.beginPath();ctx.roundRect(bx-31,by+2.4,62*T.charge,6.4,4);ctx.fill();
-  }
-  /* particles */
-  for(const pt of T.particles){
-    const a=1-pt.t/pt.life,x=pt.x-cam;
-    if(pt.star){
-      ctx.save();ctx.translate(x,pt.y);ctx.rotate(pt.rot);
-      ctx.globalAlpha=a;ctx.fillStyle=pt.color;
-      const r=pt.size*(.6+a*.7);
-      ctx.beginPath();
-      ctx.moveTo(0,-r);ctx.quadraticCurveTo(0,0,r,0);ctx.quadraticCurveTo(0,0,0,r);
-      ctx.quadraticCurveTo(0,0,-r,0);ctx.quadraticCurveTo(0,0,0,-r);ctx.fill();
-      ctx.restore();
-    }else if(pt.rect){
-      ctx.save();ctx.translate(x,pt.y);ctx.rotate(pt.rot);
-      ctx.globalAlpha=a;ctx.fillStyle=pt.color;
-      ctx.fillRect(-pt.size/2,-pt.size/3,pt.size,pt.size*.66);
-      ctx.restore();
-    }else{
-      ctx.globalAlpha=a*.75;
-      ell(x,pt.y,pt.size*(1.6-a*.7),pt.size*(1.1-a*.4),pt.color);
-    }
-  }
-  ctx.globalAlpha=1;
-  /* ambient motes: pollen / dust / snow / neon rain / embers */
-  const moteCol={coast:"rgba(255,255,220,.75)",canyon:"rgba(255,224,170,.8)",
-    ice:"rgba(255,255,255,.95)",city:"rgba(160,220,255,.65)",
-    volcano:"rgba(255,160,80,.95)"}[th.kind];
-  for(let i=0;i<46;i++){
-    const fall=th.kind==="ice"||th.kind==="city"?(t*(th.kind==="ice"?26:150)*(0.6+h1(i*3))):
-      th.kind==="volcano"?-(t*(18+h1(i*3)*26)):Math.sin(t*.7+i*2.4)*16;
-    const mx=((h1(i*101)*viewW-cam*.85+Math.sin(t*.9+i)*12+(th.kind==="ice"?t*14:0))%
-      (viewW+40)+(viewW+40))%(viewW+40)-20;
-    let my=top+((h1(i*103)*viewH+fall)%(viewH+30)+(viewH+30))%(viewH+30);
-    ctx.globalAlpha=(.35+.65*Math.abs(Math.sin(t*2.2+i*2.7)))*.8;
-    if(th.kind==="city"){
-      ctx.strokeStyle=moteCol;ctx.lineWidth=1.6;ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(mx-3,my+13);ctx.stroke();
-    }else ell(mx,my,th.kind==="ice"?2.8:2.1,th.kind==="ice"?2.8:2.1,moteCol);
-  }
-  ctx.globalAlpha=1;
-  /* speed lines at full tilt */
-  const speedK=clamp((Math.abs(T.vx)-540)/380,0,1);
-  if(speedK>0&&mode==="playing"){
-    ctx.lineCap="round";
-    for(let i=0;i<15;i++){
-      const yy=top+h1(i*71)*viewH;
-      const span=viewW+320;
-      const xx=span-((t*(900+speedK*900)+i*263)%span)-160;
-      ctx.globalAlpha=speedK*(.14+.3*h1(i*73));
-      ctx.strokeStyle="#ffffff";ctx.lineWidth=2+h1(i*79)*2.6;
-      ctx.beginPath();ctx.moveTo(xx,yy);
-      ctx.lineTo(xx+70+speedK*130,yy);ctx.stroke();
-    }
-    ctx.globalAlpha=1;
-  }
-  /* score popups */
-  ctx.font="900 19px system-ui";ctx.textAlign="center";
-  for(const p of T.popups){
-    ctx.globalAlpha=1-p.t/.95;
-    const px=p.x-cam,py=p.y-p.t*48;
-    ctx.strokeStyle="rgba(40,25,5,.65)";ctx.lineWidth=5;ctx.lineJoin="round";
-    ctx.strokeText(p.text,px,py);
-    ctx.fillStyle="#ffe98a";ctx.fillText(p.text,px,py);
-  }
-  ctx.globalAlpha=1;
-  /* dynamic light: warm sun wash / neon / lava glow + vignette */
-  const lx=viewW*.84,ly=top+viewH*.2;
-  const wash=ctx.createRadialGradient(lx,ly,10,lx,ly,viewH*.95);
-  wash.addColorStop(0,th.kind==="city"?"rgba(255,93,162,.13)":
-    th.kind==="volcano"?"rgba(255,140,60,.16)":"rgba(255,230,160,.15)");
-  wash.addColorStop(1,"rgba(255,230,160,0)");
-  ctx.fillStyle=wash;ctx.fillRect(0,top,viewW,viewH);
-  const vg=ctx.createRadialGradient(viewW/2,top+viewH*.46,viewH*.42,
-    viewW/2,top+viewH*.52,viewH*.98);
-  vg.addColorStop(0,"rgba(10,16,40,0)");
-  vg.addColorStop(1,th.night?"rgba(4,6,24,.44)":"rgba(16,36,80,.24)");
-  ctx.fillStyle=vg;ctx.fillRect(0,top,viewW,viewH);
-  ctx.setTransform(1,0,0,1,0,0);
-}
-/* Screenshot mode for Turbo Dash: park Bolt at full speed just
-   before the first loop (or the level start / an x= camera), with
-   trail and dust seeded so the frozen scene still reads as speed.
-   Gameplay stays frozen; progress is never written. */
-function startShotTurbo(){
+tartShotTurbo(){
   active="turbo";level=SHOT.level;elapsed=0;mode="intro";
   $("gameTitle").textContent=GAMES.turbo.title;
   $("gameSub").textContent="Level "+level;
@@ -1560,4 +1273,314 @@ function updateMaze(dt){
     MZ.fruit.t-=dt;
     if(MZ.fruit.t<=0)MZ.fruit.active=false;
   }
-  for(const c of players)if(c.
+  for(const c of players)if(c.spawnT>0)c.spawnT-=dt;
+  /* Player 1 always (secret autopilot may be steering it —
+     locally only, the synced state carries no trace of it);
+     the teal Player 2 comes from the guest's position
+     messages online */
+  if(mazeAutoActive())mazeAutoThink(MZ.chomp,MZ.chomp2);
+  mazeMovePlayer(MZ.chomp,dt);
+  if(MZ.state!=="play")return; /* last dot: won */
+  if(MZ.chomp2&&MZ.chomp2.active){
+    /* host: guest position is authoritative for eating */
+    MZ.chomp2.mouth+=dt*(MZ.chomp2.moving?13:3.5);
+    mazeSmooth(MZ.chomp2,dt);
+    mazeCheckActorTile(MZ.chomp2);
+    if(MZ.state!=="play")return;
+  }
+  /* ghosts */
+  for(const g of MZ.ghosts){
+    if(g.state==="house"){
+      g.delay-=dt;
+      g.y=g.homeY+Math.sin(performance.now()/280+g.homeX*2)*.07;
+      if(g.delay<=0){
+        g.y=g.homeY;g.state="leaving";
+        g.path=[{x:MZ.door.x,y:g.homeY},{x:MZ.door.x,y:MZ.door.y-1}];
+      }
+    }else if(g.state==="leaving"){
+      if(mazeMoveWaypoints(g,2.7,dt)){
+        g.state="active";g.dir={x:0,y:-1};mazeGhostDecide(g);
+      }
+    }else if(g.state==="eyes"){
+      if(mazeMoveWaypoints(g,7.5,dt)){
+        g.state="entering";
+        g.path=[{x:MZ.door.x,y:g.homeY},{x:g.homeX,y:g.homeY}];
+      }
+    }else if(g.state==="entering"){
+      if(mazeMoveWaypoints(g,3.4,dt)){g.state="house";g.delay=.7;}
+    }else{ /* active */
+      mazeMoveAlong(g,MZ.frightT>0?2.15:MZ.cfg.ghostSpeed,dt,mazeGhostDecide);
+    }
+    g.rx=g.x;g.ry=g.y;
+  }
+  /* bumps: either Chomp can catch a blue ghost, and either
+     getting caught loses one shared heart */
+  for(const g of MZ.ghosts){
+    if(g.state!=="active")continue;
+    for(const c of mazePlayers()){
+      if(Math.hypot(g.x-c.x,g.y-c.y)>=.55)continue;
+      if(MZ.frightT>0){
+        MZ.chain=Math.min(MZ.chain+1,4);
+        const pts=200*Math.pow(2,MZ.chain-1);
+        MZ.score+=pts;MZ.freezeT=.35;
+        mazePopup(g.x,g.y-.6,"+"+pts,"#9bd4ff");
+        mazeBurst(g.x,g.y,g.def.color,20);
+        beep(520,.16,"square",.055,1040);
+        setTimeout(()=>beep(780,.2,"square",.05,1560),80);
+        g.state="eyes";g.path=mazeEyesPath(g);
+        updateMazeHud();
+        if(typeof mazeSendFx==="function")
+          mazeSendFx("ghost",g.x,g.y,pts);
+      }else if(MZ.invulnT<=0&&!(c.spawnT>0)){
+        MZ.lives--;MZ.state="dying";MZ.stateT=0;MZ.dyingWho=c.who;
+        mazeBurst(c.x,c.y,c.who===2?"#2ec4b6":"#ffd23e",22);
+        sfx.hurt();
+        setTimeout(()=>beep(660,.7,"triangle",.06,110),160);
+        updateMazeHud();
+        if(typeof mazeSendFx==="function")
+          mazeSendFx("hurt",c.x,c.y,c.who);
+        return;
+      }
+      break; /* one bump per ghost per frame */
+    }
+  }
+}
+function updateMazeHud(){
+  if(!MZ.grid)return;
+  setHUD(MZ.score,MZ.eaten+" / "+MZ.dotsTotal,"");
+  /* setHUD blanks hudB, so rewrite the hearts whenever they are
+     gone (first frame, after another game's HUD) or changed */
+  if(MZ.hudLives!==MZ.lives||$("hudB").childElementCount!==3){
+    MZ.hudLives=MZ.lives;
+    let hearts="";
+    for(let i=0;i<3;i++)
+      hearts+='<span class="'+(i<MZ.lives?"heart-on":"heart-off")+'">'+HEART+"</span>";
+    $("hudB").innerHTML=hearts;
+  }
+  const sec=Math.floor(elapsed);
+  if(sec!==lastHudSec){lastHudSec=sec;$("hudTime").textContent=fmtTime(elapsed);}
+  /* power time: small contained chip in the HUD row, only while
+     the ghosts are blue — no bar across the maze. The fill drains
+     with frightT and flashes pink in the last moments, matching
+     the ghosts. Dots progress stays in the eaten / total chip. */
+  const pwOn=MZ.frightT>0;
+  if(pwOn!==MZ.hudPower){
+    MZ.hudPower=pwOn;
+    $("hudPowerChip").classList.toggle("show",pwOn);
+  }
+  if(pwOn){
+    const frac=clamp(MZ.frightT/(MZ.cfg.fright||1),0,1);
+    const fill=$("hudPowerFill");
+    fill.style.width=(frac*100).toFixed(1)+"%";
+    fill.style.background=MZ.frightT<1.6&&Math.floor(elapsed*6)%2===0
+      ?"linear-gradient(90deg,#ff5d73,#ffb3c0)"
+      :"linear-gradient(90deg,#3d9bff,#7df0e2)";
+  }
+}
+/* Exact grid layout, like the classic arcade maze: the cell size
+   is a whole number of units and the maze origin is a whole
+   number too, so every dot centre, wall edge and corridor
+   centreline lands on the same integer grid — rows and columns
+   stay perfectly straight at any screen size. The space reserved
+   for the HUD (top) and the touch d-pad(s) is measured in real
+   CSS pixels and converted to canvas units, so neither ever
+   overlaps the maze; the maze is then centred in what remains. */
+function mazeLayout(){
+  const coarse=typeof window!=="undefined"&&window.matchMedia&&
+    window.matchMedia("(pointer:coarse)").matches;
+  const cw=(typeof cv!=="undefined"&&cv.clientWidth)||viewW;
+  const ch=(typeof cv!=="undefined"&&cv.clientHeight)||viewH;
+  const scale=cw/viewW||1; /* CSS pixels per canvas unit */
+  const toU=px=>Math.ceil(px/scale);
+  const online=MZ.mode==="host"||MZ.mode==="guest";
+  /* HUD reserve: measure the real pill rows (they wrap to two rows
+     on phones, and the safe-area inset moves them on notched
+     screens) so nothing ever lies across the top corridor — a
+     fixed guess under-reserved by ~27px on phones and the old
+     progress bar + TIME pill sat on the maze. Re-measured at most
+     twice a second; the floor covers screenshot mode (HUD hidden)
+     and the first frame. */
+  const now=typeof performance!=="undefined"?performance.now():0;
+  if(!MZ.hudTopPx||now-(MZ.hudTopAt||0)>500||MZ.hudTopW!==cw){
+    MZ.hudTopAt=now;MZ.hudTopW=cw;
+    let bottom=0;
+    if(typeof document!=="undefined"){
+      const hud=document.querySelector("#gameView .hud");
+      const bar=document.querySelector("#gameView .topbar");
+      if(hud)bottom=Math.max(bottom,hud.getBoundingClientRect().bottom);
+      if(bar)bottom=Math.max(bottom,bar.getBoundingClientRect().bottom);
+    }
+    MZ.hudTopPx=Math.max(cw<=460?164:88,bottom?bottom+8:0);
+  }
+  const top=toU(MZ.hudTopPx);
+  let left=16,right=16,bottom=toU(18),phonePortrait=false;
+  if(coarse){
+    const vmin=Math.min(cw,ch);
+    /* portrait phone: the cell size below still reserves the old
+       compact 56px keys + 104px toast-clear zone, so the maze is
+       exactly as big as before; the real (centred, wider) keys
+       are then fitted into the leftover space under the maze */
+    phonePortrait=ch>cw&&cw<=560;
+    const btn=phonePortrait?56:clamp(62,vmin*.105,86);
+    if(viewH>viewW){ /* portrait: d-pad strip below the maze */
+      bottom=phonePortrait
+        ?toU(btn*3+12+(online?36:0)+104+12)
+        :toU(btn*3+16+(online?36:0)+30);
+    }else{ /* landscape: d-pad in the bottom-right corner */
+      right=toU(btn*3+16+44);
+    }
+  }
+  const availW=viewW-left-right,availH=viewH-top-bottom;
+  const cell=Math.max(8,Math.floor(Math.min(availW/MZ.cols,
+                                             availH/MZ.rows)));
+  const mw=cell*MZ.cols,mh=cell*MZ.rows;
+  const ox=Math.round(left+(availW-mw)/2);
+  let oy=Math.round(top+(availH-mh)/2);
+  if(phonePortrait){
+    /* pin the maze right under the HUD so every spare pixel goes
+       to the centred d-pad below it, and size the key height to
+       fill the gap down to the 104px toast-clear zone (plus the
+       online player label when it shows) without ever reaching
+       up into the maze */
+    oy=top;
+    const pad=document.getElementById("padMaze");
+    if(pad){
+      const padBottomRaw=parseFloat(getComputedStyle(pad).bottom);
+      const padBottom=isFinite(padBottomRaw)
+        ?Math.max(104,padBottomRaw):104;
+      const budget=ch-padBottom-(online?31:0)-(oy+mh)*scale-10;
+      const keyH=Math.max(56,Math.min(82,
+        Math.floor((budget-16)/3)))+"px";
+      if(pad.style.getPropertyValue("--mz-key-h")!==keyH)
+        pad.style.setProperty("--mz-key-h",keyH);
+    }
+  }
+  return {cell,ox,oy,mw,mh};
+}
+function drawMazeGhost(g,px,py,cell,t){
+  const w=cell*.88,h=cell*.94;
+  const fright=MZ.frightT>0&&(g.state==="active"||g.state==="leaving");
+  const flash=fright&&MZ.frightT<1.6&&Math.floor(t*6)%2===0;
+  const eyesOnly=g.state==="eyes"||g.state==="entering";
+  if(!eyesOnly){
+    const body=fright
+      ?(flash?vgrad(px,py-h/2,h,[[0,"#ffffff"],[.55,"#f2f4ff"],[1,"#c9d4ff"]])
+             :vgrad(px,py-h/2,h,[[0,"#5c6df5"],[.55,"#2b3fe0"],[1,"#16207a"]]))
+      :vgrad(px,py-h/2,h,[[0,g.def.light],[.45,g.def.color],[1,g.def.dark]]);
+    ctx.fillStyle=body;
+    ctx.beginPath();
+    ctx.moveTo(px-w/2,py+h/2);
+    ctx.lineTo(px-w/2,py-h*.08);
+    ctx.arc(px,py-h*.08,w/2,Math.PI,0);
+    ctx.lineTo(px+w/2,py+h/2);
+    const bumps=4;
+    for(let i=1;i<=bumps;i++){
+      const bx=px+w/2-(w/bumps)*i;
+      const by=py+h/2-((i%2)?cell*.13*(0.6+0.4*Math.sin(t*11+g.homeX*3)):0);
+      ctx.lineTo(bx+(w/bumps)/2,by-cell*.1);
+      ctx.lineTo(bx,py+h/2-((i%2===0)?cell*.05:0));
+    }
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle=fright?"rgba(10,16,70,.55)":"rgba(30,10,40,.4)";
+    ctx.lineWidth=Math.max(1.6,cell*.045);ctx.stroke();
+    ell(px-w*.22,py-h*.3,w*.16,h*.1,"rgba(255,255,255,.4)",-.5);
+    if(!fright){ /* each ghost wears a little accessory */
+      const ax=px+w*.3,ay=py-h*.46,s=cell*.16;
+      if(g.def.acc==="bow"){
+        ctx.fillStyle="#ff2e63";
+        for(const sgn of[-1,1]){
+          ctx.beginPath();
+          ctx.moveTo(ax,ay);
+          ctx.lineTo(ax+sgn*s*1.15,ay-s*.72);
+          ctx.lineTo(ax+sgn*s*1.15,ay+s*.72);
+          ctx.closePath();ctx.fill();
+        }
+        ell(ax,ay,s*.42,s*.42,"#ff8ab0");
+      }else if(g.def.acc==="star"){
+        ctx.fillStyle="#fff3c4";ctx.beginPath();
+        for(let i=0;i<10;i++){
+          const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.5:s*1.05;
+          const vx=ax+Math.cos(a)*r,vy=ay+Math.sin(a)*r;
+          if(i===0)ctx.moveTo(vx,vy);else ctx.lineTo(vx,vy);
+        }
+        ctx.closePath();ctx.fill();
+        ctx.strokeStyle="rgba(160,100,0,.6)";ctx.lineWidth=1.4;ctx.stroke();
+      }else if(g.def.acc==="leaf"){
+        ell(ax,ay,s*1.05,s*.5,"#159a4e",-.6);
+        ctx.strokeStyle="rgba(10,90,40,.7)";ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.moveTo(ax-s*.8,ay+s*.45);
+        ctx.quadraticCurveTo(ax,ay,ax+s*.85,ay-s*.5);ctx.stroke();
+      }else{ /* moon */
+        ell(ax,ay,s*.85,s*.85,"#ffe98a");
+        ell(ax+s*.42,ay-s*.22,s*.72,s*.72,g.def.color);
+      }
+    }
+  }
+  const d=g.dir||{x:0,y:0};
+  if(fright&&!eyesOnly){
+    const fc=flash?"#ff5d73":"#ffffff";
+    ell(px-w*.2,py-h*.14,cell*.075,cell*.075,fc);
+    ell(px+w*.2,py-h*.14,cell*.075,cell*.075,fc);
+    ctx.strokeStyle=fc;ctx.lineWidth=Math.max(2,cell*.055);
+    ctx.lineCap="round";ctx.beginPath();
+    for(let i=0;i<=4;i++){
+      const mx=px-w*.3+(w*.6/4)*i,my=py+h*.14+((i%2)?-cell*.07:cell*.03);
+      if(i===0)ctx.moveTo(mx,my);else ctx.lineTo(mx,my);
+    }
+    ctx.stroke();
+  }else{
+    for(const sgn of[-1,1]){
+      const ex=px+sgn*w*.21+d.x*cell*.05,ey=py-h*.16+d.y*cell*.05;
+      ell(ex,ey,cell*.145,cell*.185,"#ffffff");
+      ell(ex+d.x*cell*.07,ey+d.y*cell*.07,cell*.075,cell*.095,"#232946");
+      ell(ex+d.x*cell*.07-cell*.025,ey+d.y*cell*.07-cell*.03,
+          cell*.026,cell*.026,"#ffffff");
+    }
+    if(!eyesOnly){
+      ell(px-w*.33,py+h*.08,cell*.09,cell*.055,"rgba(255,120,150,.5)");
+      ell(px+w*.33,py+h*.08,cell*.09,cell*.055,"rgba(255,120,150,.5)");
+    }
+  }
+}
+function drawMazeChomp(c,px,py,cell,t,ox,oy,mw,mh){
+  const teal=c.who===2;
+  let r=cell*.47,ang=Math.atan2(c.face.y,c.face.x);
+  let half=.1+.34*Math.abs(Math.sin(c.mouth));
+  const dying=MZ.state==="dying"&&MZ.dyingWho===c.who;
+  if(dying){
+    const k=clamp(MZ.stateT/1.15,0,1);
+    r*=1-k*.92;ang+=k*7;half=.25+k*1.1;
+  }
+  if((MZ.invulnT>0||c.spawnT>0)&&MZ.state==="play"){
+    ctx.strokeStyle="rgba(155,212,255,.75)";
+    ctx.lineWidth=Math.max(2,cell*.06);
+    ctx.beginPath();ctx.arc(px,py,cell*.58,0,7);ctx.stroke();
+  }
+  const g=ctx.createRadialGradient(px-r*.35,py-r*.4,r*.15,px,py,r*1.15);
+  if(teal){g.addColorStop(0,"#c9fff6");g.addColorStop(.5,"#2ec4b6");
+    g.addColorStop(1,"#0f766e");}
+  else{g.addColorStop(0,"#fff3a3");g.addColorStop(.5,"#ffd23e");
+    g.addColorStop(1,"#f59a0a");}
+  ctx.fillStyle=g;
+  ctx.beginPath();
+  ctx.moveTo(px,py);
+  ctx.arc(px,py,r,ang+half,ang+Math.PI*2-half);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle=teal?"rgba(6,70,64,.6)":"rgba(150,90,0,.55)";
+  ctx.lineWidth=Math.max(1.6,cell*.045);ctx.stroke();
+  if(!dying){
+    const ex=px+Math.cos(ang-1.15)*r*.42,ey=py+Math.sin(ang-1.15)*r*.42;
+    ell(ex,ey,r*.21,r*.25,"#ffffff");
+    ell(ex+c.face.x*r*.09,ey+c.face.y*r*.09,r*.11,r*.13,"#232946");
+    ell(ex+c.face.x*r*.09-r*.04,ey+c.face.y*r*.09-r*.05,r*.04,r*.04,"#ffffff");
+    const cx2=px+Math.cos(ang+2.2)*r*.55,cy2=py+Math.sin(ang+2.2)*r*.55;
+    ell(cx2,cy2,r*.2,r*.13,"rgba(255,120,150,.55)",ang);
+  }
+  /* name label in 2-player games — plain player names only,
+     autopilot never shows here */
+  if(MZ.players>1&&!dying){
+    const label=teal?MZ.name2:MZ.name1;
+    if(label){
+      ctx.font="900 "+Math.round(clamp(cell*.34,11,19))+"px system-ui";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      const t

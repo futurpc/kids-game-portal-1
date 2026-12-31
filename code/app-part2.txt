@@ -1,23 +1,4 @@
-ARTER_PASSES;
-}
-/* apply one progress snapshot (legacy save or a profile's) to
-   the working globals — call resetProgressGlobals() first when
-   switching profiles so nothing leaks between players */
-function applyProgressData(data){
-  if(!data||typeof data!=="object"){migratedSave=true;return;}
-    /* First Words / Shape Safari were replaced by Logic Lab /
-       Little Coder: their stars, unlocks and grandfathering carry
-       over to the new games (passes are untouched), so nothing
-       Simon earned is ever lost in the swap */
-    for(const [oldG,newG] of [["words","logic"],["shapes","coder"]]){
-      for(const field of ["unlocked","stars","keyUnlocked","grandfathered"]){
-        if(data[field]&&typeof data[field]==="object"&&
-           data[field][newG]==null&&data[field][oldG]!=null){
-          data[field][newG]=data[field][oldG];migratedSave=true;
-        }
-      }
-    }
-    for(const g of Object.keys(GAMES)){
+S)){
       const maxL=gameLevels(g);
       const u=data.unlocked&&data.unlocked[g];
       if(Number.isFinite(u))unlocked[g]=clamp(Math.floor(u),1,maxL);
@@ -1445,4 +1426,46 @@ function promptPrevLocked(game,l){
       "Later",hideKeySheet);
   }else if(levelState(game,l-1)==="key"){
     showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
-      "🎟️ Unlock level "+(l-1),()
+      "🎟️ Unlock level "+(l-1),()=>promptUnlock(game,l-1,false),
+      "Later",hideKeySheet);
+  }else{
+    showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
+      "OK",hideKeySheet);
+  }
+}
+function goLevels(game){
+  if(!SHOT&&!activeProfile()){showProfileSheet();return;}
+  flushStats();
+  if(game!=="maze"&&typeof mazeNetStop==="function")mazeNetStop(true);
+  if(!(typeof isBoardGame==="function"&&isBoardGame(game))&&
+     typeof boardNetStop==="function")boardNetStop(true);
+  active=game;mode="idle";exitFullscreen();hideKeySheet();
+  $("levelView").classList.toggle("powder-levels",game==="powder");
+  if(typeof stopMathSpeech==="function")stopMathSpeech();
+  $("levelGameTitle").textContent=GAMES[game].title;
+  const eduFront=isEdu(game)&&!allOpen()?eduFrontier(game):null;
+  $("levelSub").textContent=game==="maze"&&typeof mazeLevelSub==="function"&&mazeLevelSub()
+    ?mazeLevelSub()
+    :typeof isBoardGame==="function"&&isBoardGame(game)&&
+     typeof boardLevelSub==="function"&&boardLevelSub(game)
+    ?boardLevelSub(game)
+    :allOpen()
+    ?"👑 Admin · all open · free"
+    :isEdu(game)
+    ?(eduFront.allDone
+      ?"🎟️ +3 on top level · replays practice"
+      :"🎟️ +3 on Level "+eduFront.level+" · replays practice")
+    :passBalance>0
+      ?"🎟️ 1 per play · 2 to unlock + play"
+      :"No 🎟️ passes — play a learning game!";
+  refreshBalancePills();
+  $("levelStars").textContent="★ "+gameStars(game)+" / "+(gameLevels(game)*3);
+  const grid=$("levelGrid");grid.innerHTML="";
+  grid.classList.toggle("many",gameLevels(game)>5);
+  grid.classList.toggle("no-passes",
+    !allOpen()&&!isEdu(game)&&passBalance<1);
+  for(let l=1;l<=gameLevels(game);l++){
+    const state=levelState(game,l),got=stars[game][l]||0;
+    const isFrontier=!!eduFront&&state==="open"&&l===eduFront.level;
+    const isPractice=!!eduFront&&state==="open"&&!isFrontier;
+    const tile=document.creat
