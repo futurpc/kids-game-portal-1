@@ -1,18 +1,4 @@
-ssList.add("counted");
-  btn.setAttribute("aria-label","Counted "+n+": "+noun);
-  nudge();
-  /* a little rising note as the count climbs */
-  beep(520+n*45,.13,"triangle",.06,760+n*45);
-  if(n>=MH.countTotal){updateMathWaiting();unlockMathAnswers(n);}
-  else{
-    updateMathCountUI(MH.recounting);
-    speakMath(n+"!");
-  }
-}
-/* delegated taps on the picture tray and the answer row:
-   pointerdown for a snappy touch response, click for keyboard
-   (Enter) activation, with the click that follows a physical
-   tap suppressed so one tap never counts twice */
+ver counts twice */
 let lastMathPointerKey="";
 function mathTapTarget(e,selector){
   const btn=e.target&&e.target.closest?e.target.closest(selector):null;
@@ -1374,4 +1360,19 @@ const CD={token:0,qIndex:0,done:0,firstTry:0,mistakes:0,program:[],
   running:false,celebrating:false,confetti:[],missionMistake:false};
 function coderParse(rows){
   const m={rows,cols:rows[0].length,nRows:rows.length,walls:new Set(),
-    gems:new Set(),start:nul
+    gems:new Set(),start:null,goal:null,starts:[],goals:[]};
+  rows.forEach((row,y)=>{[...row].forEach((ch,x)=>{
+    if(ch==="#")m.walls.add(x+","+y);
+    else if(ch==="G")m.gems.add(x+","+y);
+    else if(ch==="R"||ch==="B")m.starts[ch==="R"?0:1]={x,y};
+    else if(ch==="*"||ch==="+")m.goals[ch==="*"?0:1]={x,y};
+  });});
+  m.starts=m.starts.filter(Boolean);m.goals=m.goals.filter(Boolean);
+  m.start=m.starts[0];m.goal=m.goals[0];
+  return m;
+}
+/* a 🔁 tile repeats every step built before it, once more */
+function coderExpand(program){
+  const out=[];
+  program.forEach((tile,i)=>{
+    if(tile==="loop

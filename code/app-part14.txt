@@ -1,15 +1,4 @@
-tartShotTurbo(){
-  active="turbo";level=SHOT.level;elapsed=0;mode="intro";
-  $("gameTitle").textContent=GAMES.turbo.title;
-  $("gameSub").textContent="Level "+level;
-  cv.style.display="block";
-  $("memory").classList.remove("show");
-  $("math").classList.remove("show");
-  $("padPlatform").classList.remove("show");
-  $("padTurbo").classList.remove("show");
-  $("padSnake").classList.remove("show");
-  $("enterBtn").classList.remove("show");
-  $("gameView").classList.add("immersive","turbo");
+.add("immersive","turbo");
   hideOverlay();hideUpdatePop();
   document.title="Turbo Dash — Level "+level+" · "+
     GAMES.turbo.names[level-1]+" (screenshot)";
@@ -1583,4 +1572,16 @@ function drawMazeChomp(c,px,py,cell,t,ox,oy,mw,mh){
     if(label){
       ctx.font="900 "+Math.round(clamp(cell*.34,11,19))+"px system-ui";
       ctx.textAlign="center";ctx.textBaseline="middle";
-      const t
+      const tw=ctx.measureText(label).width;
+      /* keep the label inside the maze: clamped sideways at the
+         edge corridors, and flipped below Chomp on the top row
+         instead of riding up into the HUD */
+      let lx=px,ly=py-cell*.78;
+      if(ox!=null){
+        lx=clamp(px,ox+tw/2+10,ox+mw-tw/2-10);
+        if(ly-cell*.24<oy)ly=py+cell*.78;
+        if(ly+cell*.24>oy+mh)ly=py-cell*.78;
+      }
+      ctx.fillStyle="rgba(8,10,32,.72)";
+      ctx.beginPath();
+      ctx.roundRect(lx-tw/2-8,ly-cell*.

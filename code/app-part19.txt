@@ -1,17 +1,4 @@
-   }
-      /* gift sack in the back */
-      ctx.fillStyle="#2f9e4f";
-      ctx.beginPath();ctx.ellipse(x-52,y-62,22,27,.15,0,6.29);ctx.fill();
-      ctx.fillStyle="#ffd76e";ctx.fillRect(x-63,y-92,22,8);
-      ctx.fillStyle="#d92b3a";ctx.fillRect(x-60,y-72,16,14);
-      ctx.fillStyle="#ffd76e";ctx.fillRect(x-54,y-72,3.6,14);
-      ctx.fillStyle="#2f68d8";ctx.fillRect(x-42,y-58,14,12);
-      /* Ded Moroz seated, waving */
-      const dx=x-8;
-      ctx.fillStyle="#b8202a";
-      ctx.beginPath();ctx.moveTo(dx-24,y-40);ctx.lineTo(dx-16,y-104);
-      ctx.lineTo(dx+16,y-104);ctx.lineTo(dx+24,y-40);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#fff";ctx.fillRect(dx-4,y-104,8,64);
+#fff";ctx.fillRect(dx-4,y-104,8,64);
       ctx.fillStyle="#ffd76e";ctx.fillRect(dx-15,y-66,30,7);
       ctx.fillStyle="#ffcf9e";ctx.beginPath();ctx.arc(dx,y-120,17,0,6.29);ctx.fill();
       ctx.fillStyle="#fff";
@@ -1197,4 +1184,17 @@ function buildPowderScene(){
     g2.scale.setScalar(.96);
     g2.traverse(o=>{o.castShadow=false;});
     scene.add(g2);
-    PR.others.push({grp:g2,off
+    PR.others.push({grp:g2,off:rng()*cfg.len,speed:7.5+rng()*4,
+      lane:(i%2?1:-1)*(.8+rng()*.16),ph:rng()*9});}
+  /* chairlift up the left side */
+  const towerS=[];
+  for(let s=-10;s<=cfg.len+60;s+=54){
+    towerS.push(s);
+    const u=liftU(s),p=powderPos(s,u),steel=powderMat(0x46586e,{roughness:.42});
+    for(const off of[-.7,.7]){
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.24,10.6,7),steel);
+      leg.position.set(p.x+off*.55,p.y+5.3,p.z);leg.rotation.z=off*.1;
+      leg.castShadow=true;scene.add(leg);}
+    for(let rI=0;rI<4;rI++)
+      powderBox(scene,1.5,.11,.11,0x5c6e82,p.x,p.y+1.6+rI*2.3,p.z,0,0,(rI%2?.42:-.42));
+    powderBox(scene,5.2,.36,.4,0x46586e,p.x,p.y+10.55,p.z);   

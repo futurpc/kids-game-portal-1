@@ -1,5 +1,4 @@
-S)){
-      const maxL=gameLevels(g);
+
       const u=data.unlocked&&data.unlocked[g];
       if(Number.isFinite(u))unlocked[g]=clamp(Math.floor(u),1,maxL);
       const saved=data.stars&&data.stars[g];
@@ -1468,4 +1467,6 @@ function goLevels(game){
     const state=levelState(game,l),got=stars[game][l]||0;
     const isFrontier=!!eduFront&&state==="open"&&l===eduFront.level;
     const isPractice=!!eduFront&&state==="open"&&!isFrontier;
-    const tile=document.creat
+    const tile=document.createElement("button");
+    tile.className="level-tile"+
+      (state==="pre

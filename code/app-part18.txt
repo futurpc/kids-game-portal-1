@@ -1,18 +1,4 @@
-
-       Floating 6 + mineable 4 = 10, need 8. */
-    ground(0,71,"N","D");
-    sign(4,11,"❄️ Ice Palace!");
-    crystal(7,10);gift(14,10);enemy(19,11,"snowman");
-    CB.decor.push({kind:"icepalace",col:12,row:11},
-      {kind:"snegurochka",col:17,row:11},{kind:"pine",col:21,row:11});
-    sign(22,11,"🌉 Bridge the moat!");
-    rect(23,11,6,1,".");rect(23,12,6,1,"~");rect(23,13,6,1,"I"); /* moat */
-    crystal(25,9);
-    CB.checkpointCol=29;
-    rect(31,10,1,4,"I");rect(32,9,1,5,"I");      /* palace steps */
-    rect(33,8,16,6,"I");rect(35,9,12,5,"X");rect(33,7,16,1,"N");
-    CB.checkpointCol2=34;
-    oreWall(37,4,"Y","I");crystal(40,6);oreWall(43,4,"H","I");
+l(37,4,"Y","I");crystal(40,6);oreWall(43,4,"H","I");
     enemy(45,7,"snowman");
     CB.decor.push({kind:"snegurochka",col:47,row:7});
     rect(49,8,1,6,"I");rect(50,9,1,5,"I");rect(51,10,1,4,"I"); /* steps down */
@@ -1377,4 +1363,17 @@ function drawCube(t){
       ctx.lineWidth=4;
       for(const sx of[-58,-18,24]){
         ctx.beginPath();ctx.moveTo(x+sx,y-30);ctx.lineTo(x+sx,y-9);ctx.stroke();
-   
+      }
+      /* gift sack in the back */
+      ctx.fillStyle="#2f9e4f";
+      ctx.beginPath();ctx.ellipse(x-52,y-62,22,27,.15,0,6.29);ctx.fill();
+      ctx.fillStyle="#ffd76e";ctx.fillRect(x-63,y-92,22,8);
+      ctx.fillStyle="#d92b3a";ctx.fillRect(x-60,y-72,16,14);
+      ctx.fillStyle="#ffd76e";ctx.fillRect(x-54,y-72,3.6,14);
+      ctx.fillStyle="#2f68d8";ctx.fillRect(x-42,y-58,14,12);
+      /* Ded Moroz seated, waving */
+      const dx=x-8;
+      ctx.fillStyle="#b8202a";
+      ctx.beginPath();ctx.moveTo(dx-24,y-40);ctx.lineTo(dx-16,y-104);
+      ctx.lineTo(dx+16,y-104);ctx.lineTo(dx+24,y-40);ctx.closePath();ctx.fill();
+      ctx.fillStyle="
