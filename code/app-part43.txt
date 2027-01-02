@@ -1,0 +1,1315 @@
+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";
+  var celebrated=false,lastFactSeg=-1;
+
+  /* ---- route: Veliky Ustyug -> HOME (Pennsylvania), normalized ---- */
+  var WAY=[
+    {x:.875,y:.245,name:"Великий Устюг",icon:"🏠"},
+    {x:.792,y:.263,name:"Москва",icon:"🏰"},
+    {x:.680,y:.278,name:"Над Европой",icon:"❄️"},
+    {x:.545,y:.355,name:"Атлантический океан",icon:"🌊"},
+    {x:.455,y:.442,name:"Атлантический океан",icon:"🌊"},
+    {x:.345,y:.508,name:"Скоро Америка",icon:"✨"},
+    {x:.240,y:.545,name:"Нью-Йорк",icon:"🗽"},
+    {x:.207,y:.506,name:"ДОМ",icon:"🎄"}
+  ];
+  var LOG_STOPS=[0,1,3,6,7];
+  var SEG_TEXT=[
+    "Дед Мороз выехал из Великого Устюга — первая остановка: Москва! 🦌",
+    "Над заснеженной Россией, курс на Европу — держи шапку, Дед Мороз! 💨",
+    "Европа позади — впереди великий Атлантический океан! 🌊",
+    "Высоко над Атлантическим океаном — олени мчатся среди звёзд! ✨",
+    "Половина океана позади — слышишь колокольчики, Саймон? 🔔",
+    "Впереди земля! Дед Мороз летит к Нью-Йорку! 🗽",
+    "Уже совсем близко — из Нью-Йорка прямо ДОМОЙ в Пенсильванию! 🎄"
+  ];
+  var FACTS=[
+    "Дед Мороз живёт в Великом Устюге, далеко в России. Его олени летят через весь океан, чтобы привезти Саймону новогодний подарок!",
+    "Москва — столица России. Пролетая над ней, Дед Мороз машет башням Кремля и большой ёлке! 🏰",
+    "Дед Мороз носит длинную синюю шубу с белым мехом и волшебный посох. Стукнет им — и на окнах засияют морозные узоры! ❄️",
+    "Атлантический океан огромный — Дед Мороз летит над ним очень-очень долго. Олени у него очень сильные! 🌊",
+    "Олени мчатся по небу. Слушай внимательно — слышишь их колокольчики? 🔔",
+    "Почти в Америке! Саймон, надевай шапку Деда Мороза и смотри в небо! 🎩",
+    "Нью-Йорк весь в ярких огнях. Оттуда совсем недалеко до дома Саймона в Пенсильвании! 🗽"
+  ];
+  /* smooth sampled route (Catmull-Rom) with arc lengths */
+  var PTS=[];
+  (function(){
+    var p=[WAY[0]].concat(WAY,[WAY[WAY.length-1]]);
+    for(var i=1;i<p.length-2;i++){
+      for(var j=0;j<40;j++){
+        var t=j/40,t2=t*t,t3=t2*t;
+        PTS.push({
+          x:.5*((2*p[i].x)+(-p[i-1].x+p[i+1].x)*t+(2*p[i-1].x-5*p[i].x+4*p[i+1].x-p[i+2].x)*t2+(-p[i-1].x+3*p[i].x-3*p[i+1].x+p[i+2].x)*t3),
+          y:.5*((2*p[i].y)+(-p[i-1].y+p[i+1].y)*t+(2*p[i-1].y-5*p[i].y+4*p[i+1].y-p[i+2].y)*t2+(-p[i-1].y+3*p[i].y-3*p[i+1].y+p[i+2].y)*t3),
+          seg:i-1});
+      }
+    }
+    PTS.push({x:WAY[WAY.length-1].x,y:WAY[WAY.length-1].y,seg:WAY.length-2});
+    var total=0;
+    for(var k=0;k<PTS.length;k++){
+      if(k)total+=Math.hypot(PTS[k].x-PTS[k-1].x,PTS[k].y-PTS[k-1].y);
+      PTS[k].d=total;
+    }
+    PTS.total=total;
+    WAY.forEach(function(w,i){w.frac=PTS[Math.min(i*40,PTS.length-1)].d/total;});
+  })();
+  function posAt(f){
+    f=Math.max(0,Math.min(1,f));
+    var target=f*PTS.total,lo=0,hi=PTS.length-1;
+    while(lo<hi){var mid=(lo+hi)>>1;if(PTS[mid].d<target)lo=mid+1;else hi=mid;}
+    var b=PTS[lo],a=PTS[Math.max(0,lo-1)];
+    var span=(b.d-a.d)||1,t=(target-a.d)/span;
+    return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,seg:b.seg,
+           ang:Math.atan2((b.y-a.y)*H,(b.x-a.x)*W)};
+  }
+
+  /* ---- start + arrival times, always America/New_York ---- */
+  var nyFmt=null;
+  try{nyFmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",
+    year:"numeric",month:"numeric",day:"numeric",
+    hour:"numeric",minute:"numeric",second:"numeric",
+    hourCycle:"h23"});}catch(e){}
+  function nyParts(d){
+    if(nyFmt){var q={};
+      nyFmt.formatToParts(d).forEach(function(x){q[x.type]=+x.value;});
+      return{y:q.year,m:q.month,day:q.day,h:q.hour%24,min:q.minute,s:q.second};}
+    return{y:d.getFullYear(),m:d.getMonth()+1,day:d.getDate(),
+           h:d.getHours(),min:d.getMinutes(),s:d.getSeconds()};
+  }
+  /* the instant when New York wall time reads y-m-day h:min */
+  function nyWall(y,m,day,h,min){
+    var wall=Date.UTC(y,m-1,day,h,min,0),guess=wall;
+    for(var i=0;i<3;i++){
+      var q=nyParts(new Date(guess));
+      var seen=Date.UTC(q.y,q.m-1,q.day,q.h,q.min,q.s);
+      var next=wall-(seen-guess);
+      if(next===guess)break;
+      guess=next;
+    }
+    return new Date(guess);
+  }
+  function todayStr(){var n=nyParts(new Date());
+    return n.y+"-"+n.m+"-"+n.day;}
+  function parseHM(s){
+    var m=/^(\d{1,2}):(\d{2})$/.exec(s||"");
+    if(!m)return null;
+    var h=+m[1],min=+m[2];
+    if(h>23||min>59)return null;
+    return{h:h,min:min};
+  }
+  function savedHM(key){
+    try{
+      var saved=JSON.parse(localStorage.getItem(key)||"null");
+      if(saved&&saved.d===todayStr())return parseHM(saved.t);
+    }catch(e){}
+    return null;
+  }
+  function startHM(){
+    return parseHM(params.get("start"))||savedHM("dm-start2")||{h:12,min:40};
+  }
+  function arrivalHM(){
+    return parseHM(params.get("arrival"))||savedHM("dm-arrival2")||{h:16,min:0};
+  }
+  function hmStr(hm){return (hm.h<10?"0":"")+hm.h+":"+(hm.min<10?"0":"")+hm.min;}
+  function journey(){
+    var sh=startHM(),ah=arrivalHM(),now=new Date(),n=nyParts(now);
+    var at=function(hm){return nyWall(n.y,n.m,n.day,hm.h,hm.min);};
+    var arr=at(ah),start=at(sh);
+    if(start>=arr)start=new Date(arr.getTime()-3600*1000); /* never divide by <=0 */
+    return{arr:arr,start:start,now:now,nyYear:n.y};
+  }
+  function fmtTime(d){ /* New York wall time, on every device */
+    var q=nyParts(d);
+    return q.h+":"+(q.min<10?"0":"")+q.min;
+  }
+  function isNY(d){
+    var n=nyParts(d);
+    return (n.m===12&&n.day===31)||(n.m===1&&n.day===1);
+  }
+
+  /* ---- static night map, pre-rendered on resize ---- */
+  var LAND=[
+    /* North America */ [[.015,.32],[.04,.22],[.075,.17],[.12,.14],[.17,.12],[.225,.115],[.27,.14],[.305,.18],[.325,.16],[.345,.21],[.325,.27],[.30,.315],[.285,.36],[.305,.345],[.315,.375],[.29,.39],[.27,.42],[.26,.47],[.25,.52],[.235,.585],[.225,.545],[.20,.545],[.17,.56],[.155,.62],[.145,.70],[.13,.78],[.128,.795],[.108,.76],[.105,.70],[.09,.62],[.07,.55],[.045,.47],[.03,.40],[.015,.35]],
+    /* Greenland */ [[.355,.16],[.395,.13],[.425,.17],[.415,.24],[.385,.30],[.365,.335],[.35,.27],[.345,.20]],
+    /* Iceland */ [[.462,.238],[.482,.228],[.492,.245],[.478,.262],[.46,.255]],
+    /* Britain */ [[.552,.30],[.568,.258],[.582,.30],[.572,.345],[.554,.34]],
+    /* Europe + Russia + Asia */ [[.545,.46],[.555,.40],[.575,.37],[.60,.335],[.612,.30],[.615,.20],[.64,.148],[.665,.17],[.66,.25],[.64,.30],[.655,.315],[.685,.285],[.71,.27],[.75,.235],[.80,.21],[.86,.17],[.92,.15],[.98,.16],[1.0,.18],[1.0,.55],[.94,.52],[.88,.55],[.82,.50],[.76,.52],[.71,.47],[.685,.42],[.66,.45],[.635,.47],[.61,.44],[.605,.44],[.625,.52],[.635,.545],[.615,.50],[.60,.47],[.56,.485]],
+    /* Africa (partial) */ [[.53,.66],[.585,.62],[.645,.66],[.66,.76],[.615,.90],[.575,1.0],[.54,.87],[.525,.75]],
+    /* South America (partial) */ [[.175,.93],[.21,.90],[.245,.95],[.235,1.0],[.185,1.0]]
+  ];
+  var SNOWCAP=[
+    [[.04,.22],[.075,.17],[.12,.14],[.17,.12],[.225,.115],[.27,.14],[.305,.18],[.29,.225],[.22,.20],[.14,.215],[.07,.26]],
+    [[.615,.20],[.64,.148],[.665,.17],[.66,.25],[.64,.30],[.625,.26],[.615,.24]],
+    [[.71,.27],[.75,.235],[.80,.21],[.86,.17],[.92,.15],[.98,.16],[1.0,.18],[1.0,.30],[.90,.27],[.80,.30],[.73,.32]]
+  ];
+  var CITIES=[ /* x,y,count,spread */
+    [.252,.445,26,.016],[.262,.428,12,.010],[.235,.40,14,.012],[.205,.435,16,.013],
+    [.225,.50,12,.011],[.175,.53,12,.011],[.135,.475,10,.010],[.045,.47,14,.012],
+    [.035,.40,10,.010],[.13,.63,12,.011],[.565,.325,16,.010],[.58,.365,14,.010],
+    [.615,.335,12,.010],[.555,.45,10,.009],[.61,.475,10,.009],[.635,.255,9,.008],
+    [.685,.265,14,.010],[.715,.315,18,.012],[.675,.385,10,.009],[.80,.25,7,.007],
+    [.87,.30,6,.010],[.94,.36,6,.010],[.60,.62,10,.012],[.20,.90,8,.012]
+  ];
+  function seedRand(seed){return function(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};}
+  function poly(g,pts){
+    g.beginPath();
+    pts.forEach(function(p,i){if(i)g.lineTo(p[0]*W,p[1]*H);else g.moveTo(p[0]*W,p[1]*H);});
+    g.closePath();
+  }
+  function renderBase(){
+    base=document.createElement("canvas");
+    var dpr=Math.min(2,window.devicePixelRatio||1);
+    base.width=Math.round(W*dpr);base.height=Math.round(H*dpr);
+    var g=base.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);
+    var ocean=g.createLinearGradient(0,0,0,H);
+    ocean.addColorStop(0,"#0a1a3d");ocean.addColorStop(.55,"#071228");ocean.addColorStop(1,"#050d20");
+    g.fillStyle=ocean;g.fillRect(0,0,W,H);
+    /* lat/long grid */
+    g.strokeStyle="rgba(120,170,255,.09)";g.lineWidth=1;
+    for(var i=1;i<10;i++){g.beginPath();g.moveTo(W*i/10,0);g.lineTo(W*i/10,H);g.stroke();}
+    for(var j=1;j<7;j++){g.beginPath();g.moveTo(0,H*j/7);g.lineTo(W,H*j/7);g.stroke();}
+    /* stars */
+    var rnd=seedRand(20261231);
+    for(var s=0;s<170;s++){
+      g.globalAlpha=.25+rnd()*.75;
+      g.fillStyle=rnd()<.2?"#ffe98a":"#ffffff";
+      g.beginPath();g.arc(rnd()*W,rnd()*H*.75,.6+rnd()*1.3,0,7);g.fill();
+    }
+    g.globalAlpha=1;
+    /* moon */
+    var mx=W*.055,my=H*.10,mr=Math.min(W,H)*.045;
+    var glow=g.createRadialGradient(mx,my,mr*.4,mx,my,mr*3.4);
+    glow.addColorStop(0,"rgba(255,240,190,.5)");glow.addColorStop(1,"rgba(255,240,190,0)");
+    g.fillStyle=glow;g.beginPath();g.arc(mx,my,mr*3.4,0,7);g.fill();
+    g.fillStyle="#fdf3cf";g.beginPath();g.arc(mx,my,mr,0,7);g.fill();
+    g.fillStyle="#0a1a3d";g.beginPath();g.arc(mx+mr*.45,my-mr*.25,mr*.85,0,7);g.fill();
+    /* land */
+    LAND.forEach(function(pts){
+      poly(g,pts);
+      var lg=g.createLinearGradient(0,0,0,H);
+      lg.addColorStop(0,"#1e4066");lg.addColorStop(.6,"#16304e");lg.addColorStop(1,"#10253d");
+      g.fillStyle=lg;g.fill();
+      g.strokeStyle="rgba(126,240,224,.5)";g.lineWidth=1.6;g.stroke();
+    });
+    /* Greenland ice + snow caps */
+    poly(g,LAND[1]);g.fillStyle="rgba(225,242,255,.88)";g.fill();
+    SNOWCAP.forEach(function(pts){
+      poly(g,pts);g.fillStyle="rgba(230,244,255,.5)";g.fill();
+    });
+    /* city lights */
+    var crnd=seedRand(777);
+    CITIES.forEach(function(c){
+      for(var n=0;n<c[2];n++){
+        var a=crnd()*Math.PI*2,r=Math.abs(crnd()+crnd()-1)*c[3];
+        var x=(c[0]+Math.cos(a)*r)*W,y=(c[1]+Math.sin(a)*r*.7)*H;
+        g.globalAlpha=.35+crnd()*.65;
+        g.fillStyle=crnd()<.75?"#ffcf7a":"#fff3c4";
+        g.beginPath();g.arc(x,y,.8+crnd()*1.5,0,7);g.fill();
+      }
+    });
+    g.globalAlpha=1;
+    /* vignette */
+    var vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);
+    vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,10,.5)");
+    g.fillStyle=vg;g.fillRect(0,0,W,H);
+  }
+  function resize(){
+    var r=canvas.getBoundingClientRect();
+    if(r.width<10)return;
+    W=r.width;H=r.height;
+    var dpr=Math.min(2,window.devicePixelRatio||1);
+    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+    cx.setTransform(dpr,0,0,dpr,0,0);
+    renderBase();
+  }
+
+  /* ---- drawing pieces ---- */
+  function label(x,y,text,align){
+    var fs=Math.max(11,Math.min(26,W*.017));
+    cx.font="900 "+fs+"px ui-rounded,system-ui,sans-serif";
+    var w=cx.measureText(text).width+fs*1.2,h=fs+11;
+    var lx=align==="right"?x-w:align==="center"?x-w/2:x;
+    lx=Math.max(4,Math.min(W-w-4,lx));y=Math.max(4,Math.min(H-h-4,y));
+    cx.fillStyle="rgba(6,16,40,.82)";
+    cx.strokeStyle="rgba(140,220,255,.75)";cx.lineWidth=1.4;
+    cx.shadowColor="rgba(80,200,255,.6)";cx.shadowBlur=8;
+    cx.beginPath();
+    if(cx.roundRect)cx.roundRect(lx,y,w,h,12);else cx.rect(lx,y,w,h);
+    cx.fill();cx.stroke();cx.shadowBlur=0;
+    cx.fillStyle="#eaf6ff";cx.textAlign="center";cx.textBaseline="middle";
+    cx.fillText(text,lx+w/2,y+h/2+1);
+  }
+  function house(x,y,s,roof){
+    cx.save();cx.translate(x,y);cx.scale(s,s);
+    cx.fillStyle="#8a5a33";cx.fillRect(-16,-6,32,24);
+    cx.fillStyle="#a06a3d";cx.fillRect(-16,-6,32,5);
+    cx.fillStyle=roof;cx.beginPath();
+    cx.moveTo(-21,-6);cx.lineTo(0,-24);cx.lineTo(21,-6);cx.closePath();cx.fill();
+    cx.fillStyle="#fff";cx.beginPath();
+    cx.moveTo(-21,-6);cx.lineTo(0,-24);cx.lineTo(21,-6);cx.lineTo(15,-6);
+    cx.lineTo(0,-18);cx.lineTo(-15,-6);cx.closePath();cx.fill();
+    cx.fillStyle="#ffd76e";cx.fillRect(-11,2,8,8);cx.fillRect(4,2,8,8);
+    cx.strokeStyle="#5c3d1e";cx.lineWidth=1.4;
+    cx.strokeRect(-11,2,8,8);cx.strokeRect(4,2,8,8);
+    cx.fillStyle="#5c3d1e";cx.fillRect(-3,6,7,12);
+    cx.restore();
+  }
+  function yolka(x,y,s){
+    cx.save();cx.translate(x,y);cx.scale(s,s);
+    cx.fillStyle="#7c4a21";cx.fillRect(-3,-4,6,7);
+    [["#1e8a4c",-34,15],["#177a41",-24,19],["#126b38",-13,23]].forEach(function(t){
+      cx.fillStyle=t[0];cx.beginPath();
+      cx.moveTo(0,t[1]);cx.lineTo(t[2],t[1]+17);cx.lineTo(-t[2],t[1]+17);
+      cx.closePath();cx.fill();
+    });
+    cx.fillStyle="#ffc93c";
+    cx.beginPath();cx.arc(0,-36,3.4,0,7);cx.fill();
+    [[-7,-20,"#e83a30"],[8,-16,"#ffc93c"],[-11,-6,"#3d9bff"],[5,-4,"#ff5d9e"],[12,-8,"#ffe98a"]]
+      .forEach(function(b){cx.fillStyle=b[2];cx.beginPath();cx.arc(b[0],b[1],2.4,0,7);cx.fill();});
+    cx.restore();
+  }
+  /* ---- Ded Moroz + 3 reindeer, drawn live (no image) ----
+     Local units, facing left (the way he travels): the team spans
+     about x -195..106, y -102..28, scaled to ~140px on the map.
+     Legs gallop, bodies bob and pitch, the beard, coat, scarf and
+     hat pompom wave in the wind, bells glint — see drawTeam(). */
+  function bell(x,y,r){
+    var g=cx.createRadialGradient(x-r*.35,y-r*.4,r*.15,x,y,r);
+    g.addColorStop(0,"#fff3c4");g.addColorStop(.55,"#ffc93c");
+    g.addColorStop(1,"#c47f12");
+    cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();
+    cx.strokeStyle="rgba(120,70,0,.65)";cx.lineWidth=1;
+    cx.beginPath();cx.moveTo(x-r*.62,y+r*.42);
+    cx.quadraticCurveTo(x,y+r*.78,x+r*.62,y+r*.42);cx.stroke();
+    cx.fillStyle="#7a4a00";cx.beginPath();
+    cx.arc(x,y+r*.58,r*.2,0,7);cx.fill();
+  }
+  function flake(x,y,r,color,lw){
+    cx.save();cx.strokeStyle=color;cx.lineWidth=lw||1.6;
+    cx.lineCap="round";
+    for(var i=0;i<6;i++){
+      var a=i*Math.PI/3,dx=Math.cos(a)*r,dy=Math.sin(a)*r;
+      cx.beginPath();cx.moveTo(x-dx,y-dy);cx.lineTo(x+dx,y+dy);cx.stroke();
+    }
+    cx.restore();
+  }
+  function deerLeg(hx,hy,ph,front,far,amp,tone){
+    var swg=Math.sin(ph)*amp,
+        lift=Math.max(0,Math.cos(ph))*amp;
+    var kx=hx+swg*13+(front?-3:4)+(far?4:0),
+        ky=hy+17-lift*6,
+        fx=kx+swg*15+(front?-7:6)-lift*3,
+        fy=hy+34-lift*13-Math.max(0,-swg)*3;
+    cx.strokeStyle=far?tone[3]:tone[2];
+    cx.lineWidth=far?6:7;cx.lineCap="round";cx.lineJoin="round";
+    cx.beginPath();cx.moveTo(hx,hy);
+    cx.quadraticCurveTo(kx,ky,fx,fy);cx.stroke();
+    cx.strokeStyle="#2e1c0e";cx.lineWidth=5;
+    cx.beginPath();cx.moveTo(fx,fy);cx.lineTo(fx-5.5,fy+1.6);cx.stroke();
+  }
+  function reindeer(x,y,s,phase,lead,tone,tt,amp){
+    var bob=Math.sin(tt/240+phase)*3*amp,
+        pitch=Math.sin(tt/240+phase+.7)*.035*amp,
+        ph=tt/135+phase;
+    cx.save();cx.translate(x,y+bob);cx.rotate(pitch);cx.scale(s,s);
+    cx.lineCap="round";cx.lineJoin="round";
+    /* far legs, then near legs: front pair against hind pair */
+    deerLeg(-16,9,ph+.7,true,true,amp,tone);
+    deerLeg(26,9,ph+Math.PI+.7,false,true,amp,tone);
+    deerLeg(-21,10,ph,true,false,amp,tone);
+    deerLeg(21,10,ph+Math.PI,false,false,amp,tone);
+    /* tail, wagging */
+    cx.save();cx.translate(29,-8);
+    cx.rotate(-.5+Math.sin(tt/180+phase)*.28*amp);
+    cx.fillStyle=tone[1];cx.beginPath();
+    cx.ellipse(7,0,9,4.6,0,0,7);cx.fill();
+    cx.fillStyle="#fff3e0";cx.beginPath();
+    cx.ellipse(11,0,5,3.2,0,0,7);cx.fill();
+    cx.restore();
+    /* body */
+    var bg=cx.createLinearGradient(0,-16,0,15);
+    bg.addColorStop(0,tone[0]);bg.addColorStop(.55,tone[1]);
+    bg.addColorStop(1,tone[2]);
+    cx.fillStyle=bg;
+    cx.beginPath();cx.ellipse(0,0,31,15,0,0,7);cx.fill();
+    cx.beginPath();cx.arc(-20,-2,13,0,7);cx.fill();
+    cx.beginPath();cx.arc(20,-3,14,0,7);cx.fill();
+    cx.fillStyle="rgba(255,243,224,.92)";
+    cx.beginPath();cx.ellipse(1,7.5,20,7.5,0,0,7);cx.fill();
+    cx.fillStyle="rgba(255,243,224,.5)";
+    [[16,-8],[23,-4],[12,-3]].forEach(function(d){
+      cx.beginPath();cx.arc(d[0],d[1],2.1,0,7);cx.fill();});
+    /* moonlit rim along the back */
+    cx.strokeStyle="rgba(255,222,160,.85)";cx.lineWidth=2.4;
+    cx.beginPath();cx.ellipse(0,-1,30,14,0,Math.PI*1.08,Math.PI*1.82);
+    cx.stroke();
+    /* harness strap round the body + bell */
+    cx.strokeStyle="#c22e24";cx.lineWidth=5;
+    cx.beginPath();cx.moveTo(1,-14);
+    cx.quadraticCurveTo(8,0,1,14);cx.stroke();
+    cx.strokeStyle="#ffc93c";cx.lineWidth=1.6;
+    cx.beginPath();cx.moveTo(1,-14);
+    cx.quadraticCurveTo(8,0,1,14);cx.stroke();
+    bell(4,14.5,3.8);
+    /* neck with a cream mane */
+    cx.fillStyle=tone[1];cx.beginPath();
+    cx.moveTo(-27,5);cx.lineTo(-45,-23);cx.lineTo(-34,-32);
+    cx.lineTo(-13,-12);cx.closePath();cx.fill();
+    cx.strokeStyle="rgba(255,243,224,.9)";cx.lineWidth=4.5;
+    cx.beginPath();cx.moveTo(-26,3);
+    cx.quadraticCurveTo(-36,-10,-43,-21);cx.stroke();
+    /* head, bobbing against the gallop */
+    cx.save();cx.translate(-46,-30);
+    cx.rotate(-.16+Math.sin(tt/300+phase)*.055*amp);
+    function antler(bx,by,tx,ty){
+      cx.strokeStyle="#8a6b3f";cx.lineWidth=5;
+      cx.beginPath();cx.moveTo(bx,by);
+      cx.quadraticCurveTo(bx+7,by-15,tx,ty);cx.stroke();
+      cx.strokeStyle="#e9d3a1";cx.lineWidth=3.1;
+      cx.beginPath();cx.moveTo(bx,by);
+      cx.quadraticCurveTo(bx+7,by-15,tx,ty);cx.stroke();
+      cx.lineWidth=2.7;
+      cx.beginPath();cx.moveTo(bx+2,by-8);cx.lineTo(bx-7,by-19);cx.stroke();
+      cx.beginPath();cx.moveTo(bx+6,by-15);cx.lineTo(bx+1,by-27);cx.stroke();
+      cx.beginPath();cx.moveTo(bx+10,by-21);cx.lineTo(bx+8,by-33);cx.stroke();
+    }
+    antler(8,-6,27,-27);
+    antler(1,-7,15,-34);
+    /* ear, flicking */
+    cx.fillStyle=tone[2];cx.beginPath();
+    cx.ellipse(9,-6+Math.sin(tt/210+phase*2)*1.4*amp,7,3.6,.7,0,7);
+    cx.fill();
+    cx.fillStyle="#e8a0a0";cx.beginPath();
+    cx.ellipse(9,-6,3.8,1.9,.7,0,7);cx.fill();
+    /* skull + muzzle */
+    cx.fillStyle=tone[0];cx.beginPath();
+    cx.ellipse(0,0,13.5,9.2,-.18,0,7);cx.fill();
+    cx.fillStyle=tone[1];cx.beginPath();
+    cx.ellipse(-13,3.4,10.5,6.6,-.1,0,7);cx.fill();
+    cx.fillStyle="rgba(255,243,224,.85)";cx.beginPath();
+    cx.ellipse(-15,6.4,7.5,3.8,-.1,0,7);cx.fill();
+    cx.strokeStyle="rgba(60,35,15,.7)";cx.lineWidth=1.6;
+    cx.beginPath();cx.moveTo(-20,7.6);
+    cx.quadraticCurveTo(-14,9.4,-9,7.8);cx.stroke();
+    /* nose: the lead deer glows red */
+    if(lead){
+      var ng=cx.createRadialGradient(-21.5,2,1,-21.5,2,10);
+      ng.addColorStop(0,"rgba(255,90,80,.85)");
+      ng.addColorStop(1,"rgba(255,90,80,0)");
+      cx.fillStyle=ng;cx.beginPath();cx.arc(-21.5,2,10,0,7);cx.fill();
+    }
+    cx.fillStyle=lead?"#ff3b30":"#33200f";cx.beginPath();
+    cx.arc(-21.5,2,lead?4.7:3.4,0,7);cx.fill();
+    cx.fillStyle="rgba(255,255,255,.85)";cx.beginPath();
+    cx.arc(-23,.4,1.3,0,7);cx.fill();
+    /* eye + cheek */
+    cx.fillStyle="rgba(255,170,150,.55)";cx.beginPath();
+    cx.arc(-4,2.5,3.6,0,7);cx.fill();
+    cx.fillStyle="#1c1208";cx.beginPath();cx.arc(-3,-3.2,2.5,0,7);cx.fill();
+    cx.fillStyle="#fff";cx.beginPath();cx.arc(-3.9,-4.1,.95,0,7);cx.fill();
+    cx.restore();
+    /* red collar with three gold bells */
+    cx.strokeStyle="#c22e24";cx.lineWidth=7.5;
+    cx.beginPath();cx.moveTo(-37,-25);cx.lineTo(-24,-1);cx.stroke();
+    cx.strokeStyle="#ffc93c";cx.lineWidth=1.8;
+    cx.beginPath();cx.moveTo(-37,-25);cx.lineTo(-24,-1);cx.stroke();
+    bell(-35.5,-19,3.7);bell(-31,-11,4.1);bell(-26.5,-3.5,3.7);
+    cx.restore();
+    return{
+      bell:{x:x-31*s,y:y+bob-10*s},
+      collar:{x:x-32*s,y:y+bob-14*s},
+      nose:{x:x-67*s,y:y+bob-27*s},
+      rear:{x:x+29*s,y:y+bob-4*s}
+    };
+  }
+  function sleigh(x,y,s,tt,arrived,amp){
+    var bobY=Math.sin(tt/340)*3*amp,
+        wave=Math.sin(tt/170)*(arrived?1:.55)*amp,
+        gust=Math.sin(tt/190)*amp,
+        gust2=Math.sin(tt/190+1.3)*amp;
+    cx.save();cx.translate(x,y+bobY);cx.scale(s,s);
+    cx.lineCap="round";cx.lineJoin="round";
+    /* swinging lantern on the front */
+    var la=Math.sin(tt/420)*.22*amp,
+        lx=-40+Math.sin(la)*13,ly=-6+Math.cos(la)*13;
+    cx.strokeStyle="#8a5a12";cx.lineWidth=2.4;
+    cx.beginPath();cx.moveTo(-40,-6);cx.lineTo(lx,ly);cx.stroke();
+    var lg=cx.createRadialGradient(lx,ly+4,1,lx,ly+4,17);
+    lg.addColorStop(0,"rgba(255,230,150,.95)");
+    lg.addColorStop(1,"rgba(255,201,60,0)");
+    cx.fillStyle=lg;cx.beginPath();cx.arc(lx,ly+4,17,0,7);cx.fill();
+    cx.fillStyle="#5c3d1e";cx.fillRect(lx-4.5,ly-1,9,3.4);
+    cx.fillStyle="#ffe98a";cx.fillRect(lx-3.6,ly+2.4,7.2,8);
+    cx.strokeStyle="#8a5a12";cx.lineWidth=1.6;
+    cx.strokeRect(lx-3.6,ly+2.4,7.2,8);
+    /* gift sack bouncing behind Ded Moroz */
+    var gb=Math.abs(Math.sin(tt/300))*2.4*amp;
+    cx.fillStyle="#177a41";cx.beginPath();
+    cx.ellipse(50,-22-gb,16,19,.22,0,7);cx.fill();
+    cx.fillStyle="#1e8a4c";cx.beginPath();
+    cx.ellipse(45,-30-gb,11,13,.22,0,7);cx.fill();
+    cx.save();cx.translate(38,-50-gb);cx.rotate(-.14);
+    cx.fillStyle="#e83a30";cx.fillRect(-8,-7,16,14);
+    cx.fillStyle="#ffc93c";cx.fillRect(-1.8,-7,3.6,14);
+    cx.fillRect(-8,-1.8,16,3.6);cx.restore();
+    cx.save();cx.translate(55,-46-gb);cx.rotate(.18);
+    cx.fillStyle="#3d9bff";cx.fillRect(-7,-6,14,12);
+    cx.fillStyle="#fff";cx.fillRect(-1.6,-6,3.2,12);
+    cx.fillRect(-7,-1.6,14,3.2);cx.restore();
+    flake(48,-20-gb,5,"rgba(255,255,255,.75)",1.5);
+    /* coat tail + red scarf fluttering in the wind */
+    cx.fillStyle="#14457f";cx.beginPath();
+    cx.moveTo(24,-34);
+    cx.quadraticCurveTo(46,-30+gust*4,60,-14+gust2*5);
+    cx.quadraticCurveTo(46,-8+gust*3,32,4);
+    cx.quadraticCurveTo(26,-14,24,-34);cx.closePath();cx.fill();
+    cx.fillStyle="#e83a30";cx.beginPath();
+    cx.moveTo(22,-52);
+    cx.quadraticCurveTo(42,-54+gust*4,58,-44+gust2*6);
+    cx.quadraticCurveTo(44,-40+gust*3,26,-42);
+    cx.closePath();cx.fill();
+    cx.fillStyle="#ffc93c";
+    cx.fillRect(54,-47+gust2*6,3,8);
+    /* sleigh body: red + gold, scroll and snowflake */
+    var sg=cx.createLinearGradient(0,-24,0,17);
+    sg.addColorStop(0,"#f0564a");sg.addColorStop(.55,"#d42b20");
+    sg.addColorStop(1,"#9c1a12");
+    cx.fillStyle=sg;cx.beginPath();
+    cx.moveTo(-36,-10);cx.quadraticCurveTo(-43,12,-19,16);
+    cx.lineTo(40,16);cx.quadraticCurveTo(55,14,53,-18);
+    cx.lineTo(40,-18);cx.quadraticCurveTo(42,2,31,5);
+    cx.lineTo(-17,5);cx.quadraticCurveTo(-29,3,-28,-10);
+    cx.closePath();cx.fill();
+    cx.strokeStyle="#ffc93c";cx.lineWidth=3.6;
+    cx.beginPath();cx.moveTo(-36,-10);
+    cx.quadraticCurveTo(-2,0,53,-18);cx.stroke();
+    cx.strokeStyle="rgba(255,217,110,.9)";cx.lineWidth=2.4;
+    cx.beginPath();cx.arc(30,4,7,.4,5.6);cx.stroke();
+    cx.beginPath();cx.arc(30,4,3.4,2.2,8);cx.stroke();
+    flake(-4,6,6.4,"rgba(255,255,255,.92)",1.9);
+    bell(46,-13,4.2);
+    /* golden runners with a travelling glint */
+    cx.strokeStyle="#ffd76e";cx.lineWidth=4.2;
+    cx.beginPath();cx.moveTo(-47,26);
+    cx.quadraticCurveTo(-56,10,-41,11);cx.lineTo(50,26);
+    cx.quadraticCurveTo(60,26,58,17);cx.stroke();
+    cx.lineWidth=3.4;
+    cx.beginPath();cx.moveTo(-25,16);cx.lineTo(-27,25);
+    cx.moveTo(29,16);cx.lineTo(31,25);cx.stroke();
+    var gx=-38+((tt/8)%86);
+    cx.fillStyle="rgba(255,255,240,.95)";cx.beginPath();
+    cx.arc(gx,25.6,2.1,0,7);cx.fill();
+    /* Ded Moroz: long blue coat, fur trim, snowflakes */
+    var cg=cx.createLinearGradient(0,-58,0,8);
+    cg.addColorStop(0,"#3578d8");cg.addColorStop(1,"#174a96");
+    cx.fillStyle=cg;cx.beginPath();
+    cx.moveTo(-8,7);cx.quadraticCurveTo(-14,-30,1,-47);
+    cx.quadraticCurveTo(17,-54,27,-42);
+    cx.quadraticCurveTo(34,-18,30,7);
+    cx.quadraticCurveTo(16,2+gust*2,4,7);
+    cx.quadraticCurveTo(-3,3-gust2*2,-8,7);
+    cx.closePath();cx.fill();
+    flake(18,-24,4.4,"rgba(190,230,255,.9)",1.5);
+    flake(7,-6,3.6,"rgba(190,230,255,.8)",1.4);
+    cx.strokeStyle="#ffffff";cx.lineWidth=5;
+    cx.beginPath();cx.moveTo(3,-45);
+    cx.quadraticCurveTo(-3,-19,-1,6);cx.stroke();
+    cx.fillStyle="#5c3d1e";cx.fillRect(-6,-15,35,7.5);
+    cx.fillStyle="#ffc93c";cx.fillRect(8,-15,10,7.5);
+    cx.fillStyle="#9c6a12";cx.fillRect(11.4,-12.6,3.2,2.8);
+    /* arm forward, holding the reins */
+    cx.strokeStyle="#2f6fd0";cx.lineWidth=11;
+    cx.beginPath();cx.moveTo(5,-39);
+    cx.quadraticCurveTo(-11,-35,-23,-28);cx.stroke();
+    cx.strokeStyle="#fff";cx.lineWidth=6;
+    cx.beginPath();cx.moveTo(-19,-30);cx.lineTo(-23,-28);cx.stroke();
+    cx.fillStyle="#ffe3c2";cx.beginPath();
+    cx.arc(-25,-27.5,5.6,0,7);cx.fill();
+    /* other arm waving to Simon */
+    var ex=45,ey=-56+wave*3,hx2=52,hy2=-75+wave*8;
+    cx.strokeStyle="#2f6fd0";cx.lineWidth=11;
+    cx.beginPath();cx.moveTo(27,-43);
+    cx.quadraticCurveTo(ex,ey,hx2,hy2);cx.stroke();
+    cx.strokeStyle="#fff";cx.lineWidth=6;
+    cx.beginPath();cx.moveTo(hx2-3,hy2+5);cx.lineTo(hx2,hy2);cx.stroke();
+    cx.fillStyle="#ffe3c2";cx.beginPath();
+    cx.arc(hx2+1,hy2-3,6,0,7);cx.fill();
+    cx.strokeStyle="#ffe3c2";cx.lineWidth=3;
+    cx.beginPath();cx.moveTo(hx2+1,hy2-8);cx.lineTo(hx2-2,hy2-13);
+    cx.moveTo(hx2+4,hy2-7);cx.lineTo(hx2+5,hy2-13);cx.stroke();
+    /* long white beard, streaming and waving behind him */
+    var b1=Math.sin(tt/190+.6)*4*amp,
+        b2=Math.sin(tt/190+1.5)*5*amp,
+        b3=Math.sin(tt/190+2.4)*4*amp;
+    var bd=cx.createLinearGradient(0,-66,44,-14);
+    bd.addColorStop(0,"#ffffff");bd.addColorStop(1,"#cfe2f7");
+    cx.fillStyle=bd;cx.beginPath();
+    cx.moveTo(-2,-60);
+    cx.quadraticCurveTo(-6,-34,2,-17);
+    cx.quadraticCurveTo(7,-6+b1*.4,15,-13+b1);
+    cx.quadraticCurveTo(24,-4+b2*.4,29,-16+b2);
+    cx.quadraticCurveTo(42,-22+b3,47,-36+b2);
+    cx.quadraticCurveTo(38,-46+b1,34,-56);
+    cx.quadraticCurveTo(24,-68,10,-68);
+    cx.quadraticCurveTo(1,-68,-2,-60);
+    cx.closePath();cx.fill();
+    cx.strokeStyle="rgba(150,190,235,.45)";cx.lineWidth=1.8;
+    cx.beginPath();cx.moveTo(8,-34);
+    cx.quadraticCurveTo(22,-30+b1,38,-38+b2);cx.stroke();
+    cx.beginPath();cx.moveTo(6,-22);
+    cx.quadraticCurveTo(20,-18+b2,34,-26+b3);cx.stroke();
+    cx.beginPath();cx.moveTo(14,-46);
+    cx.quadraticCurveTo(26,-44+b3,40,-48+b1);cx.stroke();
+    /* face over the beard */
+    cx.fillStyle="#ffd9b8";cx.beginPath();cx.arc(9,-62,12,0,7);cx.fill();
+    cx.fillStyle="rgba(255,120,110,.7)";cx.beginPath();
+    cx.arc(0,-56.5,4,0,7);cx.fill();
+    cx.fillStyle="#e8a37c";cx.beginPath();cx.arc(-2.5,-59,3,0,7);cx.fill();
+    cx.fillStyle="#1c2a44";cx.beginPath();cx.arc(2.5,-63,2.1,0,7);cx.fill();
+    cx.fillStyle="#fff";cx.beginPath();cx.arc(1.8,-63.8,.8,0,7);cx.fill();
+    cx.strokeStyle="#fff";cx.lineWidth=3.4;
+    cx.beginPath();cx.moveTo(-1,-68);
+    cx.quadraticCurveTo(3,-70,7,-68);cx.stroke();
+    /* moustache */
+    cx.fillStyle="#fff";
+    cx.beginPath();cx.ellipse(-1,-53.5,6.4,3.4,.35,0,7);cx.fill();
+    cx.beginPath();cx.ellipse(9,-53,6,3.2,-.3,0,7);cx.fill();
+    /* blue hat flopping back, pompom bouncing */
+    var pb=Math.sin(tt/260)*3*amp;
+    cx.fillStyle="#1d5cb8";cx.beginPath();
+    cx.moveTo(-6,-68);cx.quadraticCurveTo(0,-94,20,-96);
+    cx.quadraticCurveTo(36,-94,41,-82);
+    cx.quadraticCurveTo(50,-90+pb,55,-82+pb);
+    cx.quadraticCurveTo(44,-69,27,-67);cx.closePath();cx.fill();
+    cx.strokeStyle="#ffe98a";cx.lineWidth=2.4;
+    cx.beginPath();cx.moveTo(5,-77);
+    cx.quadraticCurveTo(18,-86,34,-79);cx.stroke();
+    flake(17,-84,4,"rgba(255,255,255,.95)",1.5);
+    cx.fillStyle="#fff";cx.beginPath();
+    cx.ellipse(11,-67.5,17.5,6.6,-.06,0,7);cx.fill();
+    cx.beginPath();cx.arc(55,-82+pb,6.8,0,7);cx.fill();
+    cx.fillStyle="rgba(190,215,245,.8)";cx.beginPath();
+    cx.arc(57,-79+pb,3.4,0,7);cx.fill();
+    cx.restore();
+    return{
+      hand:{x:x-25*s,y:y+bobY-27.5*s},
+      lantern:{x:x+lx*s,y:y+(bobY+ly+4)*s},
+      bell:{x:x+46*s,y:y+(bobY-13)*s}
+    };
+  }
+  /* the whole team in team units; returns glint points for the
+     bell-sparkle trail. Caller translates/rotates/scales. */
+  function drawTeam(tt,arrived,amp){
+    /* warm magic glow behind the team */
+    cx.save();cx.translate(-42,-28);cx.scale(1,.46);
+    var glow=cx.createRadialGradient(0,0,8,0,0,155);
+    glow.addColorStop(0,"rgba(255,224,150,.34)");
+    glow.addColorStop(.55,"rgba(120,200,255,.14)");
+    glow.addColorStop(1,"rgba(120,200,255,0)");
+    cx.fillStyle=glow;cx.beginPath();cx.arc(0,0,155,0,7);cx.fill();
+    cx.restore();
+    /* three reindeer in a troika fan: far, middle, lead */
+    var far=reindeer(-52,-55,.76,2.2,false,
+          ["#8a5f38","#6e4526","#4f3018","#3d2512"],tt,amp),
+        mid=reindeer(-92,-34,.9,4.1,false,
+          ["#a5713f","#84522c","#5f3a1e","#4a2c15"],tt,amp),
+        lead=reindeer(-132,-12,1,0,true,
+          ["#b57e47","#96633a","#6e4526","#54331a"],tt,amp),
+        deer=[far,mid,lead];
+    /* trace straps from each deer to the sleigh front */
+    cx.strokeStyle="rgba(140,85,35,.95)";cx.lineWidth=3;
+    cx.lineCap="round";
+    deer.forEach(function(d){
+      cx.beginPath();cx.moveTo(d.rear.x,d.rear.y);
+      cx.quadraticCurveTo((d.rear.x+10)/2,
+        (d.rear.y-2)/2+7,10,-2);cx.stroke();
+    });
+    /* reins from Ded Moroz's hand to every collar, sagging
+       and trembling a little */
+    var hx=13,hy=-27.5+Math.sin(tt/340)*3*amp;
+    cx.strokeStyle="rgba(255,232,170,.92)";cx.lineWidth=2.1;
+    deer.forEach(function(d,i){
+      var sag=9+Math.sin(tt/280+i*2.1)*2.2*amp;
+      cx.beginPath();cx.moveTo(hx,hy);
+      cx.quadraticCurveTo((hx+d.collar.x)/2,
+        (hy+d.collar.y)/2+sag,d.collar.x,d.collar.y);
+      cx.stroke();
+    });
+    var sl=sleigh(38,0,1,tt,arrived,amp);
+    return{
+      bells:[far.bell,mid.bell,lead.bell,sl.bell],
+      noses:[far.nose,mid.nose,lead.nose],
+      lantern:sl.lantern,
+      runners:[{x:-6,y:25},{x:86,y:25}]
+    };
+  }
+
+  var COLORS=["#ffc93c","#ff5d9e","#3d9bff","#35c759","#9b6bff","#ff8a5c","#7ef0e0","#fff"];
+  function burst(x,y,big){
+    if(parts.length>700)return;
+    var n=reduced?24:(big?100:64);
+    var c1=COLORS[Math.floor(Math.random()*COLORS.length)];
+    var c2=COLORS[Math.floor(Math.random()*COLORS.length)];
+    for(var i=0;i<n;i++){
+      var a=Math.random()*Math.PI*2,sp=1+Math.random()*(big?5:3.8);
+      parts.push({x:x,y:y,px:x,py:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-.5,
+        life:1,decay:.009+Math.random()*.01,
+        color:Math.random()<.75?c1:c2,size:1.5+Math.random()*1.6});
+    }
+  }
+  function rocket(){
+    rockets.push({x:W*(.1+Math.random()*.8),y:H+6,
+      vx:(Math.random()-.5)*1,vy:-(H*.012+Math.random()*2),
+      ty:H*(.1+Math.random()*.3),
+      color:COLORS[Math.floor(Math.random()*COLORS.length)]});
+  }
+
+  function pin(x,y,color,done,t){
+    var bob=reduced?0:Math.sin(t/420+x)*2;
+    cx.save();cx.translate(x,y+bob);
+    var ps=Math.max(1,Math.min(1.9,W/760));cx.scale(ps,ps);
+    cx.shadowColor=color;cx.shadowBlur=14;
+    cx.fillStyle=color;cx.beginPath();
+    cx.moveTo(0,0);cx.quadraticCurveTo(-10,-13,-10,-21);
+    cx.arc(0,-21,10,Math.PI,0);cx.quadraticCurveTo(10,-13,0,0);
+    cx.closePath();cx.fill();
+    cx.shadowBlur=0;cx.fillStyle="#fff";
+    cx.beginPath();cx.arc(0,-21,4.6,0,7);cx.fill();
+    if(done){cx.fillStyle="#06351a";cx.font="900 8px system-ui,sans-serif";
+      cx.textAlign="center";cx.textBaseline="middle";cx.fillText("✓",0,-20.5);}
+    cx.restore();
+  }
+  function draw(t,prog,arrived){
+    if(!base&&!bgReady)return;
+    cx.clearRect(0,0,W,H);
+    if(bgReady)cx.drawImage(bgImg,0,0,W,H);
+    else cx.drawImage(base,0,0,W,H);
+    /* aurora shimmer over the painted sky */
+    if(!reduced){
+      for(var band=0;band<3;band++){
+        cx.beginPath();
+        for(var x=0;x<=W;x+=14){
+          var y=H*(.035+band*.03)+Math.sin(x/W*5.2+t/1600+band*1.7)*H*.024;
+          if(x===0)cx.moveTo(x,y);else cx.lineTo(x,y);
+        }
+        cx.strokeStyle=band===1?"rgba(155,107,255,.13)":"rgba(80,255,190,.15)";
+        cx.lineWidth=H*.03;cx.lineCap="round";cx.stroke();
+      }
+    }
+    /* route: travelled part glows gold over the painted dashes */
+    function trace(f0,f1){
+      cx.beginPath();
+      var started=false;
+      for(var i=0;i<PTS.length;i++){
+        var f=PTS[i].d/PTS.total;
+        if(f<f0||f>f1)continue;
+        if(!started){cx.moveTo(PTS[i].x*W,PTS[i].y*H);started=true;}
+        else cx.lineTo(PTS[i].x*W,PTS[i].y*H);
+      }
+      var end=posAt(f1);cx.lineTo(end.x*W,end.y*H);
+    }
+    cx.save();cx.lineCap="round";cx.lineJoin="round";
+    cx.strokeStyle="rgba(126,240,224,.35)";cx.lineWidth=Math.max(5,W*.008);
+    cx.shadowColor="rgba(80,220,255,.8)";cx.shadowBlur=12;
+    trace(0,1);cx.stroke();
+    cx.strokeStyle="#ffe98a";cx.lineWidth=Math.max(3.4,W*.005);
+    cx.shadowColor="rgba(255,201,60,.95)";cx.shadowBlur=16;
+    trace(0,Math.max(prog,.0001));cx.stroke();
+    cx.strokeStyle="#fffbe8";cx.lineWidth=Math.max(1.6,W*.0024);cx.shadowBlur=8;
+    trace(0,Math.max(prog,.0001));cx.stroke();
+    cx.restore();
+    /* stop pins + labels */
+    var u=WAY[0],home=WAY[WAY.length-1];
+    LOG_STOPS.forEach(function(wi){
+      var w=WAY[wi],done=prog>=w.frac;
+      if(wi===0||wi===WAY.length-1)return;
+      pin(w.x*W,w.y*H,done?"#35c759":"#ffc93c",done,t);
+    });
+    pin(u.x*W,u.y*H-6,"#3d9bff",prog>0,t);
+    if(!reduced){
+      for(var ring=0;ring<2;ring++){
+        var rp=((t/1400)+ring*.5)%1;
+        cx.strokeStyle="rgba(255,201,60,"+(0.8*(1-rp))+")";
+        cx.lineWidth=3;
+        cx.beginPath();cx.arc(home.x*W,home.y*H,14+rp*44,0,7);cx.stroke();
+      }
+    }
+    pin(home.x*W,home.y*H-4,"#ff5d5d",arrived,t);
+    /* Ded Moroz + his 3 reindeer AT his current location on the
+       route, drawn live on the canvas — galloping legs, bobbing
+       bodies, beard/coat/scarf waving, bells sparkling. No static
+       image, so he is transparent against the map by nature and
+       always exactly where the clock says he is. Anchor = team
+       centre; the gold dot below marks the exact route point. */
+    var p=posAt(prog),mx=p.x*W,my=p.y*H;
+    /* readable ~140px team (136 on a phone, up to 172 on desktop) */
+    var sw=Math.max(136,Math.min(310,W*.205)),sh=sw*.44,s=sw/300;
+    var pulse=reduced?1:1+Math.sin(t/260)*.14;
+    var halo=cx.createRadialGradient(mx,my,2,mx,my,28*pulse);
+    halo.addColorStop(0,"rgba(255,240,180,.9)");
+    halo.addColorStop(.35,"rgba(255,201,60,.45)");
+    halo.addColorStop(1,"rgba(255,201,60,0)");
+    cx.fillStyle=halo;cx.beginPath();cx.arc(mx,my,28*pulse,0,7);cx.fill();
+    if(!reduced){
+      var rp2=(t/1300)%1;
+      cx.strokeStyle="rgba(255,217,110,"+(0.85*(1-rp2))+")";
+      cx.lineWidth=2.6;
+      cx.beginPath();cx.arc(mx,my,8+rp2*20,0,7);cx.stroke();
+    }
+    var bob=reduced?0:Math.sin(t/380)*Math.max(3,H*.012);
+    var flip=Math.cos(p.ang)>0; /* team faces left; flip if eastbound */
+    var tilt=flip?p.ang:Math.atan2(Math.sin(p.ang-Math.PI),Math.cos(p.ang-Math.PI));
+    tilt=Math.max(-.3,Math.min(.3,tilt))+(reduced?0:Math.sin(t/520)*.02);
+    /* keep the whole team readable inside the map at the ends of
+       the route; the gold dot below still marks the exact spot */
+    var ax=Math.max(sw*.66+2,Math.min(W-sw*.38-2,mx));
+    var ay=Math.max(sh*.88+2,Math.min(H-sw*.12-2,my+bob));
+    var tt=reduced?0:t;
+    /* full gallop on the way; gentle trot before departure and
+       after landing, frozen pose for reduced motion */
+    var amp=reduced?.8:((arrived||prog<=0)?.38:1);
+    cx.save();cx.translate(ax,ay);cx.rotate(tilt);
+    if(flip)cx.scale(-1,1);
+    cx.scale(s,s);
+    var teamPts=drawTeam(tt,arrived,amp);
+    cx.restore();
+    /* bell sparkles + runner magic dust + breath puffs, trailing
+       behind the team (screen coords, so they drift on the map) */
+    if(!reduced){
+      var behind=flip?-1:1,ct=Math.cos(tilt),st=Math.sin(tilt);
+      var toScr=function(pt){
+        var lx=(flip?-pt.x:pt.x)*s,ly=pt.y*s;
+        return{x:ax+lx*ct-ly*st,y:ay+lx*st+ly*ct};
+      };
+      var spawn=function(pt,kind,prob){
+        if(Math.random()>prob)return;
+        var q=toScr(pt);
+        sparks.push({x:q.x+(Math.random()-.5)*6,
+          y:q.y+(Math.random()-.5)*6,
+          vx:behind*(.35+Math.random()*.85),
+          vy:.12+Math.random()*.45,life:1,kind:kind,
+          rot:Math.random()*3,
+          size:kind==="puff"?2.4+Math.random()*2.2
+                            :.45+Math.random()*.7});
+      };
+      teamPts.bells.forEach(function(b){spawn(b,"star",.16);});
+      spawn(teamPts.lantern,"star",.12);
+      teamPts.runners.forEach(function(r){spawn(r,"star",.28);});
+      teamPts.noses.forEach(function(n){spawn(n,"puff",.07);});
+      if(sparks.length>180)sparks.splice(0,sparks.length-180);
+    }
+    /* exact-location dot on the route, under the runners */
+    cx.save();
+    cx.shadowColor="rgba(255,201,60,.95)";cx.shadowBlur=14;
+    cx.fillStyle="#ffd76e";cx.beginPath();cx.arc(mx,my,6.5*pulse,0,7);cx.fill();
+    cx.shadowBlur=0;cx.fillStyle="#fffbe8";
+    cx.beginPath();cx.arc(mx,my,3*pulse,0,7);cx.fill();
+    cx.restore();
+    /* labels last, so they stay readable over the sleigh */
+    if(W>430){
+      var lk=Math.max(1,Math.min(1.8,W/900));
+      label(u.x*W,u.y*H-86*lk,"🏠 Великий Устюг","center");
+      label(WAY[1].x*W,WAY[1].y*H+14*lk,"🏰 Москва","center");
+      label(WAY[3].x*W,WAY[3].y*H-60*lk,"🌊 Атлантический океан","center");
+      label(WAY[6].x*W+8,WAY[6].y*H+16*lk,"🗽 Нью-Йорк","center");
+      label(home.x*W,home.y*H-86*lk,"🎄 ДОМ · Пенсильвания","center");
+    }else{
+      label(u.x*W,u.y*H-68,"Великий Устюг","center");
+      label(WAY[1].x*W,WAY[1].y*H+12,"Москва","center");
+      label(WAY[6].x*W+6,WAY[6].y*H+14,"Нью-Йорк","center");
+      label(home.x*W,home.y*H-72,"🎄 ДОМ","center");
+    }
+    /* sparkle trail: twinkling 4-point stars from the bells and
+       runners, soft breath puffs from the reindeer */
+    for(var i=sparks.length-1;i>=0;i--){
+      var sp=sparks[i];
+      sp.x+=sp.vx;sp.y+=sp.vy;
+      sp.life-=sp.kind==="puff"?.016:.026;
+      if(sp.life<=0){sparks.splice(i,1);continue;}
+      if(sp.kind==="puff"){
+        sp.size+=.07;
+        cx.globalAlpha=.3*sp.life;cx.fillStyle="#eaf6ff";
+        cx.beginPath();cx.arc(sp.x,sp.y,sp.size,0,7);cx.fill();
+      }else{
+        sp.rot=(sp.rot||0)+.07;
+        var k=4.4*sp.size*(.45+.55*sp.life);
+        cx.save();cx.translate(sp.x,sp.y);cx.rotate(sp.rot);
+        cx.globalAlpha=Math.min(1,sp.life*1.25);
+        cx.fillStyle="#ffe98a";
+        cx.shadowColor="rgba(255,201,60,.9)";cx.shadowBlur=7;
+        cx.beginPath();
+        cx.moveTo(0,-k);cx.lineTo(k*.3,-k*.3);cx.lineTo(k,0);
+        cx.lineTo(k*.3,k*.3);cx.lineTo(0,k);cx.lineTo(-k*.3,k*.3);
+        cx.lineTo(-k,0);cx.lineTo(-k*.3,-k*.3);
+        cx.closePath();cx.fill();
+        cx.restore();
+      }
+    }
+    cx.globalAlpha=1;
+    /* snowfall */
+    if(!reduced){
+      cx.fillStyle="#fff";
+      snow.forEach(function(f){
+        f.y+=f.v;f.x+=Math.sin(t/900+f.ph)*.35;
+        if(f.y>H+4){f.y=-4;f.x=Math.random()*W;}
+        cx.globalAlpha=f.a;
+        cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill();
+      });
+      cx.globalAlpha=1;
+    }
+    /* fireworks */
+    cx.lineCap="round";
+    for(var r=rockets.length-1;r>=0;r--){
+      var rk=rockets[r];
+      rk.x+=rk.vx;rk.y+=rk.vy;rk.vy+=.05;
+      cx.strokeStyle=rk.color;cx.globalAlpha=.9;cx.lineWidth=2.4;
+      cx.beginPath();cx.moveTo(rk.x,rk.y+13);cx.lineTo(rk.x,rk.y);cx.stroke();
+      if(rk.y<=rk.ty||rk.vy>=-1.4){rockets.splice(r,1);burst(rk.x,rk.y,false);}
+    }
+    for(var q=parts.length-1;q>=0;q--){
+      var pt=parts[q];
+      pt.px=pt.x;pt.py=pt.y;
+      pt.x+=pt.vx;pt.y+=pt.vy;pt.vy+=.055;pt.vx*=.985;pt.life-=pt.decay;
+      if(pt.life<=0){parts.splice(q,1);continue;}
+      cx.strokeStyle=pt.color;cx.globalAlpha=Math.max(0,pt.life);
+      cx.lineWidth=pt.size;
+      cx.beginPath();cx.moveTo(pt.px,pt.py);cx.lineTo(pt.x,pt.y);cx.stroke();
+    }
+    cx.globalAlpha=1;
+  }
+
+  /* ---- DOM / clock ---- */
+  var el=function(id){return document.getElementById(id);};
+  var logEl=el("dmLog");
+  LOG_STOPS.forEach(function(wi){
+    var li=document.createElement("li");
+    li.innerHTML='<span class="dm-dot">'+WAY[wi].icon+'</span><span>'+
+      (wi===WAY.length-1?"ДОМ — дом Саймона!":WAY[wi].name)+
+      '</span><span class="dm-when"></span>';
+    logEl.appendChild(li);
+  });
+  function update(){
+    var j=journey();
+    var prog=(j.now-j.start)/(j.arr-j.start);
+    prog=Math.max(0,Math.min(1,prog));
+    var arrived=j.now>=j.arr,before=j.now<j.start;
+    viewEl.classList.toggle("arrived",arrived);
+    el("dmArriveChip").textContent=arrived?"🎁 Он приехал!":"Прибытие в "+fmtTime(j.arr)+" по Нью-Йорку";
+    el("dmArriveBig").textContent=fmtTime(j.arr);
+    el("dmLivePill").textContent="ПРЯМОЙ ЭФИР · КАНУН НОВОГО ГОДА "+
+      j.nyYear+" → "+(j.nyYear+1);
+    var seg=posAt(prog).seg;
+    el("dmStatus").textContent=arrived
+      ?"Дед Мороз приземлился ДОМА — с Новым годом, Саймон! 🎉"
+      :before?"Дед Мороз запрягает оленей в Великом Устюге… 🦌"
+      :SEG_TEXT[Math.min(seg,SEG_TEXT.length-1)];
+    if(seg!==lastFactSeg){lastFactSeg=seg;el("dmFact").textContent=FACTS[Math.min(seg,FACTS.length-1)];}
+    var left=Math.max(0,Math.floor((j.arr-j.now)/1000));
+    var hh=Math.floor(left/3600),mm=Math.floor(left%3600/60),ss=left%60;
+    el("dmClock").textContent=arrived?"🎉 0:00:00"
+      :hh+":"+(mm<10?"0":"")+mm+":"+(ss<10?"0":"")+ss;
+    el("dmClockLab").textContent=arrived?"Дед Мороз здесь!"
+      :"обратный отсчёт: Дед Мороз прибудет в "+fmtTime(j.arr)+" по Нью-Йорку";
+    var pct=Math.round(prog*100);
+    el("dmBarFill").style.width=pct+"%";
+    el("dmBar").setAttribute("aria-valuenow",String(pct));
+    el("dmPct").textContent=arrived?"100% — он успел! 🎁"
+      :pct+"% пути домой";
+    el("dmProgPct").textContent=pct+"%";
+    el("dmDist").textContent=arrived?"0 км — он здесь! 🎁"
+      :Math.round((1-prog)*7800).toLocaleString("ru-RU")+" км";
+    var items=logEl.children,nextSet=false;
+    LOG_STOPS.forEach(function(wi,i){
+      var when=new Date(j.start.getTime()+WAY[wi].frac*(j.arr-j.start));
+      items[i].querySelector(".dm-when").textContent=fmtTime(when);
+      var done=prog>=WAY[wi].frac;
+      items[i].className=done?"done":(!nextSet?(nextSet=true,"next"):"");
+      items[i].querySelector(".dm-dot").textContent=done?"✓":WAY[wi].icon;
+    });
+    /* Gosha-only start + arrival pickers (Simon never sees them) */
+    var admin=false;
+    try{admin=typeof allOpen==="function"&&allOpen();}catch(e){}
+    el("dmAdmin").classList.toggle("on",admin);
+    /* don't sync while Gosha is editing either field, or the
+       1s tick would wipe the first field before he taps Set */
+    if(admin&&!el("dmAdmin").contains(document.activeElement)){
+      el("dmStart").value=hmStr(startHM());
+      el("dmTime").value=hmStr(arrivalHM());
+    }
+    if(arrived&&!celebrated){
+      celebrated=true;
+      for(var i=0;i<5;i++)(function(i){
+        setTimeout(function(){if(open)burst(W*(.15+Math.random()*.7),H*(.12+Math.random()*.3),i===4);},i*260);
+      })(i);
+      try{if(typeof sfx!=="undefined"){sfx.star();setTimeout(function(){sfx.boom();},300);}}catch(e){}
+    }
+    if(!arrived)celebrated=false;
+    return{prog:prog,arrived:arrived};
+  }
+  var state={prog:0,arrived:false};
+  var ambientAt=0;
+  function frame(t){
+    if(!open)return;
+    if(t-ambientAt>(state.arrived?1100:5200)){
+      ambientAt=t;
+      if(!reduced)rocket();
+    }
+    draw(t,state.prog,state.arrived);
+    raf=requestAnimationFrame(frame);
+  }
+
+  function openTracker(){
+    if(!forced&&!isNY(new Date()))return;
+    /* direct link: the dashboard is the first thing seen —
+       the "Who's playing?" picker never covers it */
+    var sheet=document.getElementById("profileSheet");
+    if(sheet)sheet.classList.remove("show");
+    open=true;
+    viewEl.classList.add("on");
+    try{view="dedmoroz";}catch(e){}
+    resize();
+    state=update();
+    clearInterval(tickTimer);
+    tickTimer=setInterval(function(){state=update();},1000);
+    cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(frame);
+    setTimeout(function(){if(open)burst(W*.3,H*.18,true);},450);
+    try{if(typeof sfx!=="undefined")sfx.pop();}catch(e){}
+  }
+  function closeTracker(){
+    open=false;
+    viewEl.classList.remove("on");
+    clearInterval(tickTimer);
+    cancelAnimationFrame(raf);
+    try{view="home";}catch(e){}
+    try{if(typeof refreshHome==="function")refreshHome();}catch(e){}
+    /* heading to the games with nobody chosen yet (the direct
+       ?dedmoroz=1 link skipped the picker): ask now — it can
+       be closed, nobody is forced to make a profile */
+    try{
+      if(typeof activeProfile==="function"&&!activeProfile()&&
+         typeof showProfileSheet==="function")showProfileSheet();
+    }catch(e){}
+  }
+  /* true fullscreen for the TV: browsers only allow it from a
+     tap, so ask on the opening tap, on the ⛶ button, and on
+     any later tap on the dashboard (the ?dedmoroz=1 link opens
+     by itself, so its first tap goes fullscreen). Where the
+     API is unavailable the 100vw/100vh layout already fills. */
+  function dmFullscreen(){
+    return !!(document.fullscreenElement||document.webkitFullscreenElement);
+  }
+  function dmEnterFullscreen(){
+    if(dmFullscreen())return;
+    try{
+      var pr=viewEl.requestFullscreen
+        ?viewEl.requestFullscreen({navigationUI:"hide"})
+        :(viewEl.webkitRequestFullscreen
+          ?viewEl.webkitRequestFullscreen():null);
+      if(pr&&pr.catch)pr.catch(function(){
+        try{var p2=viewEl.requestFullscreen&&viewEl.requestFullscreen();
+          if(p2&&p2.catch)p2.catch(function(){});}catch(e){}
+      });
+    }catch(e){}
+  }
+  function dmExitFullscreen(){
+    try{
+      var pr=document.exitFullscreen?document.exitFullscreen()
+        :(document.webkitExitFullscreen?document.webkitExitFullscreen():null);
+      if(pr&&pr.catch)pr.catch(function(){});
+    }catch(e){}
+  }
+  function dmSyncFsBtn(){
+    el("dmFs").textContent=dmFullscreen()?"⛶ Свернуть":"⛶ Весь экран";
+  }
+  el("dmFs").addEventListener("click",function(e){
+    e.stopPropagation();
+    if(dmFullscreen())dmExitFullscreen();else dmEnterFullscreen();
+  });
+  viewEl.addEventListener("click",function(e){
+    if(e.target.closest&&e.target.closest("button,input,label,a"))return;
+    dmEnterFullscreen();
+  });
+  document.addEventListener("fullscreenchange",function(){
+    dmSyncFsBtn();setTimeout(resize,60);
+  });
+  document.addEventListener("webkitfullscreenchange",function(){
+    dmSyncFsBtn();setTimeout(resize,60);
+  });
+  btn.addEventListener("click",function(e){
+    e.stopPropagation(); /* don't trigger the banner fireworks */
+    openTracker();
+    dmEnterFullscreen(); /* this tap is the fullscreen gesture */
+  });
+  el("dmBack").addEventListener("click",closeTracker);
+  canvas.addEventListener("click",function(e){
+    var r=canvas.getBoundingClientRect();
+    burst(e.clientX-r.left,e.clientY-r.top,true);
+    try{if(typeof sfx!=="undefined")sfx.boom();}catch(err){}
+  });
+  function adminMsg(t){el("dmAdminMsg").textContent=t;}
+  ["dmStart","dmTime"].forEach(function(id){
+    el(id).addEventListener("input",function(){adminMsg("");});
+  });
+  el("dmTimeSet").addEventListener("click",function(){
+    var sv=el("dmStart").value,av=el("dmTime").value;
+    var sh=parseHM(sv),ah=parseHM(av);
+    if(!sh||!ah){adminMsg("Сначала выбери оба времени.");return;}
+    if(sh.h*60+sh.min>=ah.h*60+ah.min){
+      adminMsg("⚠️ Начало должно быть раньше прибытия — не сохранено.");return;
+    }
+    try{
+      var d=todayStr();
+      localStorage.setItem("dm-start2",JSON.stringify({d:d,t:sv}));
+      localStorage.setItem("dm-arrival2",JSON.stringify({d:d,t:av}));
+    }catch(e){}
+    celebrated=false;state=update();
+    var j=journey();
+    adminMsg("✓ "+fmtTime(j.start)+" → "+fmtTime(j.arr)+" по Нью-Йорку — сани переехали!");
+  });
+  el("dmTimeReset").addEventListener("click",function(){
+    try{
+      localStorage.removeItem("dm-start2");
+      localStorage.removeItem("dm-arrival2");
+    }catch(e){}
+    el("dmStart").value="12:40";el("dmTime").value="16:00";
+    celebrated=false;state=update();
+    adminMsg("↺ Сброшено: 12:40 → 16:00 по Нью-Йорку");
+  });
+  window.addEventListener("resize",function(){if(open)resize();});
+  document.addEventListener("keydown",function(e){
+    if(open&&e.key==="Escape")closeTracker();
+  });
+  for(var i=0;i<90;i++)
+    snow.push({x:Math.random()*1200,y:Math.random()*700,
+      v:.5+Math.random()*1.1,r:.9+Math.random()*2.1,
+      a:.35+Math.random()*.6,ph:Math.random()*7});
+  /* direct link: open at once, no home screen / name picker flash */
+  if(params.get("dedmoroz")==="1")openTracker();
+  /* small hook so the tracker can be exercised in tests */
+  window.__dedMoroz={open:openTracker,close:closeTracker,
+    state:function(){return state;},
+    times:function(){var j=journey();
+      return{start:hmStr(startHM()),arrival:hmStr(arrivalHM()),
+        prog:state.prog};}};
+})();
+
+;
+/* ---------------- New Year home fireworks ----------------
+   Banner + fireworks live on the home screen on Dec 31 and
+   Jan 1 (the player's local date) and switch themselves off
+   on Jan 2 — checked on load, every 30s and when the tab
+   becomes visible again, so a portal left open over midnight
+   turns itself off. Tap the yolka (or anywhere on the banner)
+   for a fireworks burst + confetti; a lone firework goes up
+   every few seconds while the home screen is showing. The
+   canvas never takes taps, so game cards, profile, tickets
+   and the install bar work exactly as before. Sound follows
+   the portal rule: silent unless the speaker was turned on.
+   ?nye=1 previews it on any date. */
+(function(){
+  "use strict";
+  var banner=document.getElementById("nyeBanner");
+  if(!banner)return;
+  var tree=document.getElementById("nyeTree");
+  var sub=document.getElementById("nyeSub");
+  var canvas=document.getElementById("nyeCanvas");
+  var cx=canvas.getContext("2d");
+  var reduced=false,forced=false;
+  try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+  try{forced=new URLSearchParams(location.search).get("nye")==="1";}catch(e){}
+  var shot=document.body.classList.contains("shot");
+  var COLORS=["#ffc93c","#ff5d9e","#3d9bff","#35c759","#9b6bff",
+              "#ff8a5c","#7ef0e0","#ffffff"];
+  var parts=[],rockets=[],confetti=[];
+  var raf=0,lastT=0,ambientTimer=0,active=false;
+  var W=0,H=0;
+
+  /* all New Year timing runs on New York time (America/New_York),
+     whatever timezone/clock this device is set to, so every
+     screen agrees; falls back to local time only if the browser
+     has no timezone database */
+  var nyFmt=null;
+  try{nyFmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",
+    year:"numeric",month:"numeric",day:"numeric"});}catch(e){}
+  function nyDate(d){
+    if(nyFmt){var q={};
+      nyFmt.formatToParts(d).forEach(function(x){q[x.type]=+x.value;});
+      return{y:q.year,m:q.month,day:q.day};}
+    return{y:d.getFullYear(),m:d.getMonth()+1,day:d.getDate()};
+  }
+  function isNY(d){
+    var n=nyDate(d);
+    return (n.m===12&&n.day===31)||(n.m===1&&n.day===1);
+  }
+  function homeShowing(){
+    return !document.hidden&&
+      (typeof view==="undefined"||view==="home")&&
+      !document.querySelector(".sheet.show");
+  }
+  function resize(){
+    var dpr=Math.min(2,window.devicePixelRatio||1);
+    W=window.innerWidth;H=window.innerHeight;
+    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+    cx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function pick(a){return a[Math.floor(Math.random()*a.length)];}
+
+  function burst(x,y,big){
+    if(parts.length>900)return;
+    var n=reduced?26:(big?110:72);
+    var color=pick(COLORS),color2=pick(COLORS);
+    var ring=Math.random()<.35;
+    for(var i=0;i<n;i++){
+      var ang=ring?(i/n)*Math.PI*2:Math.random()*Math.PI*2;
+      var sp=ring?(big?5.4:4.2):(1.2+Math.random()*(big?5.6:4.4));
+      parts.push({x:x,y:y,px:x,py:y,
+        vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-.6,
+        life:1,decay:.008+Math.random()*.01,
+        color:Math.random()<.75?color:color2,
+        size:1.6+Math.random()*1.6});
+    }
+    ensureLoop();
+  }
+  function rocket(){
+    rockets.push({x:W*(.12+Math.random()*.76),y:H+6,
+      vx:(Math.random()-.5)*1.1,vy:-(H*.011+Math.random()*2.2),
+      targetY:H*(.12+Math.random()*.26),color:pick(COLORS)});
+    ensureLoop();
+  }
+  function confettiBurst(x,y){
+    var n=reduced?18:64;
+    for(var i=0;i<n;i++){
+      confetti.push({x:x+(Math.random()-.5)*70,y:y,
+        vx:(Math.random()-.5)*7,vy:-(3.5+Math.random()*5.5),
+        w:5+Math.random()*5,h:3+Math.random()*4,
+        rot:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,
+        color:pick(COLORS),life:1,decay:.0045+Math.random()*.004});
+    }
+    ensureLoop();
+  }
+  function celebrate(){
+    if(!active)return;
+    tree.classList.remove("wiggle");void tree.offsetWidth;
+    tree.classList.add("wiggle");
+    var r=tree.getBoundingClientRect();
+    var tx=r.left+r.width/2,ty=r.top+6;
+    burst(tx,Math.max(70,ty-30),true);
+    confettiBurst(tx,ty+10);
+    var shots=reduced?1:4;
+    for(var i=1;i<shots;i++){
+      (function(i){
+        setTimeout(function(){
+          if(active&&homeShowing())
+            burst(W*(.14+Math.random()*.72),H*(.1+Math.random()*.3),i===shots-1);
+        },i*170);
+      })(i);
+    }
+    /* beep() already refuses while sound is off (the default) */
+    if(typeof sfx!=="undefined"){
+      sfx.star();
+      setTimeout(function(){sfx.boom();},260);
+    }
+  }
+  function scheduleAmbient(first){
+    clearTimeout(ambientTimer);
+    if(!active||reduced)return;
+    ambientTimer=setTimeout(function(){
+      if(active&&homeShowing()){
+        rocket();
+        if(Math.random()<.3)setTimeout(function(){
+          if(active&&homeShowing())rocket();
+        },420);
+      }
+      scheduleAmbient(false);
+    },first?1400:3400+Math.random()*3600);
+  }
+  function welcome(tries){
+    if(!active)return;
+    if(homeShowing()){
+      burst(W*.28,H*.16,true);
+      setTimeout(function(){if(active)burst(W*.72,H*.13,true);},380);
+      setTimeout(function(){if(active)burst(W*.5,H*.24,false);},760);
+    }else if(tries<8){
+      setTimeout(function(){welcome(tries+1);},900);
+    }
+  }
+  function ensureLoop(){
+    if(!raf){lastT=performance.now();raf=requestAnimationFrame(frame);}
+  }
+  function frame(t){
+    raf=0;
+    var dt=Math.min(2.2,(t-lastT)/16.7||1);lastT=t;
+    cx.clearRect(0,0,W,H);
+    cx.lineCap="round";
+    var i,p;
+    for(i=rockets.length-1;i>=0;i--){
+      p=rockets[i];
+      p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.045*dt;
+      cx.strokeStyle=p.color;cx.globalAlpha=.9;cx.lineWidth=2.4;
+      cx.beginPath();cx.moveTo(p.x,p.y+13);cx.lineTo(p.x,p.y);cx.stroke();
+      if(p.y<=p.targetY||p.vy>=-1.4){
+        rockets.splice(i,1);
+        if(active)burst(p.x,p.y,false);
+      }
+    }
+    for(i=parts.length-1;i>=0;i--){
+      p=parts[i];
+      p.px=p.x;p.py=p.y;
+      p.x+=p.vx*dt;p.y+=p.vy*dt;
+      p.vy+=.055*dt;p.vx*=.985;p.vy*=.992;
+      p.life-=p.decay*dt;
+      if(p.life<=0){parts.splice(i,1);continue;}
+      cx.strokeStyle=p.color;cx.globalAlpha=Math.max(0,p.life);
+      cx.lineWidth=p.size;
+      cx.beginPath();cx.moveTo(p.px,p.py);cx.lineTo(p.x,p.y);cx.stroke();
+    }
+    for(i=confetti.length-1;i>=0;i--){
+      p=confetti[i];
+      p.x+=p.vx*dt+Math.sin(t/130+p.rot*4)*.7*dt;
+      p.y+=p.vy*dt;p.vy+=.11*dt;if(p.vy>3.4)p.vy=3.4;
+      p.vx*=.97;p.rot+=p.vr*dt;p.life-=p.decay*dt;
+      if(p.life<=0||p.y>H+24){confetti.splice(i,1);continue;}
+      cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);
+      cx.globalAlpha=Math.min(1,p.life*1.6);
+      cx.fillStyle=p.color;
+      cx.fillRect(-p.w/2,-p.h/2,p.w,p.h*(0.35+0.65*Math.abs(Math.sin(t/160+p.rot))));
+      cx.restore();
+    }
+    cx.globalAlpha=1;
+    if(parts.length||rockets.length||confetti.length)
+      raf=requestAnimationFrame(frame);
+    else cx.clearRect(0,0,W,H);
+  }
+  function refresh(){
+    var now=new Date(),nd=nyDate(now);
+    var on=!shot&&(forced||isNY(now));
+    if(nd.m===12&&nd.day===31)
+      sub.textContent=(nd.y+1)+" год уже совсем близко — нажми на ёлку, будет фейерверк!";
+    else if(nd.m===1&&nd.day===1)
+      sub.textContent="Добро пожаловать в "+nd.y+" год — нажми на ёлку, будет фейерверк!";
+    else sub.textContent="Нажми на ёлку — будет фейерверк!";
+    if(on===active)return;
+    active=on;
+    banner.hidden=!on;
+    if(on){
+      resize();
+      scheduleAmbient(true);
+      setTimeout(function(){welcome(0);},550);
+    }else{
+      clearTimeout(ambientTimer);
+      parts=[];rockets=[];confetti=[];
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;cx.clearRect(0,0,W,H);
+    }
+  }
+  banner.addEventListener("click",celebrate);
+  window.addEventListener("resize",function(){if(active)resize();});
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible")refresh();
+  });
+  setInterval(refresh,30000); /* auto-off at New York Jan 2 midnight */
+  refresh();
+  /* small hook so the celebration can be exercised in tests */
+  window.__nye={celebrate:celebrate,active:function(){return active;}};
+})();
