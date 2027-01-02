@@ -1,4 +1,11 @@
-"){
+tart=m.starts[0];m.goal=m.goals[0];
+  return m;
+}
+/* a 🔁 tile repeats every step built before it, once more */
+function coderExpand(program){
+  const out=[];
+  program.forEach((tile,i)=>{
+    if(tile==="loop"){
       const snap=out.slice();
       for(const st of snap)out.push({dir:st.dir,src:i});
     }else out.push({dir:tile,src:i});
@@ -952,379 +959,466 @@ window.__gamePortalWater={levels:WATER_LEVELS,
       requiredMask:t.requiredMask,pathIndex:t.pathIndex}))})};
 
 
+
 /* ================================================================
-   GAME 10 — CUBE BUILDER (original voxel mine & build adventure)
-   A chunky 2.5D block world: mine blocks into your inventory,
-   build bridges and pillars to reach places jumping can't,
-   collect crystals and reach the flag / portal. Levels 6-10
-   add climbable vines (hold jump), swimmable water (hold jump
-   to swim up, down to dive), diamond ore and emerald ore to
-   mine (the diamond count gates the flag, so mining is
-   required, and every level needs building too), flying ember
-   sprites and pufferfish. Levels 11-13 are the New Year /
-   Ded Moroz trilogy: a snowy izba village with a decorated
-   yolka, Snegurochka's ice palace, and a fireworks night
-   with a midnight clock tower and a reindeer sleigh; gift
-   boxes (mineable H blocks and floating gifts) count with
-   diamonds toward the flag, snowmen patrol, and every level
-   still needs mining and building. Same play-pass
-   dependency as the other fun games (level 1 open, previous
-   level + 2 🎟️ unlock-and-play, 1 🎟️ per replay) — that all
-   lives in the shared progression code above; this section is
-   only the game itself. All art is original canvas drawing.
-   Screenshot mode: ?shot=1&game=cube&level=N (clean scene,
-   frozen, writes nothing).
+   GAME 17 — PIANO PRACTICE (educational, earns 🎟️ passes)
+   Sheet music on top, piano keys at the bottom. The current
+   note glows gold on the staff and (usually) its key glows
+   gold too — Simon taps the key, hears the real piano tone,
+   and the melody plays note by note. Levels 1–3 have 100
+   melodies each, levels 4–5 ten each, and every melody is a
+   real song of 16–32 notes — one wide staff system fills
+   the sheet area and pages along as Simon plays. Finishing every
+   melody clears the level (frontier
+   level earns +3 🎟️ like the other learning games) and opens
+   the next. Melody progress inside a level is saved in the
+   profile (pianoProgress, cloud-merged) so Simon can stop
+   after melody 4 and resume at melody 5 another day.
+   The scaffolding fades very gradually, exactly as Gosha
+   asked: Level 1 every key glows; Level 2 about 1 note in 10
+   has NO glowing key (read the staff alone!); Level 3 ~1 in
+   5, Level 4 ~1 in 3, Level 5 half the notes. Hidden notes
+   are spread evenly through each melody, never the first
+   note, and marked with a purple "?" on the staff so Simon
+   knows it's a reading challenge. A wrong tap shakes gently,
+   plays that key's tone, and the correct key's glow returns
+   as help (with the note name) — no punishment, ever. Note
+   names + rainbow dots on the keys (and coloured note heads)
+   fade out over the levels too; middle C stays as an anchor.
+   ▶ Listen first plays the whole melody with staff+key
+   highlighting. Sound is respected: if the portal is muted,
+   a gold banner prompts to turn it on (the piano needs to be
+   heard!) but play still works visually. Range grows C–G →
+   +A → full octave C–C; melodies are familiar kids' songs
+   and little originals, longer with more leaps each level.
+   Note tokens: C D E F G A B c (c = high C), digit = beats
+   (default 1, 2 = half note). Gosha (allOpen) plays every
+   level free with nothing saved, like everywhere else.
    ================================================================ */
-/* CUBE-BEGIN */
-const CTS=48,CROWS=14;
-const CB={x:0,y:0,w:34,h:44,vx:0,vy:0,face:1,ground:false,coyote:0,jumpBuf:0,
-  lives:3,score:0,inv:0,crystals:0,need:3,totalCrystals:0,par:90,
-  grid:[],cols:54,crystalList:[],enemies:[],signs:[],decor:[],
-  flag:{col:50,row:11,kind:"flag"},checkpoint:{x:0,y:0},checkCol:-1,
-  cam:0,camY:0,invT:0,time:0,particles:[],mining:null,mineHeld:false,
-  emeralds:0,gifts:0,swim:false,climb:false,wasWater:false,
-  buildHeld:false,buildCd:0,toast:null,toastCd:0,won:false,theme:0,
-  slippery:false,runPh:0,hudCache:"",flagHintCd:0};
-const CUBE_THEMES=[
-  {sky:["#3fa9e8","#8fd4f7","#dff6ff"],far:"#6fae7d",farD:"#4d8a5c",sun:"#ffe27a",
-   cloud:"#ffffff",night:false,amb:"leaf"},
-  {sky:["#f2a65a","#ffc98a","#ffe9c4"],far:"#d99a55",farD:"#b97635",sun:"#fff3c4",
-   cloud:"#fff1dc",night:false,amb:"sand"},
-  {sky:["#7ab8e8","#bfe3f7","#eef9ff"],far:"#a8c8e0",farD:"#7fa8c8",sun:"#fffbe0",
-   cloud:"#ffffff",night:false,amb:"snow"},
-  {sky:["#2b2140","#5c2e4a","#a84a3a"],far:"#4a2c3a",farD:"#331c28",sun:"#ffb35c",
-   cloud:"#6e4458",night:true,amb:"ember"},
-  {sky:["#4a6ae8","#8ab8f7","#d8f0ff"],far:"#7a9ae0",farD:"#5577c8",sun:"#ffe98a",
-   cloud:"#ffffff",night:false,amb:"star"},
-  {sky:["#2f9e6e","#7ed9a7","#e2f7d8"],far:"#2f7a4a",farD:"#1d5c35",sun:"#fff3c4",
-   cloud:"#eafff2",night:false,amb:"leaf"},              /* 6 jungle */
-  {sky:["#1d7ab8","#4ab8e0","#d8f6ff"],far:"#2f8f8a",farD:"#1d6660",sun:"#fffbe0",
-   cloud:"#ffffff",night:false,amb:"bubble"},            /* 7 ocean */
-  {sky:["#2b0f14","#6e1d24","#c94a2e"],far:"#4a1a16",farD:"#33100c",sun:"#ffb35c",
-   cloud:"#6e3a34",night:true,amb:"ember"},              /* 8 ember fortress */
-  {sky:["#14082b","#3a1d66","#7a3a9e"],far:"#2b1450",farD:"#1d0d38",sun:"#e8d8ff",
-   cloud:"#4a2a7a",night:true,amb:"star"},               /* 9 void islands */
-  {sky:["#3a6ae8","#a8c8f7","#ffe9f2"],far:"#7a9ac8",farD:"#5577a8",sun:"#ffe98a",
-   cloud:"#ffffff",night:false,amb:"snow"},              /* 10 diamond mountain */
-  {sky:["#2a4a8f","#6a9ad8","#f2d8b8"],far:"#4a6a9a",farD:"#33507a",sun:"#ffd9a0",
-   cloud:"#e8f0fa",night:false,amb:"snow"},              /* 11 ded moroz village dusk */
-  {sky:["#7ad9f2","#c9f2ff","#ffffff"],far:"#a8d8ee",farD:"#7ab8d9",sun:"#fffbe0",
-   cloud:"#ffffff",night:false,amb:"snow"},              /* 12 ice palace */
-  {sky:["#0d1030","#232a5e","#4a3a7a"],far:"#2a2f5e",farD:"#1a1e42",sun:"#f2f6ff",
-   cloud:"#3a4070",night:true,amb:"snow"}                 /* 13 new year night */
-];
-/* J mossy temple stone · M sea stone · R ember rock ·
-   C twilight stem · Q glow block · Y diamond ore ·
-   F emerald ore · V vine (climb, not solid) · ~ water (swim) */
-const CUBE_SOLID=new Set(["G","D","S","W","P","A","T","N","I","B","X","E","O",
-  "J","M","R","C","Q","Y","F","H","U"]);
-const CUBE_MINEABLE=new Set(["G","D","S","W","P","A","T","N","I","B","E","O",
-  "J","M","R","C","Q","Y","F","H","U"]);
-const CUBE_HARD={G:.32,D:.32,A:.3,N:.3,E:.25,W:.45,P:.4,T:.5,I:.4,S:.65,B:.65,O:.7,
-  J:.55,M:.55,R:.5,C:.4,Q:.45,Y:.8,F:.8,H:.5,U:.35};
-const CUBE_COLORS={
-  G:{top:"#58c95c",topD:"#2f9440",body:"#96601f",bodyD:"#6e451e",dot:"#7c4c18"},
-  D:{top:"#a8662c",topD:"#7c4c18",body:"#96601f",bodyD:"#6e451e",dot:"#5d3410"},
-  S:{top:"#a8b0ba",topD:"#7d858f",body:"#8a929c",bodyD:"#646c76",dot:"#565e68"},
-  W:{top:"#c98a4a",topD:"#96601f",body:"#7c5527",bodyD:"#54320f",dot:"#4a2808"},
-  P:{top:"#e0aa5e",topD:"#b97635",body:"#c98a4a",bodyD:"#96601f",dot:"#7c5527"},
-  A:{top:"#ffe9a8",topD:"#e8c96e",body:"#f2d98a",bodyD:"#d9b95c",dot:"#c9a84a"},
-  T:{top:"#f2dc9e",topD:"#d9b95c",body:"#e8cc82",bodyD:"#c9a84a",dot:"#a8883a"},
-  N:{top:"#ffffff",topD:"#cfe8f7",body:"#e8f4fc",bodyD:"#b8d8ee",dot:"#9cc4e0"},
-  I:{top:"#c9f2ff",topD:"#7ad9f2",body:"#9ae6f7",bodyD:"#4ab8d9",dot:"#2f8ab8"},
-  B:{top:"#c95a4a",topD:"#9c3a2e",body:"#b04a3a",bodyD:"#7c2e24",dot:"#5c1f18"},
-  X:{top:"#565e68",topD:"#363c44",body:"#454c56",bodyD:"#2c3138",dot:"#1d2126"},
-  E:{top:"#57c25e",topD:"#2f7a35",body:"#3d9e42",bodyD:"#256b2c",dot:"#1d5c27"},
-  O:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#4a5058"},
-  L:{top:"#ffb35c",topD:"#f5760a",body:"#e85a06",bodyD:"#b83a06",dot:"#ffd76e"},
-  J:{top:"#57c25e",topD:"#2f7a35",body:"#7a7f6a",bodyD:"#565b47",dot:"#3d9e42"},
-  M:{top:"#7ae0d4",topD:"#35a7a0",body:"#2f8f8a",bodyD:"#1d6660",dot:"#a8f2e8"},
-  R:{top:"#8a3a2e",topD:"#66281f",body:"#6e2a24",bodyD:"#4a1a16",dot:"#ffb35c"},
-  C:{top:"#c95ad9",topD:"#9c35b0",body:"#7a3a8f",bodyD:"#552664",dot:"#e8a6f2"},
-  Q:{top:"#ffe98a",topD:"#f2c94a",body:"#e8a83c",bodyD:"#b8761d",dot:"#fff3c4"},
-  Y:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#3dc9f2"},
-  F:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#2fd66f"},
-  H:{top:"#e83a30",topD:"#b8202a",body:"#d92b3a",bodyD:"#a81c2c",dot:"#ffd76e"},
-  U:{top:"#2f9e4f",topD:"#1d7a35",body:"#256b3a",bodyD:"#175c2c",dot:"#ff8ab0"},
-  V:{top:"#57c25e",topD:"#2f7a35",body:"#3d9e42",bodyD:"#256b2c",dot:"#7ed957"},
-  "~":{top:"#7ad9f7",topD:"#3dc9f2",body:"#2f9be8",bodyD:"#1760b8",dot:"#c9f6ff"}
-};
-function cubeHash(x,y){let h=(x*73856093)^(y*19349663);h=(h^(h>>13))*1274126177;
-  return ((h^(h>>16))>>>0)/4294967295;}
-function cubeCell(cx,cy){
-  if(cy<0||cy>=CROWS)return "."; /* open sky below: falling hurts */
-  if(cx<0||cx>=CB.cols)return "X";
-  return CB.grid[cy][cx];
+const PIANO_NOTES=[
+  {id:"C",label:"C",freq:261.63,step:0,color:"#e83a30"},
+  {id:"D",label:"D",freq:293.66,step:1,color:"#f5760a"},
+  {id:"E",label:"E",freq:329.63,step:2,color:"#e0a800"},
+  {id:"F",label:"F",freq:349.23,step:3,color:"#35b558"},
+  {id:"G",label:"G",freq:392.00,step:4,color:"#1d9e8f"},
+  {id:"A",label:"A",freq:440.00,step:5,color:"#8a4ae0"},
+  {id:"B",label:"B",freq:493.88,step:6,color:"#ff5d9e"},
+  {id:"c",label:"C",freq:523.25,step:7,color:"#e83a30"}];
+const PIANO_BLACK=[
+  {id:"C#",freq:277.18,after:0},{id:"D#",freq:311.13,after:1},
+  {id:"F#",freq:369.99,after:3},{id:"G#",freq:415.30,after:4},
+  {id:"A#",freq:466.16,after:5}];
+const PIANO_BY_ID={};
+PIANO_NOTES.forEach(n=>PIANO_BY_ID[n.id]=n);
+PIANO_BLACK.forEach(n=>PIANO_BY_ID[n.id]=n);
+const PIANO_LEVELS=[
+ {hide:0,tempo:540,melodies:[
+  ["Hot Cross Buns","E D C2 E D C2"],
+  ["Mary Had a Little Lamb","E D C D E E E2"],
+  ["Little Steps","C D E F G F E D C2"],
+  ["Cuckoo Clock","G E G E E D C2"],
+  ["Pip's Hop","C E G E F E D C2"],
+  ["Rain Drops","E G G F E D C2"],
+  ["Frog Pond","C C D E E D C2"],
+  ["Bouncing Ball","G F E D E F G2"],
+  ["Sunny Morning","C E E F G G F E D C2"],
+  ["First Concert","C E G G F E D C2"]]},
+ {hide:.1,tempo:500,melodies:[
+  ["Twinkle Twinkle","C C G G A A G2"],
+  ["Frère Jacques","C D E C C D E C2"],
+  ["Kangaroo Hop","C E A A G E G E C2"],
+  ["Au Clair de la Lune","C C C D E2 D2 C E D D C2"],
+  ["Merrily We Roll Along","E D C D E E E D D E D2"],
+  ["Rainbow Stairs","C D E F G A G F E D C2"],
+  ["Boat on the River","G A G E F G E D C2"],
+  ["Little Bird","E G A G E F D E C2"],
+  ["Dancing Shoes","C E F G A G F E D E C2"],
+  ["Ode to Joy","E E F G G F E D C2"]]},
+ {hide:.2,tempo:470,melodies:[
+  ["Row, Row, Row Your Boat","C C C D E2 E D E F G2"],
+  ["Old MacDonald","G G G D E E D2 B B A A G2"],
+  ["Jingle Bells","E E E2 E E E2 E G C D E2"],
+  ["London Bridge","G A G F E F G2 D E F E F G2"],
+  ["Twinkle Twinkle Star","C C G G A A G2 F F E E D D C2"],
+  ["Frère Jacques, Full Song","C D E C C D E C E F G2 E F G2"],
+  ["Ode to Joy, Full Line","E E F G G F E D C C D E E D D2"],
+  ["Itsy Bitsy Spider","G C C D E E D C D E C2"],
+  ["High Rainbow","C E G A B A G E F D C2"],
+  ["Octave Climb","C D E F G A B c2 B A G F E D C2"]]},
+ {hide:.33,tempo:440,melodies:[
+  ["Mary Had a Little Lamb, Full Song","E D C D E E E2 D D D2 E G G2"],
+  ["Hot Cross Buns, Full Song","E D C2 E D C2 C C C C D D D D E D C2"],
+  ["Mountain Climb","C G E G c B A G F E D C2"],
+  ["Star Jump","C E G c G E F A G E D C2"],
+  ["Ode to Joy, Second Line","E E F G G F E D C C D E D C C2"],
+  ["Skip and Hop","C E G E A G F D G F E D C2"],
+  ["Kite in the Sky","G c B A G A F E D E F G2"],
+  ["Elephant Parade","C C G G A A G F F E E D D C2"],
+  ["River Stones","E G c B A G E F A G F E D C2"],
+  ["Concert Hall","C F A c B A G F E G F E D C2"]]},
+ {hide:.5,tempo:420,melodies:[
+  ["Piano Star Warm-Up","C E G c B A G E F A G F E D C2"],
+  ["Frère Jacques Concert","C D E C C D E C E F G2 E F G2 G A G F E C2"],
+  ["Jingle Bells Concert","E E E2 E E E2 E G C D E2 F F F F E E E2"],
+  ["London Bridge Concert","G A G F E F G2 D E F E F G2 E F G2"],
+  ["Mountain River","C G E G A B c B A G F E D E C2"],
+  ["Dancing Rainbow","C D E G A G E F G A B c B A G2"],
+  ["Old MacDonald Concert","G G G D E E D2 B B A A G2 D G G G D E E D2"],
+  ["Starlight Waltz","C E G E A G F E D F A G F E D C2"],
+  ["Grand Staircase","c B A G F E D C D E F G A B c2"],
+  ["Twinkle Grand Finale","C C G G A A G2 F F E E D D C2 G G F F E E D2"]]}];
+/* Levels 1–3 hold 100 melodies each: the ten familiar songs
+   first, then 90 generated variations (seeded, so the same
+   100 every visit and saved progress always lines up).
+   Every melody in every level is 16–32 notes: familiar songs
+   repeat as verses until they are long enough, generated
+   ones are built from a little motif that returns (sometimes
+   shifted) between new phrases, ending on a long C. Ranges
+   grow with the level: C–G, then +A, then the full octave. */
+(function(){
+  const names=["C","D","E","F","G","A","B","c"];
+  PIANO_LEVELS.forEach(lv=>lv.melodies=lv.melodies.map(([title,notes])=>{
+    let toks=notes.split(" ");
+    while(toks.length<16)toks=toks.concat(notes.split(" "));
+    return [title,toks.slice(0,32).join(" ")];
+  }));
+  const first=["Sunny","Dancing","Little","Happy","Jumping","Singing",
+    "Bouncy","Twinkly","Gentle","Merry","Sleepy","Wiggly","Shiny",
+    "Cozy","Playful","Marching"];
+  const second=["Duck","Star","Frog","Kitten","Rainbow","Train","Boat",
+    "Bird","Bunny","Puppy","Flower","Cloud","Mouse","Bear","Fish","Kite"];
+  const cfg=[{max:4,min:16,maxLen:20,need:3,seed:20261231},
+             {max:5,min:18,maxLen:24,need:5,seed:20270101},
+             {max:7,min:20,maxLen:28,need:5,seed:20270102}];
+  cfg.forEach((c,li)=>{
+    let seed=c.seed;
+    const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;
+      return seed/4294967296;};
+    const pick=a=>a[Math.floor(rnd()*a.length)];
+    const moves=li===2?[-3,-2,-1,-1,0,1,1,2,3]:[-2,-1,-1,0,1,1,2];
+    const seen=new Set(PIANO_LEVELS[li].melodies.map(m=>m[1]));
+    const seenTitles=new Set(PIANO_LEVELS[li].melodies.map(m=>m[0]));
+    let made=0,guard=0;
+    while(made<90&&guard++<20000){
+      const len=c.min+Math.floor(rnd()*(c.maxLen-c.min+1));
+      let step=pick([0,2,4,2,0]);
+      const motif=[step];
+      for(let i=1;i<4;i++){
+        step=clamp(step+pick(moves),0,c.max);motif.push(step);}
+      const seq=motif.slice();
+      while(seq.length<len-2){
+        if(rnd()<.45){ /* the motif returns, maybe shifted */
+          const shift=pick([-1,0,0,1]);
+          for(const m of motif){
+            if(seq.length>=len-2)break;
+            seq.push(clamp(m+shift,0,c.max));
+          }
+        }else{ /* a new phrase wandering from the last note */
+          let cur=seq[seq.length-1];
+          for(let i=0;i<4&&seq.length<len-2;i++){
+            cur=clamp(cur+pick(moves),0,c.max);seq.push(cur);}
+        }
+      }
+      seq.push(pick([1,2]),0); /* step home to a long C */
+      if(Math.max(...seq)<c.need||new Set(seq).size<3)continue;
+      for(let i=2;i<seq.length-1;i++) /* no three identical in a row */
+        if(seq[i]===seq[i-1]&&seq[i]===seq[i-2])
+          seq[i]=clamp(seq[i]+(seq[i]>=c.max?-1:1),0,c.max);
+      const notes=seq.map((st,i)=>names[st]+
+        (i===seq.length-1||i%8===7?"2":rnd()<.08?"2":"")).join(" ");
+      if(seen.has(notes))continue;
+      seen.add(notes);
+      let title=first[(made+li*5)%16]+" "+
+        second[(made*5+Math.floor(made/16)+li*3)%16];
+      if(seenTitles.has(title))title+=" Song";
+      seenTitles.add(title);
+      PIANO_LEVELS[li].melodies.push([title,notes]);
+      made++;
+    }
+  });
+})();
+/* parse "E D C2" -> [{id,beats},...] once, up front */
+PIANO_LEVELS.forEach(lv=>lv.melodies=lv.melodies.map(([title,notes])=>({
+  title,notes:notes.split(" ").map(tok=>({
+    id:tok[0],beats:tok.length>1?Number(tok[1]):1}))})));
+/* which notes hide their glowing key: evenly spread through
+   the melody, never the first note (orientation), count =
+   round(length × hide fraction) for this level */
+function pianoHiddenSet(levelIdx,melody){
+  const n=melody.notes.length,
+        k=Math.round(n*PIANO_LEVELS[levelIdx].hide),set=new Set();
+  for(let i=0;i<k;i++){
+    /* evenly spread, but never the first note (orientation) */
+    let idx=clamp(Math.round((i+.5)*n/k),1,n-1);
+    while(set.has(idx)&&idx>1)idx--;
+    set.add(idx);
+  }
+  return set;
 }
-function cubeSolidAtPx(px,py){
-  return CUBE_SOLID.has(cubeCell(Math.floor(px/CTS),Math.floor(py/CTS)));
+const PN={token:0,listenToken:0,qIndex:0,noteIndex:0,melodyWrong:0,
+  totalWrong:0,totalNotes:0,help:false,listening:false,listenIndex:-1,
+  celebrating:false,confetti:[],hidden:new Set(),replay:false,
+  resumed:false,pendingListen:false,keysBuilt:false};
+const pianoMelody=()=>PIANO_LEVELS[level-1].melodies[PN.qIndex];
+const pianoCurrent=()=>pianoMelody().notes[PN.noteIndex];
+function pianoTone(freq,dur){
+  if(!soundOn)return; /* the speaker toggle always wins */
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state==="suspended")audio.resume();
+    const t=audio.currentTime,d=dur||1.15;
+    const master=audio.createGain();
+    master.gain.setValueAtTime(.9,t);
+    master.gain.exponentialRampToValueAtTime(.0001,t+d);
+    master.connect(audio.destination);
+    /* a little piano-ish stack: fundamental + soft harmonics,
+       all decaying together under the master envelope */
+    [[1,"triangle",.24],[2,"sine",.09],[3,"sine",.035],[4,"sine",.015]]
+      .forEach(([mult,type,vol])=>{
+        const o=audio.createOscillator(),g=audio.createGain();
+        o.type=type;o.frequency.value=freq*mult;
+        g.gain.setValueAtTime(vol,t);
+        g.gain.exponentialRampToValueAtTime(.0001,t+d);
+        o.connect(g);g.connect(master);o.start(t);o.stop(t+d);
+      });
+  }catch(e){}
 }
-/* is the hero's body overlapping a cell of this kind (water,
-   vines)? Shrunk box so brushing the edge doesn't count. */
-function cubeHeroIn(ch){
-  const x0=Math.floor((CB.x+6)/CTS),x1=Math.floor((CB.x+CB.w-6)/CTS);
-  const y0=Math.floor((CB.y+6)/CTS),y1=Math.floor((CB.y+CB.h-4)/CTS);
-  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
-    if(cubeCell(cx,cy)===ch)return true;
-  return false;
+function buildPianoKeys(){
+  const box=$("pianoKeys");box.innerHTML="";
+  for(const n of PIANO_NOTES){
+    const b=document.createElement("button");
+    b.type="button";b.className="piano-key"+(n.id==="C"||n.id==="c"?" anchor":"");
+    b.dataset.note=n.id;
+    b.setAttribute("aria-label","Piano key "+n.label+
+      (n.id==="c"?" (high C)":n.id==="C"?" (middle C)":""));
+    b.innerHTML='<span class="pn-dot" style="background:'+n.color+'"></span>'+
+      '<span class="pn-name">'+n.label+"</span>";
+    b.addEventListener("click",()=>pianoTap(n.id));
+    box.appendChild(b);
+  }
+  for(const n of PIANO_BLACK){
+    const b=document.createElement("button");
+    b.type="button";b.className="piano-black";b.dataset.note=n.id;
+    b.style.left=((n.after+1)/PIANO_NOTES.length*100)+"%";
+    b.setAttribute("aria-label","Piano key "+n.id.replace("#"," sharp"));
+    b.addEventListener("click",()=>pianoTap(n.id));
+    box.appendChild(b);
+  }
+  PN.keysBuilt=true;
 }
-function cubeBuildLevel(l){
-  const defs=[null,
-    {cols:54,theme:0,need:3,par:90,startInv:5,startCol:2,flagCol:50,flagRow:11},
-    {cols:58,theme:1,need:3,par:110,startInv:11,startCol:2,flagCol:55,flagRow:11},
-    {cols:60,theme:2,need:3,par:110,startInv:5,startCol:2,flagCol:57,flagRow:11},
-    {cols:62,theme:3,need:4,par:130,startInv:14,startCol:2,flagCol:52,flagRow:6},
-    {cols:64,theme:4,need:4,par:140,startInv:16,startCol:2,flagCol:60,flagRow:8,portal:true},
-    {cols:66,theme:5,need:5,par:150,startInv:8,startCol:2,flagCol:63,flagRow:11},
-    {cols:68,theme:6,need:6,par:160,startInv:6,startCol:2,flagCol:65,flagRow:6},
-    {cols:68,theme:7,need:5,par:170,startInv:16,startCol:2,flagCol:64,flagRow:11},
-    {cols:70,theme:8,need:6,par:180,startInv:18,startCol:2,flagCol:66,flagRow:8,portal:true},
-    {cols:72,theme:9,need:6,par:200,startInv:6,startCol:2,flagCol:69,flagRow:5},
-    {cols:70,theme:10,need:6,par:190,startInv:8,startCol:2,flagCol:67,flagRow:11},
-    {cols:72,theme:11,need:8,par:200,startInv:9,startCol:2,flagCol:69,flagRow:4},
-    {cols:74,theme:12,need:8,par:210,startInv:11,startCol:2,flagCol:71,flagRow:11}
-  ];
-  const d=defs[l];
-  CB.cols=d.cols;CB.theme=d.theme;CB.need=d.need;CB.par=d.par;
-  CB.inv=d.startInv;CB.slippery=(l===3||l>=11);
-  CB.grid=Array.from({length:CROWS},()=>Array(d.cols).fill("."));
-  CB.crystalList=[];CB.enemies=[];CB.signs=[];CB.decor=[];
-  const set=(x,y,ch)=>{if(x>=0&&x<d.cols&&y>=0&&y<CROWS)CB.grid[y][x]=ch;};
-  const rect=(x,y,w,h,ch)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,ch);};
-  const ground=(x0,x1,top,under)=>{rect(x0,11,x1-x0+1,1,top);rect(x0,12,x1-x0+1,2,under);};
-  const crystal=(x,y,kind)=>CB.crystalList.push({cx:x,cy:y,got:false,kind:kind||"crystal",ph:cubeHash(x,y)*6.28});
-  const gift=(x,y)=>crystal(x,y,"gift");
-  const enemy=(x,row,type)=>CB.enemies.push({x:x*CTS+7,y:row*CTS-36,w:34,h:36,
-    vx:0,vy:0,dir:-1,type:type||"slime",t:cubeHash(x,row)*2,dead:false,squash:0,
-    baseY:row*CTS-36});
-  const sign=(x,row,text)=>CB.signs.push({col:x,row:row,text:text});
-  const tree=(x,topRow)=>{CB.decor.push({kind:"tree",col:x,row:topRow});};
-  const island=(x0,x1,top,topCh,underCh)=>{rect(x0,top,x1-x0+1,1,topCh||"G");
-    rect(x0,top+1,x1-x0+1,2,underCh||"D");
-    set(x0,top+2,".");set(x1,top+2,".");};     /* tapered underside */
-  const vine=(x,y0,y1)=>{for(let y=y0;y<=y1;y++)set(x,y,"V");};
-  const water=(x0,x1,y0,y1)=>rect(x0,y0,x1-x0+1,y1-y0+1,"~");
-  /* a 3-high wall on a plateau (topRow+3) with ore at feet
-     height: mine through it for the diamond / emerald */
-  const oreWall=(x,topRow,oreCh,wallCh)=>{
-    rect(x,topRow,1,3,wallCh);set(x,topRow+2,oreCh);};
-  if(l===1){ /* Green Meadow — learn to mine, then build up the cliff */
-    ground(0,53,"G","D");
-    rect(8,10,3,1,"D");set(9,9,"O");            /* crystal ore on a dirt mound */
-    sign(4,11,"⛏️ Mine blocks!");
-    tree(14,11);
-    set(11,10,"W");crystal(17,10);
-    enemy(20,11,"slime");
-    sign(23,11,"🧱 Build up!");
-    CB.checkpointCol=25;
-    rect(27,8,16,6,"S");rect(29,9,12,5,"X");rect(27,7,16,1,"G"); /* cliff */
-    crystal(32,6);crystal(36,6);
-    enemy(38,7,"grumb");
-    rect(43,8,1,6,"D");set(43,8,"G");rect(44,9,1,5,"D");set(44,9,"G");
-    rect(45,10,1,4,"D");set(45,10,"G");
-    crystal(47,10);tree(49,11);
-  }else if(l===2){ /* Desert Pyramid — bridge the pit, pillar up the pyramid */
-    ground(0,57,"A","T");
-    sign(4,11,"⛏️ Mine sand!");
-    CB.decor.push({kind:"cactus",col:12,row:11},{kind:"cactus",col:52,row:11});
-    crystal(15,10);enemy(18,11,"slime");
-    rect(21,9,3,2,"T");set(22,9,"O");           /* treasure ore in a sandstone block */
-    sign(20,11,"💎 Treasure!");
-    sign(25,11,"🌉 Build a bridge!");
-    CB.checkpointCol=25;
-    rect(27,11,6,2,".");                        /* sand pit (floor stays at row 13) */
-    CB.checkpointCol2=35;
-    /* pyramid: steps up, then a 4-high wall to build over, steps down */
-    const tops={36:10,37:9,38:8,39:4,40:4,41:4,42:4,43:4,44:4,
-                45:5,46:6,47:7,48:8,49:9,50:10};
-    for(const cx in tops){const top=tops[cx];
-      rect(+cx,top,1,14-top,"T");set(+cx,top,"A");}
-    rect(40,7,7,7,"X");                         /* solid core — no tunnelling */
-    crystal(41,3);enemy(43,4,"grumb");crystal(48,7);
-    enemy(54,11,"slime");
-  }else if(l===3){ /* Snowy Village — slippery ice, igloo, snowy cliff */
-    ground(0,59,"N","D");
-    sign(4,11,"⛏️ Mine snow!");
-    crystal(10,10);
-    CB.decor.push({kind:"pine",col:13,row:11},{kind:"pine",col:37,row:11});
-    rect(16,11,14,1,"I");                       /* frozen lake */
-    sign(15,11,"🧊 Slippery ice!");
-    crystal(22,10);enemy(26,11,"slime");
-    CB.decor.push({kind:"igloo",col:33,row:11},{kind:"house",col:40,row:11});
-    CB.checkpointCol=32;
-    sign(42,11,"🧱 Build up!");
-    rect(44,8,9,6,"S");rect(46,9,5,5,"X");rect(44,7,9,1,"N"); /* snowy cliff */
-    crystal(47,6);enemy(50,7,"grumb");
-    rect(53,8,1,6,"D");set(53,8,"N");rect(54,9,1,5,"D");set(54,9,"N");
-    rect(55,10,1,4,"D");set(55,10,"N");
-    crystal(56,10);
-  }else if(l===4){ /* Lava Castle — bridge the lava, pillar up the castle */
-    ground(0,61,"B","S");
-    sign(4,11,"⛏️ Mine stone!");
-    crystal(10,10);enemy(14,11,"grumb");
-    CB.decor.push({kind:"tower",col:6,row:11});
-    sign(18,11,"🌉 Bridge over lava!");
-    CB.checkpointCol=19;
-    rect(21,11,8,2,"L");rect(21,13,8,1,"X");    /* lava pool */
-    crystal(32,10);enemy(34,11,"slime");
-    set(38,10,"O");                             /* crystal ore by the castle */
-    sign(37,11,"🧱 Build up!");
-    rect(40,7,15,7,"B");rect(42,8,11,6,"X");rect(40,6,15,1,"S"); /* castle */
-    crystal(45,5);enemy(48,6,"grumb");crystal(50,5);
-    CB.decor.push({kind:"tower",col:53,row:6});
-  }else if(l===5){ /* Sky Islands — build bridges between floating islands */
-    island(0,11,11);island(17,28,10);island(34,45,9);island(51,63,8);
-    sign(4,11,"🌉 Build bridges!");
-    crystal(6,10);tree(9,11);
-    CB.checkpointCol=18;CB.checkpointCol2=35;CB.checkpointCol3=52;
-    set(20,9,"W");crystal(22,9);enemy(25,10,"slime");
-    crystal(39,8);enemy(40,9,"grumb");set(42,8,"O");
-    crystal(55,7);enemy(57,8,"slime");
-    sign(53,8,"🌀 The portal!");
-  }else if(l===6){ /* Jungle Temple — mine the temple, climb vines, bridge the pit */
-    ground(0,53,"G","D");ground(60,65,"G","D");rect(54,13,6,1,"D");
-    sign(4,11,"🌿 Jungle Temple!");
-    crystal(8,10);enemy(13,11,"slime");
-    CB.decor.push({kind:"jungle",col:15,row:11},{kind:"jungle",col:33,row:11},
-      {kind:"statue",col:21,row:8},{kind:"statue",col:46,row:5},
-      {kind:"jungle",col:61,row:11});
-    sign(17,11,"⛏️ Mine the temple!");
-    rect(18,10,1,4,"J");rect(19,9,1,5,"J");            /* temple steps */
-    rect(20,8,11,6,"J");rect(22,9,7,5,"X");            /* plateau, solid core */
-    oreWall(24,5,"F","J");                              /* emerald in the wall */
-    crystal(26,6);
-    oreWall(28,5,"Y","J");                              /* diamond in the wall */
-    enemy(30,8,"grumb");
-    CB.checkpointCol=20;
-    sign(34,11,"🌿 Climb the vines!");
-    vine(37,5,10);
-    rect(38,5,11,9,"J");rect(40,6,7,8,"X");            /* vine tower */
-    set(42,4,"Y");crystal(45,3);enemy(47,5,"grumb");
-    CB.checkpointCol2=39;
-    rect(49,6,1,8,"J");rect(50,7,1,7,"J");rect(51,8,1,6,"J");
-    rect(52,9,1,5,"J");rect(53,10,1,4,"J");            /* steps down */
-    sign(51,8,"🌉 Bridge the pit!");
-    crystal(57,9);enemy(61,11,"slime");
-    CB.checkpointCol3=60;
-  }else if(l===7){ /* Ocean Monument — swim, dive for ore, build up the tower */
-    ground(0,13,"A","T");
-    sign(4,11,"🏊 Swim! Hold ▲");
-    crystal(7,10);enemy(11,11,"grumb");
-    CB.decor.push({kind:"palm",col:10,row:11},{kind:"kelp",col:17,row:11},
-      {kind:"coral",col:31,row:11},{kind:"kelp",col:53,row:11});
-    sign(12,11,"💎 Dive for diamonds!");
-    rect(14,11,20,1,"M");rect(14,12,20,2,"X");         /* sea floor */
-    water(14,33,8,10);
-    crystal(20,10);set(25,10,"Y");enemy(29,10,"puffer");
-    rect(34,10,1,4,"M");rect(35,9,1,5,"M");            /* monument steps */
-    rect(36,8,15,6,"M");rect(38,9,11,5,"X");
-    set(38,8,"Q");set(48,8,"Q");                       /* glow blocks */
-    sign(37,8,"⛏️ Sea-stone temple!");
-    oreWall(42,5,"Y","M");crystal(46,6);enemy(49,8,"grumb");
-    CB.checkpointCol=36;
-    rect(51,11,6,1,"M");rect(51,12,6,2,"X");           /* second pool */
-    water(51,56,9,10);crystal(53,9);
-    ground(57,58,"A","T");
-    sign(57,11,"🧱 Build up!");
-    CB.checkpointCol2=57;
-    rect(59,6,8,8,"M");rect(61,7,4,7,"X");             /* monument tower */
-    set(59,6,"Q");set(61,5,"Y");crystal(63,4);
-  }else if(l===8){ /* Ember Fortress — lava bridges, pillar up, ember sprites */
-    ground(0,17,"R","X");ground(26,67,"R","X");
-    rect(18,11,8,2,"L");rect(18,13,8,1,"X");           /* lava pool */
-    rect(54,11,6,2,"L");rect(54,13,6,1,"X");           /* second lava pool */
-    sign(4,11,"🔥 Ember Fortress!");
-    crystal(8,10);enemy(13,10,"ember");
-    sign(16,11,"🌉 Bridge the lava!");
-    crystal(21,9);
-    CB.checkpointCol=27;
-    sign(27,11,"🧱 Build up!");
-    rect(28,10,1,4,"B");rect(29,9,1,5,"B");            /* fortress steps */
-    rect(30,6,17,8,"B");rect(32,7,13,7,"X");           /* fortress, solid core */
-    set(32,6,"Q");set(44,6,"Q");
-    CB.checkpointCol2=31;
-    oreWall(36,3,"Y","B");crystal(40,4);enemy(43,5,"ember");
-    rect(47,7,1,7,"B");rect(48,8,1,6,"B");rect(49,9,1,5,"B");
-    rect(50,10,1,4,"B");                               /* steps down */
-    crystal(56,9);enemy(60,11,"grumb");set(62,10,"Y");
-    CB.checkpointCol3=60;
-  }else if(l===9){ /* Void Islands — long bridges, twilight trees, portal */
-    island(0,11,11,"C","S");island(18,29,10,"C","S");
-    island(36,47,9,"C","S");island(54,69,8,"C","S");
-    sign(4,11,"🌀 Void Islands!");
-    crystal(6,10);
-    CB.decor.push({kind:"chorus",col:9,row:11},{kind:"chorus",col:20,row:10},
-      {kind:"chorus",col:38,row:9},{kind:"chorus",col:56,row:8});
-    sign(10,11,"🌉 Build bridges!");
-    crystal(23,9);set(26,9,"Y");enemy(28,10,"grumb");
-    CB.checkpointCol=19;
-    crystal(41,8);set(44,8,"Y");
-    CB.checkpointCol2=37;
-    enemy(58,7,"ember");crystal(61,7);set(64,7,"Y");
-    CB.checkpointCol3=55;
-    sign(57,8,"🌀 The portal!");
-  }else if(l===10){ /* Diamond Mountain — crevasse bridge, vine cliff, summit wall */
-    ground(0,16,"G","D");rect(17,13,6,1,"S");          /* crevasse */
-    sign(4,11,"💎 Diamond Mountain!");
-    crystal(8,10);set(11,10,"Y");enemy(13,11,"slime");
-    CB.decor.push({kind:"pine",col:15,row:11},{kind:"pine",col:28,row:6},
-      {kind:"spire",col:60,row:5},{kind:"spire",col:70,row:5});
-    sign(14,11,"🌉 Bridge the gap!");
-    crystal(19,9);
-    rect(23,10,1,4,"S");rect(24,9,1,5,"S");rect(25,8,1,6,"S");
-    rect(26,7,1,7,"S");                                /* mountain steps */
-    rect(27,6,10,8,"S");rect(29,7,6,7,"X");rect(27,6,10,1,"N");
-    crystal(31,4);enemy(34,6,"grumb");
-    CB.checkpointCol=27;
-    rect(37,7,1,7,"S");rect(38,8,1,6,"S");rect(39,9,1,5,"S");
-    ground(40,43,"G","D");
-    sign(41,11,"🌿 Climb the vines!");
-    vine(43,3,10);
-    rect(44,3,13,11,"S");rect(46,4,9,10,"X");rect(44,3,13,1,"N");
-    CB.checkpointCol2=45;
-    oreWall(50,0,"Y","S");crystal(53,1);enemy(55,2,"ember");
-    rect(57,4,1,10,"S");                               /* step to the summit */
-    rect(58,5,14,9,"S");rect(60,6,10,8,"X");rect(58,5,14,1,"N");
-    crystal(62,3);set(65,4,"Y");enemy(67,5,"grumb");
-    CB.checkpointCol3=59;
-  }else if(l===11){ /* Ded Moroz Village — izba, yolka, frozen pond,
-       pillar up the village hill, bridge the snow pit. Floating
-       4 + mineable 3 (gift, diamond, gift) = 7, need 6: mining
-       and building are both required. */
-    ground(0,69,"N","D");
-    sign(4,11,"🎄 Ded Moroz Village!");
-    gift(6,10);crystal(13,10);enemy(15,11,"snowman");
-    CB.decor.push({kind:"pine",col:5,row:11},{kind:"izba",col:10,row:11},
-      {kind:"yolka",col:18,row:11},{kind:"dedmoroz",col:21,row:11});
-    rect(23,11,7,1,"I");                         /* frozen pond */
-    sign(22,11,"🧊 Frozen pond!");
-    rect(31,10,3,1,"N");set(32,9,"H");           /* gift box on a snow mound */
-    sign(34,11,"🧱 Build up!");
-    rect(36,8,14,6,"W");rect(38,9,10,5,"X");rect(36,7,14,1,"N"); /* village hill */
-    CB.checkpointCol=37;
-    oreWall(40,4,"Y","W");crystal(43,6);oreWall(46,4,"H","W");
-    enemy(48,7,"snowman");
-    rect(50,8,1,6,"D");set(50,8,"N");rect(51,9,1,5,"D");set(51,9,"N");
-    rect(52,10,1,4,"D");set(52,10,"N");          /* steps down */
-    CB.checkpointCol2=53;
-    sign(54,11,"🌉 Bridge the pit!");
-    rect(55,11,6,2,".");rect(55,13,6,1,"S");     /* snow pit */
-    gift(57,9);
-    enemy(62,11,"snowman");
-    CB.decor.push({kind:"yolka",col:64,row:11},{kind:"pine",col:68,row:11});
-  }else if(l===12){ /* Snegurochka Ice Palace — bridge the moat,
-       mine the palace walls, climb garland vines to the roof.
-       Floating 6 + mineable 4 = 10, need 8. */
-    ground(0,71,"N","D");
-    sign(4,11,"❄️ Ice Palace!");
-    crystal(7,10);gift(14,10);enemy(19,11,"snowman");
-    CB.decor.push({kind:"icepalace",col:12,row:11},
-      {kind:"snegurochka",col:17,row:11},{kind:"pine",col:21,row:11});
-    sign(22,11,"🌉 Bridge the moat!");
-    rect(23,11,6,1,".");rect(23,12,6,1,"~");rect(23,13,6,1,"I"); /* moat */
-    crystal(25,9);
-    CB.checkpointCol=29;
-    rect(31,10,1,4,"I");rect(32,9,1,5,"I");      /* palace steps */
-    rect(33,8,16,6,"I");rect(35,9,12,5,"X");rect(33,7,16,1,"N");
-    CB.checkpointCol2=34;
-    oreWal
+function pianoKeyEl(id){
+  return document.querySelector('#pianoKeys [data-note="'+id+'"]');
+}
+function refreshPianoKeys(){
+  document.querySelectorAll("#pianoKeys .piano-key").forEach(k=>
+    k.classList.remove("glow"));
+  if(PN.celebrating||PN.noteIndex>=pianoMelody().notes.length)return;
+  let glowId=null;
+  if(PN.listening&&PN.listenIndex>=0)
+    glowId=pianoMelody().notes[PN.listenIndex].id;
+  else if(!PN.hidden.has(PN.noteIndex)||PN.help)
+    glowId=pianoCurrent().id; /* hidden note: no glow until help */
+  if(glowId){const el=pianoKeyEl(glowId);if(el)el.classList.add("glow");}
+}
+function renderPianoDots(){
+  const total=pianoMelodyTotal(level),dots=$("pianoDots");
+  if(total>20){ /* 100 melodies: a progress bar + x/100 count */
+    const doneCount=PN.qIndex+(PN.celebrating?1:0);
+    dots.innerHTML='<span class="piano-bar" role="img" aria-label="'+
+      doneCount+' of '+total+' melodies done"><span style="width:'+
+      (doneCount/total*100)+'%"></span></span>'+
+      '<span class="piano-count">'+doneCount+' / '+total+'</span>';
+    return;
+  }
+  dots.innerHTML="";
+  for(let i=0;i<total;i++){
+    const d=document.createElement("i");
+    if(i<PN.qIndex||(PN.celebrating&&i===PN.qIndex))d.className="done";
+    else if(i===PN.qIndex)d.className="now";
+    dots.appendChild(d);
+  }
+}
+function pianoFeedback(text,tryAgain){
+  const fb=$("pianoFeedback");fb.textContent=text;
+  fb.className="piano-feedback"+(tryAgain?" try":"");
+}
+function refreshPianoSound(){
+  $("pianoSound").style.display=soundOn?"none":"";
+}
+function renderPianoStaff(){
+  const melody=pianoMelody(),notes=melody.notes;
+  /* split into staff systems (rows) of about two measures;
+     ONE wide system fills the sheet area and the page turns
+     as Simon plays through the long melody — fixed aspect,
+     so notes are always round and normal-sized */
+  const narrow=innerWidth<640; /* portrait: half-measures, bigger notes */
+  const rows=[];let row=[],rowBeats=0;
+  notes.forEach((n,i)=>{
+    if(row.length&&(rowBeats>=(narrow?4:8)||
+       row.length>=(narrow?5:9))){
+      rows.push(row);row=[];rowBeats=0;}
+    row.push(i);rowBeats+=n.beats;
+  });
+  if(row.length)rows.push(row);
+  const focus=clamp(PN.listening&&PN.listenIndex>=0
+    ?PN.listenIndex:PN.noteIndex,0,notes.length-1);
+  const page=Math.max(0,rows.findIndex(r=>r.includes(focus)));
+  const idxs=rows[page],pages=rows.length;
+  const maxRow=Math.max(...rows.map(r=>r.length));
+  const W=narrow?560:1000,H=220,lineGap=26,topLine=58,
+        bottomLine=topLine+lineGap*4,slot=(W-45-150)/maxRow;
+  let svg='<svg viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="xMidYMid meet" role="img" '+
+    'aria-label="Sheet music for '+melody.title+', page '+(page+1)+
+    ' of '+pages+'">';
+  if(!PN.celebrating)
+    svg+='<rect x="10" y="8" width="'+(W-20)+'" height="204" rx="18" '+
+      'fill="rgba(255,201,60,.14)"/>';
+  for(let l=0;l<5;l++){
+    const y=topLine+l*lineGap;
+    svg+='<line x1="24" x2="'+(W-24)+'" y1="'+y+'" y2="'+y+
+      '" stroke="#4a4460" stroke-width="2.6"/>';
+  }
+  svg+='<text x="36" y="'+(bottomLine+16)+
+    '" font-size="112" fill="#2b2742">𝄞</text>';
+  svg+='<text x="116" y="'+(topLine+22)+
+    '" font-size="34" font-weight="900" fill="#2b2742">4</text>'+
+    '<text x="116" y="'+(bottomLine-4)+
+    '" font-size="34" font-weight="900" fill="#2b2742">4</text>';
+  if(pages>1)
+    svg+='<text x="'+(W-32)+'" y="36" font-size="23" font-weight="900" '+
+      'text-anchor="end" fill="#8a4ae0">Page '+(page+1)+' / '+
+      pages+'</text>';
+  let beats=0;
+  idxs.forEach((ni,pos)=>{
+    const n=notes[ni],info=PIANO_BY_ID[n.id];
+    const x=150+slot*(pos+.5);
+    const y=bottomLine-(info.step-2)*(lineGap/2);
+    const done=ni<PN.noteIndex||PN.celebrating;
+    const isListen=PN.listening&&ni===PN.listenIndex;
+    const isCurrent=!PN.listening&&ni===PN.noteIndex&&!PN.celebrating;
+    const hidden=PN.hidden.has(ni);
+    beats+=n.beats;
+    /* ledger line for middle C below the staff */
+    if(info.step===0)
+      svg+='<line x1="'+(x-30)+'" x2="'+(x+30)+'" y1="'+y+'" y2="'+y+
+        '" stroke="#4a4460" stroke-width="2.8"/>';
+    if(isCurrent||isListen)
+      svg+='<circle class="pn-current" cx="'+x+'" cy="'+y+'" r="34" '+
+        'fill="rgba(255,201,60,.4)"/>';
+    if(isCurrent)
+      svg+='<text x="'+x+'" y="38" font-size="28" text-anchor="middle" '+
+        'fill="#e08a00">▼</text>';
+    const fill=done?"#43c95f":isListen?"#1d9e8f":isCurrent?"#f5a623":
+      level<=2?info.color:"#2b2742";
+    const hollow=n.beats>=2&&!done&&!isCurrent&&!isListen;
+    /* stem: up below the middle line, down above it */
+    const stemUp=info.step<6;
+    svg+='<line x1="'+(x+(stemUp?15:-15))+'" x2="'+(x+(stemUp?15:-15))+
+      '" y1="'+y+'" y2="'+(y+(stemUp?-68:68))+'" stroke="'+fill+
+      '" stroke-width="4" stroke-linecap="round"/>';
+    svg+='<ellipse cx="'+x+'" cy="'+y+'" rx="19" ry="13.5" '+
+      'transform="rotate(-18 '+x+" "+y+')" fill="'+
+      (hollow?"#fffdf4":fill)+'" stroke="'+fill+'" stroke-width="3.6"/>';
+    if(isCurrent&&hidden&&!PN.help)
+      svg+='<circle cx="'+(x+30)+'" cy="'+(y-36)+'" r="17" '+
+        'fill="#8a4ae0" stroke="#fff" stroke-width="3"/>'+
+        '<text x="'+(x+30)+'" y="'+(y-28)+
+        '" font-size="23" font-weight="900" text-anchor="middle" '+
+        'fill="#fff">?</text>';
+    if(isCurrent&&PN.help)
+      svg+='<rect x="'+(x-23)+'" y="'+(y-76)+'" width="46" height="37" '+
+        'rx="12" fill="#8a4ae0"/>'+
+        '<text x="'+x+'" y="'+(y-49)+
+        '" font-size="26" font-weight="900" text-anchor="middle" '+
+        'fill="#fff">'+info.label+"</text>";
+    /* bar line every 4 beats (not after the very last note) */
+    if(beats%4===0&&ni<notes.length-1&&pos<idxs.length-1)
+      svg+='<line x1="'+(x+slot/2)+'" x2="'+(x+slot/2)+'" y1="'+topLine+
+        '" y2="'+bottomLine+'" stroke="#4a4460" stroke-width="2.6"/>';
+    if(ni===notes.length-1){
+      const bx=Math.min(W-32,x+slot/2);
+      svg+='<line x1="'+(bx-8)+'" x2="'+(bx-8)+'" y1="'+topLine+
+        '" y2="'+bottomLine+'" stroke="#4a4460" stroke-width="2.6"/>'+
+        '<line x1="'+bx+'" x2="'+bx+'" y1="'+topLine+
+        '" y2="'+bottomLine+'" stroke="#4a4460" stroke-width="7"/>';
+    }
+  });
+  svg+="</svg>";
+  $("pianoStaff").innerHTML=svg;
+}
+function pianoHud(){
+  setHUD(PN.qIndex*100,(PN.qIndex+1)+" / "+pianoMelodyTotal(level),
+    Math.min(PN.noteIndex+1,pianoMelody().notes.length)+
+    " / "+pianoMelody().notes.length);
+}
+function loadPianoMelody(idx){
+  PN.qIndex=idx;PN.noteIndex=0;PN.melodyWrong=0;PN.help=false;
+  PN.celebrating=false;PN.listening=false;PN.listenIndex=-1;
+  PN.hidden=pianoHiddenSet(level-1,pianoMelody());
+  $("pianoPrompt").textContent="🎵 "+pianoMelody().title+
+    " · Melody "+(idx+1)+" of "+pianoMelodyTotal(level);
+  const hidePct=PIANO_LEVELS[level-1].hide;
+  pianoFeedback(PN.resumed&&idx>0
+    ?"👋 Welcome back! Melody "+(idx+1)+" of "+pianoMelodyTotal(level)+" — tap the glowing key! 🎹"
+    :idx===0&&hidePct>0
+      ?"👀 Some notes have a purple ? — no glowing key! Read the staff!"
+      :"👆 Tap the glowing key to play the gold note! 🎹");
+  PN.resumed=false;
+  renderPianoDots();renderPianoStaff();refreshPianoKeys();
+  refreshPianoSound();pianoHud();
+  const btn=$("pianoListen");btn.disabled=false;
+  btn.textContent="▶ Listen first";
+}
+function resetPiano(){
+  PN.token++;PN.listenToken++;
+  PN.confetti=[];PN.pendingListen=false;
+  if(!PN.keysBuilt)buildPianoKeys();
+  $("pianoKeys").className="piano-keys lvl-"+level;
+  /* resume inside the level: melodies already finished (and
+     saved) stay finished. A completed level replays from
+     melody 1 as practice; Gosha's test runs save nothing and
+     always start at melody 1. */
+  const saved=pianoProgress[level];
+  PN.replay=!!(stars.piano&&stars.piano[level]>0);
+  if(!PN.replay&&!allOpen()&&saved&&saved.done>0&&
+     saved.done<pianoMelodyTotal(level)){
+    PN.totalWrong=saved.wrong||0;PN.totalNotes=saved.notes||0;
+    PN.resumed=true;
+    loadPianoMelody(saved.done);
+  }else{
+    PN.totalWrong=0;PN.totalNotes=0;PN.resumed=false;
+    loadPianoMelody(0);
+  }
+}
+function pianoEditable(){
+  return !SHOT&&active==="piano"&&mode==="playing"&&
+    !PN.celebrating&&!PN.listening;
+}
+function spawnPianoConfetti(x,y,n,rain){
+  const cols=["#ffc93c","#ff5d9e","#3d9bff","#5ee07f","#9b6bff","#ff8a76"];
+  for(let i=0;i<n;i++)PN.confetti.push({
+    x:x+(Math.random()-.5)*(rain?viewW*.8:190),
+    y:y+(rain?-30:(Math.random()-.5)*60),
+    vx:(Math.random()-.5)*230,vy:rain?30+Math.random()*70:
+      -260-Math.random()*190,
+    size:6+Math.random()*8,rot:Math.random()*6.28,
+    vr:(Math.random()-.5)*11,t:0,life:1.7+Math.random()*.9,
+    color:cols[i%cols.length]});
+}
+function pianoTap(id){
+  if(!pianoEditable())return;
+  const info=PIANO_BY_ID[id],want=pianoCurrent();
+  pianoTone(info.freq,id===want.id?1.15:.7);
+  const el=pianoKeyEl(id);
+  if(id===want.id){
+    if(el){el.classList.add("hit");
+      setTimeout(()=>el.classList.remove("hit"),360);}
+    PN.noteIndex++;PN.help=false;
+    if(PN.noteIndex>=pianoMelody().notes.length){pianoMelodyDone();return;}
+    const cur=pianoCurrent();
+    pianoFeedback(PN.hidden.has(PN.noteIndex)
+      ?"🤫 This one has no glowing key — read the staff! 👀"
+      :"🎶 Beautiful! Keep going!");
+    renderPianoStaff();refreshPianoKeys();pianoHud();
+  }else{
+    PN.melodyWrong++;

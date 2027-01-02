@@ -1,4 +1,27 @@
-ver counts twice */
+ first! 👈";
+    fb.className="math-feedback count";
+    speakMath("Count the first group first!");
+    return;
+  }
+  MH.counted.add(id);
+  const n=MH.counted.size;
+  const badge=btn.querySelector(".math-count-badge");
+  if(badge)badge.textContent=n;
+  btn.classList.add("counted");
+  btn.setAttribute("aria-label","Counted "+n+": "+noun);
+  nudge();
+  /* a little rising note as the count climbs */
+  beep(520+n*45,.13,"triangle",.06,760+n*45);
+  if(n>=MH.countTotal){updateMathWaiting();unlockMathAnswers(n);}
+  else{
+    updateMathCountUI(MH.recounting);
+    speakMath(n+"!");
+  }
+}
+/* delegated taps on the picture tray and the answer row:
+   pointerdown for a snappy touch response, click for keyboard
+   (Enter) activation, with the click that follows a physical
+   tap suppressed so one tap never counts twice */
 let lastMathPointerKey="";
 function mathTapTarget(e,selector){
   const btn=e.target&&e.target.closest?e.target.closest(selector):null;
@@ -1368,11 +1391,4 @@ function coderParse(rows){
     else if(ch==="*"||ch==="+")m.goals[ch==="*"?0:1]={x,y};
   });});
   m.starts=m.starts.filter(Boolean);m.goals=m.goals.filter(Boolean);
-  m.start=m.starts[0];m.goal=m.goals[0];
-  return m;
-}
-/* a 🔁 tile repeats every step built before it, once more */
-function coderExpand(program){
-  const out=[];
-  program.forEach((tile,i)=>{
-    if(tile==="loop
+  m.s

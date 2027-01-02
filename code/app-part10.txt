@@ -1,4 +1,21 @@
--164+bob);ctx.lineTo(mx-52,base-16+bob);
+x.lineTo(rx+dx+fx,base-8);ctx.stroke();
+      }
+    }
+    ctx.fillStyle=stone;ctx.fillRect(rx-196,base-258,392,26);
+    ctx.strokeStyle="rgba(120,92,50,.6)";ctx.lineWidth=2.4;
+    ctx.strokeRect(rx-196,base-258,392,26);
+    ctx.fillStyle="rgba(255,246,220,.5)";ctx.fillRect(rx-196,base-258,392,5);
+    ell(rx+250,base-16,44,20,"#c9ab7a"); /* fallen drum */
+    ell(rx+250,base-16,30,13,"#e8d5ae");
+  }
+  /* marina masts + moored boats, near layer */
+  const off3=cam*.8,sp3=470,k0=Math.floor(off3/sp3)-1;
+  for(let i=k0;i<k0+Math.ceil(viewW/sp3)+2;i++){
+    const mx=i*sp3-off3+h1(i*73)*150;
+    const bob=Math.sin(t*1.8+i*2.7)*2.6;
+    capsule(mx,base-12+bob,mx,base-168+bob,4.4,"#5c4a34");
+    ctx.strokeStyle="rgba(255,240,220,.55)";ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(mx,base-164+bob);ctx.lineTo(mx-52,base-16+bob);
     ctx.moveTo(mx,base-164+bob);ctx.lineTo(mx+56,base-16+bob);ctx.stroke();
     ctx.fillStyle="#f2e8d2";ctx.beginPath(); /* furled sail */
     ctx.moveTo(mx+3,base-150+bob);ctx.lineTo(mx+30,base-44+bob);
@@ -1373,13 +1390,4 @@ function drawOrlandoBackdrop(cam,t){
         ctx.moveTo(fx+Math.cos(a)*rr*.72,fy+Math.sin(a)*rr*.72);
         ctx.lineTo(fx+Math.cos(a)*rr,fy+Math.sin(a)*rr+rr*.14);
         ctx.stroke();
-        ell(fx+Math.cos(a)*rr,fy+Math.sin(a)*rr+rr*.14,3,3,cols[(k+j)%5]);
-      }
-      ell(fx,fy,5,5,"#ffffff");
-    }
-    ctx.globalAlpha=1;
-  }
-}
-function drawMiamiBackdrop(cam,t){
-  const base=474,center=cam+viewW/2;
-  /* pastel art deco hot
+        ell(fx+Math.cos(a)*rr,fy+Math.sin(a)*

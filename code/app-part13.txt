@@ -1,26 +1,4 @@
-++)
-    rings.push({x:x+i*44,y:y-Math.sin(i/(n-1)*Math.PI)*76,taken:false,ph:i*.6});};
-  const enemy=(x,min,max,kind,floorY)=>enemies.push({x,
-    y:(floorY!=null?floorY:cy)-(kind==="bee"?150:40),w:44,h:40,min,max,dir:1,
-    dead:false,ph:Math.random()*6,kind:kind||"bot",
-    baseY:(floorY!=null?floorY:cy)-(kind==="bee"?150:40),speed:52+lvl*11});
-  const spring=(x,y,power)=>springs.push({x,y:y!=null?y:cy,power:power||1260,t:0});
-  const plat=(x,y,w)=>plats.push({x,y,w,h:22});
-  const spikeRow=(x,w)=>spikes.push({x,y:cy,w});
-  const boost=x=>boosts.push({x,y:cy});
-  const check=()=>checks.push({x:cx,y:cy,hit:false});
-  const loop=r=>{
-    r=r||118;
-    loops.push({cx:cx+r,cy:cy-r,r,groundY:cy});
-    for(let i=0;i<7;i++){const ang=Math.PI*(1.08+i*.14);
-      rings.push({x:cx+r+Math.cos(ang)*(r-48),y:cy-r+Math.sin(ang)*(r-48),
-        taken:false,ph:i*.6});}
-    flat(2*r+230);
-  };
-  const finish=()=>{a=cx;flat(860);return a+470;};
-  let goalX=0;
-
-  if(lvl===1){ /* Emerald Coast */
+d Coast */
     a=cx;flat(780);ringRow(a+300,cy-48,5);
     a=cx;hill(560,112);ringArc(a+150,336);
     a=cx;flat(540);ringRow(a+70,cy-48,4);enemy(a+330,a+170,a+470,"crab");
@@ -1522,4 +1500,43 @@ function startShotTurbo(){
   $("padTurbo").classList.remove("show");
   $("padSnake").classList.remove("show");
   $("enterBtn").classList.remove("show");
-  $("gameView").classList
+  $("gameView").classList.add("immersive","turbo");
+  hideOverlay();hideUpdatePop();
+  document.title="Turbo Dash — Level "+level+" · "+
+    GAMES.turbo.names[level-1]+" (screenshot)";
+  showView("game");
+  resizeCanvas();
+  resetTurbo();
+  let heroX=170;
+  if(SHOT.scene==="start")heroX=170;
+  else if(SHOT.x!=null)heroX=SHOT.x+viewW*.36;
+  else if(T.loops.length)heroX=T.loops[0].cx-T.loops[0].r-265;
+  T.x=clamp(heroX,20,T.levelW-54);
+  T.y=turboGroundY(T.x+T.w/2)-T.h;
+  T.vx=SHOT.scene==="start"?0:780;T.vy=0;T.face=1;T.ground=true;
+  T.runPh=2.3;T.inv=0;T.slope=0;
+  T.checkpoint={x:T.x,y:T.y};
+  T.cam=SHOT.x!=null?SHOT.x:clamp(T.x-viewW*.3,0,Math.max(0,T.levelW-viewW));
+  if(SHOT.scene==="start")T.cam=0;
+  T.camY=clamp(T.y+T.h-viewH*.72,-310,88);
+  if(T.vx>0){
+    for(let i=1;i<=9;i++)
+      T.trail.push({x:T.x-i*30,y:T.y+Math.sin(i*1.3)*2,face:1,
+        ball:false,ang:0,t:i*.032});
+    for(let i=0;i<12;i++)
+      T.particles.push({x:T.x-14-i*17,y:T.y+T.h-5-Math.random()*12,
+        vx:-60,vy:-16,t:i*.045,life:.55,size:6.5-i*.32,
+        color:T.theme.dust,grav:-40,star:false,rect:false,rot:0});
+  }
+  drawActive(performance.now()/1000);
+}
+
+/* ================================================================
+   GAME 2 — SNAKE (targets, speed, stone obstacles per level)
+   ================================================================ */
+const S={cell:40,cols:24,rows:13,oy:10};
+const SNAKE_STONES=[
+  [],
+  [[6,3],[6,4],[6,5],[17,7],[17,8],[17,9]],
+  [[6,3],[6,4],[6,5],[17,7],[17,8],[17,9],[11,2],[12,2],[11,10],[12,10]],
+  [[5,2],[5,3],[5,4],[5,5],[18,7],[18,8],[18,9],[18,10

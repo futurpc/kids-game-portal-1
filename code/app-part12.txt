@@ -1,10 +1,4 @@
-4,pr.y-118,128,44,12);ctx.fill();
-      ctx.strokeStyle="#1d7a35";ctx.lineWidth=4;ctx.stroke();
-      ctx.fillStyle="#1d7a35";ctx.font="900 27px system-ui";ctx.textAlign="center";
-      ctx.fillText("MÉTRO",x,pr.y-88);
-      ctx.strokeStyle="rgba(29,107,74,.75)";ctx.lineWidth=4;
-      for(let bx=x-52;bx<=x+52;bx+=17){
-        ctx.beginPath();ctx.moveTo(bx,pr.y);ctx.lineTo(bx,pr.y-52);ctx.stroke();
+stroke();
       }
       ctx.beginPath();ctx.moveTo(x-58,pr.y-52);ctx.lineTo(x+58,pr.y-52);ctx.stroke();
       ell(x,pr.y-66,13,13,"#e83a5c");
@@ -1270,4 +1264,26 @@ function buildTurbo(lvl){
     cx+=len;cy+=(landDy||0);};
   const ringRow=(x,y,n,g)=>{for(let i=0;i<n;i++)
     rings.push({x:x+i*(g||46),y,taken:false,ph:i*.6});};
-  const ringArc=(x,y,n)=>{n=n||7;for(let i=0;i<n;i
+  const ringArc=(x,y,n)=>{n=n||7;for(let i=0;i<n;i++)
+    rings.push({x:x+i*44,y:y-Math.sin(i/(n-1)*Math.PI)*76,taken:false,ph:i*.6});};
+  const enemy=(x,min,max,kind,floorY)=>enemies.push({x,
+    y:(floorY!=null?floorY:cy)-(kind==="bee"?150:40),w:44,h:40,min,max,dir:1,
+    dead:false,ph:Math.random()*6,kind:kind||"bot",
+    baseY:(floorY!=null?floorY:cy)-(kind==="bee"?150:40),speed:52+lvl*11});
+  const spring=(x,y,power)=>springs.push({x,y:y!=null?y:cy,power:power||1260,t:0});
+  const plat=(x,y,w)=>plats.push({x,y,w,h:22});
+  const spikeRow=(x,w)=>spikes.push({x,y:cy,w});
+  const boost=x=>boosts.push({x,y:cy});
+  const check=()=>checks.push({x:cx,y:cy,hit:false});
+  const loop=r=>{
+    r=r||118;
+    loops.push({cx:cx+r,cy:cy-r,r,groundY:cy});
+    for(let i=0;i<7;i++){const ang=Math.PI*(1.08+i*.14);
+      rings.push({x:cx+r+Math.cos(ang)*(r-48),y:cy-r+Math.sin(ang)*(r-48),
+        taken:false,ph:i*.6});}
+    flat(2*r+230);
+  };
+  const finish=()=>{a=cx;flat(860);return a+470;};
+  let goalX=0;
+
+  if(lvl===1){ /* Emeral

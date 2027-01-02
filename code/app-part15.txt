@@ -1,4 +1,35 @@
-24,tw+16,cell*.48,cell*.24);
+PI*2-half);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle=teal?"rgba(6,70,64,.6)":"rgba(150,90,0,.55)";
+  ctx.lineWidth=Math.max(1.6,cell*.045);ctx.stroke();
+  if(!dying){
+    const ex=px+Math.cos(ang-1.15)*r*.42,ey=py+Math.sin(ang-1.15)*r*.42;
+    ell(ex,ey,r*.21,r*.25,"#ffffff");
+    ell(ex+c.face.x*r*.09,ey+c.face.y*r*.09,r*.11,r*.13,"#232946");
+    ell(ex+c.face.x*r*.09-r*.04,ey+c.face.y*r*.09-r*.05,r*.04,r*.04,"#ffffff");
+    const cx2=px+Math.cos(ang+2.2)*r*.55,cy2=py+Math.sin(ang+2.2)*r*.55;
+    ell(cx2,cy2,r*.2,r*.13,"rgba(255,120,150,.55)",ang);
+  }
+  /* name label in 2-player games — plain player names only,
+     autopilot never shows here */
+  if(MZ.players>1&&!dying){
+    const label=teal?MZ.name2:MZ.name1;
+    if(label){
+      ctx.font="900 "+Math.round(clamp(cell*.34,11,19))+"px system-ui";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      const tw=ctx.measureText(label).width;
+      /* keep the label inside the maze: clamped sideways at the
+         edge corridors, and flipped below Chomp on the top row
+         instead of riding up into the HUD */
+      let lx=px,ly=py-cell*.78;
+      if(ox!=null){
+        lx=clamp(px,ox+tw/2+10,ox+mw-tw/2-10);
+        if(ly-cell*.24<oy)ly=py+cell*.78;
+        if(ly+cell*.24>oy+mh)ly=py-cell*.78;
+      }
+      ctx.fillStyle="rgba(8,10,32,.72)";
+      ctx.beginPath();
+      ctx.roundRect(lx-tw/2-8,ly-cell*.24,tw+16,cell*.48,cell*.24);
       ctx.fill();
       ctx.fillStyle=teal?"#7df0e2":"#ffd23e";
       ctx.fillText(label,lx,ly+1);
@@ -1525,27 +1556,4 @@ function tapMathObject(btn){
   }
   if(q.op==="add"&&btn.dataset.group==="1"&&mathFirstGroupCounted()<q.a){
     nudge();sfx.bump();
-    fb.textContent="Count the first group first! 👈";
-    fb.className="math-feedback count";
-    speakMath("Count the first group first!");
-    return;
-  }
-  MH.counted.add(id);
-  const n=MH.counted.size;
-  const badge=btn.querySelector(".math-count-badge");
-  if(badge)badge.textContent=n;
-  btn.classList.add("counted");
-  btn.setAttribute("aria-label","Counted "+n+": "+noun);
-  nudge();
-  /* a little rising note as the count climbs */
-  beep(520+n*45,.13,"triangle",.06,760+n*45);
-  if(n>=MH.countTotal){updateMathWaiting();unlockMathAnswers(n);}
-  else{
-    updateMathCountUI(MH.recounting);
-    speakMath(n+"!");
-  }
-}
-/* delegated taps on the picture tray and the answer row:
-   pointerdown for a snappy touch response, click for keyboard
-   (Enter) activation, with the click that follows a physical
-   tap suppressed so one tap ne
+    fb.textContent="Count the first group

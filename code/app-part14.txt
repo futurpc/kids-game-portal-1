@@ -1,43 +1,4 @@
-.add("immersive","turbo");
-  hideOverlay();hideUpdatePop();
-  document.title="Turbo Dash — Level "+level+" · "+
-    GAMES.turbo.names[level-1]+" (screenshot)";
-  showView("game");
-  resizeCanvas();
-  resetTurbo();
-  let heroX=170;
-  if(SHOT.scene==="start")heroX=170;
-  else if(SHOT.x!=null)heroX=SHOT.x+viewW*.36;
-  else if(T.loops.length)heroX=T.loops[0].cx-T.loops[0].r-265;
-  T.x=clamp(heroX,20,T.levelW-54);
-  T.y=turboGroundY(T.x+T.w/2)-T.h;
-  T.vx=SHOT.scene==="start"?0:780;T.vy=0;T.face=1;T.ground=true;
-  T.runPh=2.3;T.inv=0;T.slope=0;
-  T.checkpoint={x:T.x,y:T.y};
-  T.cam=SHOT.x!=null?SHOT.x:clamp(T.x-viewW*.3,0,Math.max(0,T.levelW-viewW));
-  if(SHOT.scene==="start")T.cam=0;
-  T.camY=clamp(T.y+T.h-viewH*.72,-310,88);
-  if(T.vx>0){
-    for(let i=1;i<=9;i++)
-      T.trail.push({x:T.x-i*30,y:T.y+Math.sin(i*1.3)*2,face:1,
-        ball:false,ang:0,t:i*.032});
-    for(let i=0;i<12;i++)
-      T.particles.push({x:T.x-14-i*17,y:T.y+T.h-5-Math.random()*12,
-        vx:-60,vy:-16,t:i*.045,life:.55,size:6.5-i*.32,
-        color:T.theme.dust,grav:-40,star:false,rect:false,rot:0});
-  }
-  drawActive(performance.now()/1000);
-}
-
-/* ================================================================
-   GAME 2 — SNAKE (targets, speed, stone obstacles per level)
-   ================================================================ */
-const S={cell:40,cols:24,rows:13,oy:10};
-const SNAKE_STONES=[
-  [],
-  [[6,3],[6,4],[6,5],[17,7],[17,8],[17,9]],
-  [[6,3],[6,4],[6,5],[17,7],[17,8],[17,9],[11,2],[12,2],[11,10],[12,10]],
-  [[5,2],[5,3],[5,4],[5,5],[18,7],[18,8],[18,9],[18,10],[10,6],[13,6],[11,1],[12,11]],
+],[10,6],[13,6],[11,1],[12,11]],
   [[4,2],[4,3],[4,4],[4,5],[4,6],[19,6],[19,7],[19,8],[19,9],[19,10],[9,3],[14,9],[11,6],[12,6],[8,10],[15,2]]
 ];
 function resetSnake(){
@@ -477,7 +438,11 @@ function flipCard(btn,sym){
    seconds so you can take over, then it resumes. Tap the
    Level pill 5 times again to switch it off. It stays on
    across levels inside the same room until switched off,
-   leaving the room, or going home.
+   leaving the room, or going home. Switching browser/app,
+   losing focus, blur or the tab going hidden never switch
+   it off either: on return it picks up driving again (the
+   3-second manual pause still applies, by wall clock, so
+   time away counts toward it).
    ================================================================ */
 /* MAZE-START */
 const MZ={mode:"solo",players:1,session:0,epoch:0,dyingWho:1,
@@ -490,6 +455,10 @@ const MZ={mode:"solo",players:1,session:0,epoch:0,dyingWho:1,
    levels inside the same room until toggled off / leaving. */
 let mazeAutoPilot=false;
 let mazeAutoPauseT=0; /* manual steering pauses it (seconds) */
+let mazeAutoPauseUntil=0; /* wall-clock end of that pause, so
+   time spent in another browser/app counts toward it and
+   autopilot is driving again the moment you come back */
+let mazeAutoAway=false; /* blurred/hidden while autopilot on */
 const MAZE_GHOSTS=[
   {name:"Ruby",  color:"#ff5d73",dark:"#c92a42",light:"#ffb3c0",corner:"tr",kind:"chase", acc:"bow"},
   {name:"Sunny", color:"#ffb52e",dark:"#c97a05",light:"#ffe0a3",corner:"tl",kind:"ahead", acc:"star"},
@@ -732,8 +701,10 @@ function mazeOwnActor(){
 function setMazeDir(x,y,who){
   const c=who===1?MZ.chomp:who===2?MZ.chomp2:mazeOwnActor();
   if(!c||!c.active)return;
-  if(!who&&mazeAutoPilot&&(MZ.mode==="host"||MZ.mode==="guest"))
+  if(!who&&mazeAutoPilot&&(MZ.mode==="host"||MZ.mode==="guest")){
     mazeAutoPauseT=3;
+    mazeAutoPauseUntil=performance.now()+3000;
+  }
   c.want={x,y};
   const d=c.dir;
   if(d&&x===-d.x&&y===-d.y){c.dir={x,y};c.face={x,y};}
@@ -944,8 +915,14 @@ function mazeAutoThink(c,other){
   c.want=dir;
 }
 /* autopilot is live only in an online room, and only while
-   manual steering has not paused it */
+   manual steering has not paused it. The pause also expires
+   by wall clock: rAF stops while the tab is hidden, so a
+   pause taken before switching away must not still be
+   running when you return minutes later. */
 function mazeAutoActive(){
+  if(mazeAutoPauseUntil&&performance.now()>=mazeAutoPauseUntil){
+    mazeAutoPauseT=0;mazeAutoPauseUntil=0;
+  }
   return mazeAutoPilot&&mazeAutoPauseT<=0&&
     (MZ.mode==="host"||MZ.mode==="guest");
 }
@@ -956,7 +933,7 @@ function mazeAutoActive(){
 function mazeToggleAutoPilot(){
   if(MZ.mode!=="host"&&MZ.mode!=="guest")return false;
   mazeAutoPilot=!mazeAutoPilot;
-  mazeAutoPauseT=0;
+  mazeAutoPauseT=0;mazeAutoPauseUntil=0;mazeAutoAway=false;
   if(typeof sfx!=="undefined")sfx.pop();
   if(typeof mazeBanner==="function")
     mazeBanner(mazeAutoPilot
@@ -966,7 +943,64 @@ function mazeToggleAutoPilot(){
 }
 function mazeAutoReset(){
   mazeAutoPilot=false;mazeAutoPauseT=0;
+  mazeAutoPauseUntil=0;mazeAutoAway=false;
 }
+/* Switching browser/app, blur, losing focus or the tab going
+   hidden must NEVER switch autopilot off (clearAllInputs on
+   blur/hidden only drops held keys/fingers — it does not touch
+   autopilot or the Chomp's want/dir). We only note that we
+   went away; on return autopilot resumes driving at once:
+   an expired manual pause is cleared, the steering is
+   replanned immediately instead of waiting for a frame, a
+   PeerJS link that dropped while away is reconnected right
+   away (not on the throttled retry timer), and a guest gets
+   a fresh grace window for the host's state stream instead
+   of sitting frozen on a stale timestamp. A manual pause
+   still inside its 3 wall-clock seconds keeps pausing. */
+function mazeAutoNoteAway(){
+  if(mazeAutoPilot)mazeAutoAway=true;
+  /* deliberately nothing else: flag, pause and want stay */
+}
+function mazeAutoResume(){
+  if(!mazeAutoPilot){mazeAutoAway=false;return;}
+  const wasAway=mazeAutoAway;mazeAutoAway=false;
+  if(mazeAutoPauseUntil&&performance.now()>=mazeAutoPauseUntil){
+    mazeAutoPauseT=0;mazeAutoPauseUntil=0;
+  }
+  lastTs=performance.now(); /* no time jump on the next frame */
+  if(wasAway){
+    try{
+      if(typeof MZNET!=="undefined"&&MZNET.peer&&
+         !MZNET.peer.destroyed&&MZNET.peer.disconnected)
+        MZNET.peer.reconnect();
+      if(typeof MZNET!=="undefined"&&MZNET.role==="guest"&&
+         !MZNET.ok&&MZNET.code&&!MZNET.intentional&&
+         typeof mazeNetJoin==="function")
+        mazeNetJoin(); /* dropped while away: rejoin now */
+      else if(MZ.mode==="guest"&&typeof MZNET!=="undefined"&&MZNET.ok)
+        MZ.lastStateAt=performance.now(); /* fresh grace window */
+    }catch(e){}
+  }
+  if(view==="game"&&active==="maze"&&mode==="playing"&&
+     (MZ.mode==="host"||MZ.mode==="guest")){
+    if(mazeAutoActive()&&(MZ.state==="play"||MZ.state==="ready")){
+      const c=mazeOwnActor();
+      if(c&&c.active)
+        mazeAutoThink(c,c===MZ.chomp?MZ.chomp2:MZ.chomp);
+    }
+    if(wasAway&&typeof mazeBanner==="function")
+      mazeBanner(mazeAutoPauseT>0
+        ?"🤖 Autopilot still on — resuming in a moment"
+        :"🤖 Autopilot still on — driving your Chomp",2200);
+  }
+}
+window.addEventListener("blur",mazeAutoNoteAway);
+window.addEventListener("focus",mazeAutoResume);
+window.addEventListener("pageshow",mazeAutoResume);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)mazeAutoNoteAway();
+  else mazeAutoResume();
+});
 function mazeSmooth(e,dt){
   if(e.rx==null||Math.hypot(e.x-e.rx,e.y-e.ry)>1.6){e.rx=e.x;e.ry=e.y;return;}
   const k=1-Math.exp(-dt*18);
@@ -1200,7 +1234,13 @@ function updateMazeGuest(dt){
   mazeMovePlayer(c,dt);
 }
 function updateMaze(dt){
-  if(mazeAutoPauseT>0)mazeAutoPauseT=Math.max(0,mazeAutoPauseT-dt);
+  if(mazeAutoPauseT>0){
+    mazeAutoPauseT=Math.max(0,mazeAutoPauseT-dt);
+    /* wall clock wins too: hidden time counts toward the pause */
+    if(mazeAutoPauseUntil&&performance.now()>=mazeAutoPauseUntil)
+      mazeAutoPauseT=0;
+    if(mazeAutoPauseT<=0)mazeAutoPauseUntil=0;
+  }
   for(const p of MZ.particles){
     p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=5.5*dt;
   }
@@ -1553,35 +1593,4 @@ function drawMazeChomp(c,px,py,cell,t,ox,oy,mw,mh){
   ctx.fillStyle=g;
   ctx.beginPath();
   ctx.moveTo(px,py);
-  ctx.arc(px,py,r,ang+half,ang+Math.PI*2-half);
-  ctx.closePath();ctx.fill();
-  ctx.strokeStyle=teal?"rgba(6,70,64,.6)":"rgba(150,90,0,.55)";
-  ctx.lineWidth=Math.max(1.6,cell*.045);ctx.stroke();
-  if(!dying){
-    const ex=px+Math.cos(ang-1.15)*r*.42,ey=py+Math.sin(ang-1.15)*r*.42;
-    ell(ex,ey,r*.21,r*.25,"#ffffff");
-    ell(ex+c.face.x*r*.09,ey+c.face.y*r*.09,r*.11,r*.13,"#232946");
-    ell(ex+c.face.x*r*.09-r*.04,ey+c.face.y*r*.09-r*.05,r*.04,r*.04,"#ffffff");
-    const cx2=px+Math.cos(ang+2.2)*r*.55,cy2=py+Math.sin(ang+2.2)*r*.55;
-    ell(cx2,cy2,r*.2,r*.13,"rgba(255,120,150,.55)",ang);
-  }
-  /* name label in 2-player games — plain player names only,
-     autopilot never shows here */
-  if(MZ.players>1&&!dying){
-    const label=teal?MZ.name2:MZ.name1;
-    if(label){
-      ctx.font="900 "+Math.round(clamp(cell*.34,11,19))+"px system-ui";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      const tw=ctx.measureText(label).width;
-      /* keep the label inside the maze: clamped sideways at the
-         edge corridors, and flipped below Chomp on the top row
-         instead of riding up into the HUD */
-      let lx=px,ly=py-cell*.78;
-      if(ox!=null){
-        lx=clamp(px,ox+tw/2+10,ox+mw-tw/2-10);
-        if(ly-cell*.24<oy)ly=py+cell*.78;
-        if(ly+cell*.24>oy+mh)ly=py-cell*.78;
-      }
-      ctx.fillStyle="rgba(8,10,32,.72)";
-      ctx.beginPath();
-      ctx.roundRect(lx-tw/2-8,ly-cell*.
+  ctx.arc(px,py,r,ang+half,ang+Math.

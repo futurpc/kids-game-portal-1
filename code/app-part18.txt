@@ -1,4 +1,603 @@
-l(37,4,"Y","I");crystal(40,6);oreWall(43,4,"H","I");
+PN.totalWrong++;PN.help=true;
+    if(el){el.classList.remove("wrong");void el.offsetWidth;
+      el.classList.add("wrong");
+      setTimeout(()=>el.classList.remove("wrong"),470);}
+    if(navigator.vibrate)try{navigator.vibrate(35);}catch(e){}
+    pianoFeedback("🎵 That was "+(info.label||id.replace("#","♯"))+
+      " — find "+PIANO_BY_ID[want.id].label+"! 👆",true);
+    renderPianoStaff();refreshPianoKeys(); /* the glow returns */
+  }
+}
+function pianoMelodyDone(){
+  PN.celebrating=true;
+  const len=pianoMelody().notes.length;
+  PN.totalNotes+=len;
+  const melodyStars=PN.melodyWrong<=Math.max(1,len*.1)?3:
+    PN.melodyWrong<=len*.3?2:1;
+  /* save the inside-the-level progress right away (not for
+     replays of a finished level, Gosha test runs, or shots) */
+  if(!PN.replay&&!allOpen()&&!SHOT){
+    pianoProgress[level]={done:PN.qIndex+1,wrong:PN.totalWrong,
+      notes:PN.totalNotes};
+    saveProgress();
+  }
+  renderPianoDots();renderPianoStaff();refreshPianoKeys();pianoHud();
+  const total=pianoMelodyTotal(level);
+  pianoFeedback("⭐".repeat(melodyStars)+" "+pianoMelody().title+
+    " — melody "+(PN.qIndex+1)+" of "+total+" done! "+
+    EDU_PRAISE[mathRand(0,EDU_PRAISE.length-1)]+
+    ((PN.qIndex+1)%10===0&&PN.qIndex+1<total
+      ?" 🎉 "+(PN.qIndex+1)+" of "+total+" — milestone!":""));
+  spawnPianoConfetti(viewW/2,viewH*.4,44,false);
+  const token=PN.token;
+  const advance=()=>{
+    if(token!==PN.token||view!=="game"||active!=="piano")return;
+    if(mode==="paused"){setTimeout(advance,600);return;}
+    if(mode!=="playing")return;
+    if(PN.qIndex+1>=pianoMelodyTotal(level))finishPiano();
+    else loadPianoMelody(PN.qIndex+1);
+  };
+  setTimeout(advance,mathReduced()?800:1750);
+}
+function finishPiano(){
+  PN.celebrating=true;
+  renderPianoDots();renderPianoStaff();refreshPianoKeys();
+  $("pianoPrompt").textContent="🎹 All "+pianoMelodyTotal(level)+" melodies played! 🎉";
+  pianoFeedback(level>=5
+    ?"🌟 You are a Piano Star, Simon! 🌟"
+    :"🎉 Level complete — the next level is open!");
+  spawnPianoConfetti(viewW/2,viewH*.3,72,true);
+  const ratio=PN.totalNotes?PN.totalWrong/PN.totalNotes:0;
+  const starsEarned=ratio<=.1?3:ratio<=.28?2:1;
+  const detail="You played <b>"+pianoMelodyTotal(level)+" melodies</b> on the piano! 🎹"+
+    "<br>Wrong taps: <b>"+PN.totalWrong+"</b>"+
+    (PN.totalWrong===0?" — not a single one, amazing! 🌟":"");
+  const token=PN.token;
+  setTimeout(()=>{
+    if(token!==PN.token||view!=="game"||active!=="piano")return;
+    levelCleared(starsEarned,detail);
+  },mathReduced()?800:1950);
+}
+function stopPianoListen(){
+  PN.listenToken++;
+  if(!PN.listening)return;
+  PN.listening=false;PN.listenIndex=-1;
+  const btn=$("pianoListen");btn.disabled=false;
+  btn.textContent="▶ Listen first";
+  if(active==="piano"){renderPianoStaff();refreshPianoKeys();}
+}
+function pianoListen(){
+  if(!pianoEditable())return;
+  if(!soundOn){
+    /* respect the mute, but prompt: a piano must be heard */
+    PN.pendingListen=true;
+    refreshPianoSound();
+    pianoFeedback("🔇 Turn the sound ON to hear the melody! 🔊",true);
+    const b=$("pianoSound");
+    b.style.animation="none";void b.offsetWidth;b.style.animation="";
+    return;
+  }
+  PN.listening=true;PN.listenIndex=-1;
+  const btn=$("pianoListen");btn.disabled=true;
+  btn.textContent="🎵 Listening…";
+  pianoFeedback("👂 Listen… then you play it!");
+  const token=++PN.listenToken,notes=pianoMelody().notes,
+        tempo=PIANO_LEVELS[level-1].tempo;
+  const step=i=>{
+    if(token!==PN.listenToken||view!=="game"||active!=="piano"||
+       mode!=="playing"){stopPianoListen();return;}
+    if(i>=notes.length){
+      PN.listening=false;PN.listenIndex=-1;
+      btn.disabled=false;btn.textContent="▶ Listen first";
+      pianoFeedback("🎹 Now you play it! Tap the glowing key!");
+      renderPianoStaff();refreshPianoKeys();
+      return;
+    }
+    PN.listenIndex=i;
+    pianoTone(PIANO_BY_ID[notes[i].id].freq,
+      Math.max(.5,notes[i].beats*tempo/1000*.95));
+    renderPianoStaff();refreshPianoKeys();
+    setTimeout(()=>step(i+1),notes[i].beats*tempo);
+  };
+  step(0);
+}
+$("pianoListen").addEventListener("click",pianoListen);
+$("pianoSound").addEventListener("click",()=>{
+  soundOn=true;
+  try{if(!SHOT)localStorage.setItem(SOUND_KEY,"on");}catch(e){}
+  syncSoundButtons();refreshPianoSound();
+  pianoTone(PIANO_BY_ID.C.freq,1.1);
+  pianoFeedback("🔊 Sound on! Now the piano can sing! 🎹");
+  if(PN.pendingListen){PN.pendingListen=false;
+    setTimeout(pianoListen,450);}
+});
+function updatePiano(dt){
+  if(PN.celebrating&&PN.qIndex>=pianoMelodyTotal(level)-1&&Math.random()<dt*7)
+    spawnPianoConfetti(viewW/2,0,10,true);
+  for(const c of PN.confetti){
+    c.t+=dt;c.vy+=430*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;
+    c.vx*=(1-dt*.7);
+  }
+  PN.confetti=PN.confetti.filter(c=>c.t<c.life&&c.y<viewH+40);
+}
+function drawPiano(t){
+  ctx.setTransform(viewScale,0,0,viewScale,0,0);
+  ctx.fillStyle=vgrad(0,0,viewH,[[0,"#1d1145"],[.55,"#3a1a6e"],[1,"#5b2a8f"]]);
+  ctx.fillRect(0,0,viewW,viewH);
+  /* spotlights */
+  for(const fx of[.22,.5,.78]){
+    ctx.fillStyle="rgba(255,233,160,.10)";
+    ctx.beginPath();ctx.moveTo(viewW*fx,-10);
+    ctx.lineTo(viewW*(fx-.17),viewH*.96);
+    ctx.lineTo(viewW*(fx+.17),viewH*.96);ctx.closePath();ctx.fill();
+    ell(viewW*fx,viewH*.94,viewW*.15,26,"rgba(255,233,160,.13)");
+  }
+  /* curtains */
+  for(const side of[0,1]){
+    for(let i=0;i<5;i++){
+      const x=side?viewW-i*26-14:i*26+14;
+      ctx.fillStyle=i%2?"rgba(122,26,60,.85)":"rgba(160,32,72,.9)";
+      ctx.beginPath();
+      ctx.ellipse(x,viewH*.42,17,viewH*.46,0,0,6.29);ctx.fill();
+    }
+  }
+  /* floating music notes */
+  ctx.textAlign="center";
+  for(let i=0;i<16;i++){
+    const nx=(h1(i*61+level)*.92+.04)*viewW;
+    const ny=viewH*.08+((h1(i*37)*viewH*.7+
+      (mathReduced()?0:t*(9+i%4*3)))%(viewH*.72));
+    ctx.globalAlpha=.28+.4*h1(i*23);
+    ctx.fillStyle=i%3?"#ffe9a8":"#ffb8d9";
+    ctx.font="900 "+(22+h1(i*17)*26)+"px system-ui,sans-serif";
+    ctx.fillText(i%2?"♪":"♩",nx,ny);
+  }
+  ctx.globalAlpha=1;
+  /* stage floor */
+  ell(viewW*.5,viewH*1.04,viewW*.62,viewH*.17,"rgba(58,32,18,.9)");
+  ell(viewW*.5,viewH*1.02,viewW*.58,viewH*.15,"rgba(96,58,30,.9)");
+  for(const c of PN.confetti){
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
+    ctx.globalAlpha=clamp(1-c.t/c.life,0,1);
+    ctx.fillStyle=c.color;ctx.fillRect(-c.size/2,-c.size/3,c.size,c.size*.66);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  ctx.setTransform(1,0,0,1,0,0);
+}
+/* Screenshot mode for Piano Practice: second melody, a few
+   notes already played green, the current note gold (with its
+   key glowing — or, on level 5, a hidden "?" note with no
+   glow, showing the reading challenge). No progress writes. */
+function startShotPiano(){
+  active="piano";level=SHOT.level;elapsed=0;mode="intro";
+  $("gameTitle").textContent=GAMES.piano.title;
+  $("gameSub").textContent="Level "+level;
+  cv.style.display="block";
+  $("memory").classList.remove("show");
+  $("math").classList.remove("show");
+  $("edu").classList.remove("show");
+  $("coder").classList.remove("show");
+  $("water").classList.remove("show");
+  $("piano").classList.add("show");
+  $("padPlatform").classList.remove("show");
+  $("padCube").classList.remove("show");
+  $("padSnake").classList.remove("show");
+  $("enterBtn").classList.remove("show");
+  $("gameView").classList.add("immersive","edu");
+  hideOverlay();hideUpdatePop();
+  document.title=GAMES.piano.title+" — Level "+level+" · "+
+    GAMES.piano.names[level-1]+" (screenshot)";
+  showView("game");
+  resizeCanvas();
+  resetPiano();
+  loadPianoMelody(1);
+  PN.noteIndex=level>=5?3:2; /* level 5: note 4 hides its glow */
+  renderPianoDots();renderPianoStaff();refreshPianoKeys();pianoHud();
+  pianoFeedback(level>=5
+    ?"🤫 No glowing key — read the staff! 👀"
+    :"👆 Tap the glowing key to play the gold note! 🎹");
+  drawActive(performance.now()/1000);
+}
+/* small hook so melodies can be checked and bot-played */
+window.__gamePortalPiano={levels:PIANO_LEVELS,
+  hidden:(l,m)=>[...pianoHiddenSet(l-1,PIANO_LEVELS[l-1].melodies[m])],
+  state:()=>({game:active,level,qIndex:PN.qIndex,
+    noteIndex:PN.noteIndex,hidden:[...PN.hidden],help:PN.help,
+    listening:PN.listening,celebrating:PN.celebrating,
+    totalWrong:PN.totalWrong,totalNotes:PN.totalNotes,
+    current:PN.noteIndex<pianoMelody().notes.length
+      ?pianoCurrent().id:null,
+    title:pianoMelody().title})};
+
+
+/* ================================================================
+   GAME 10 — CUBE BUILDER (original voxel mine & build adventure)
+   A chunky 2.5D block world: mine blocks into your inventory,
+   build bridges and pillars to reach places jumping can't,
+   collect crystals and reach the flag / portal. Levels 6-10
+   add climbable vines (hold jump), swimmable water (hold jump
+   to swim up, down to dive), diamond ore and emerald ore to
+   mine (the diamond count gates the flag, so mining is
+   required, and every level needs building too), flying ember
+   sprites and pufferfish. Levels 11-16 are the New Year /
+   Ded Moroz levels: a snowy izba village with a decorated
+   yolka, Snegurochka's ice palace, a fireworks night with
+   a midnight clock tower and a reindeer sleigh, a giant
+   yolka to climb by its garland vine, Ded Moroz's toy
+   workshop, and a midnight fireworks town; gift boxes
+   (mineable H blocks and floating gifts) count with
+   diamonds toward the flag, snowmen patrol, and every
+   level still needs mining and building. Same play-pass
+   dependency as the other fun games (level 1 open, previous
+   level + 2 🎟️ unlock-and-play, 1 🎟️ per replay) — that all
+   lives in the shared progression code above; this section is
+   only the game itself. All art is original canvas drawing.
+   Screenshot mode: ?shot=1&game=cube&level=N (clean scene,
+   frozen, writes nothing).
+   ================================================================ */
+/* CUBE-BEGIN */
+const CTS=48,CROWS=14;
+const CB={x:0,y:0,w:34,h:44,vx:0,vy:0,face:1,ground:false,coyote:0,jumpBuf:0,
+  lives:3,score:0,inv:0,crystals:0,need:3,totalCrystals:0,par:90,
+  grid:[],cols:54,crystalList:[],enemies:[],signs:[],decor:[],
+  flag:{col:50,row:11,kind:"flag"},checkpoint:{x:0,y:0},checkCol:-1,
+  cam:0,camY:0,invT:0,time:0,particles:[],mining:null,mineHeld:false,
+  emeralds:0,gifts:0,swim:false,climb:false,wasWater:false,
+  buildHeld:false,buildCd:0,toast:null,toastCd:0,won:false,theme:0,
+  slippery:false,runPh:0,hudCache:"",flagHintCd:0};
+const CUBE_THEMES=[
+  {sky:["#3fa9e8","#8fd4f7","#dff6ff"],far:"#6fae7d",farD:"#4d8a5c",sun:"#ffe27a",
+   cloud:"#ffffff",night:false,amb:"leaf"},
+  {sky:["#f2a65a","#ffc98a","#ffe9c4"],far:"#d99a55",farD:"#b97635",sun:"#fff3c4",
+   cloud:"#fff1dc",night:false,amb:"sand"},
+  {sky:["#7ab8e8","#bfe3f7","#eef9ff"],far:"#a8c8e0",farD:"#7fa8c8",sun:"#fffbe0",
+   cloud:"#ffffff",night:false,amb:"snow"},
+  {sky:["#2b2140","#5c2e4a","#a84a3a"],far:"#4a2c3a",farD:"#331c28",sun:"#ffb35c",
+   cloud:"#6e4458",night:true,amb:"ember"},
+  {sky:["#4a6ae8","#8ab8f7","#d8f0ff"],far:"#7a9ae0",farD:"#5577c8",sun:"#ffe98a",
+   cloud:"#ffffff",night:false,amb:"star"},
+  {sky:["#2f9e6e","#7ed9a7","#e2f7d8"],far:"#2f7a4a",farD:"#1d5c35",sun:"#fff3c4",
+   cloud:"#eafff2",night:false,amb:"leaf"},              /* 6 jungle */
+  {sky:["#1d7ab8","#4ab8e0","#d8f6ff"],far:"#2f8f8a",farD:"#1d6660",sun:"#fffbe0",
+   cloud:"#ffffff",night:false,amb:"bubble"},            /* 7 ocean */
+  {sky:["#2b0f14","#6e1d24","#c94a2e"],far:"#4a1a16",farD:"#33100c",sun:"#ffb35c",
+   cloud:"#6e3a34",night:true,amb:"ember"},              /* 8 ember fortress */
+  {sky:["#14082b","#3a1d66","#7a3a9e"],far:"#2b1450",farD:"#1d0d38",sun:"#e8d8ff",
+   cloud:"#4a2a7a",night:true,amb:"star"},               /* 9 void islands */
+  {sky:["#3a6ae8","#a8c8f7","#ffe9f2"],far:"#7a9ac8",farD:"#5577a8",sun:"#ffe98a",
+   cloud:"#ffffff",night:false,amb:"snow"},              /* 10 diamond mountain */
+  {sky:["#2a4a8f","#6a9ad8","#f2d8b8"],far:"#4a6a9a",farD:"#33507a",sun:"#ffd9a0",
+   cloud:"#e8f0fa",night:false,amb:"snow"},              /* 11 ded moroz village dusk */
+  {sky:["#7ad9f2","#c9f2ff","#ffffff"],far:"#a8d8ee",farD:"#7ab8d9",sun:"#fffbe0",
+   cloud:"#ffffff",night:false,amb:"snow"},              /* 12 ice palace */
+  {sky:["#0d1030","#232a5e","#4a3a7a"],far:"#2a2f5e",farD:"#1a1e42",sun:"#f2f6ff",
+   cloud:"#3a4070",night:true,amb:"snow"},                /* 13 new year night */
+  {sky:["#123a5e","#2a6a8f","#bfe8d8"],far:"#1d5c4a",farD:"#123f33",sun:"#ffe9c4",
+   cloud:"#dceef5",night:true,amb:"snow"},                /* 14 yolka forest dusk */
+  {sky:["#3a2a5e","#8f5a7a","#f2c98a"],far:"#5c3a5e",farD:"#3f2745",sun:"#ffd9a0",
+   cloud:"#f2d8e0",night:false,amb:"snow"},               /* 15 workshop amber dusk */
+  {sky:["#080a2a","#1a245e","#3a2a6e"],far:"#232a5e",farD:"#141a42",sun:"#f2f6ff",
+   cloud:"#2a3066",night:true,amb:"snow"}                 /* 16 midnight town */
+];
+/* J mossy temple stone · M sea stone · R ember rock ·
+   C twilight stem · Q glow block · Y diamond ore ·
+   F emerald ore · V vine (climb, not solid) · ~ water (swim) */
+const CUBE_SOLID=new Set(["G","D","S","W","P","A","T","N","I","B","X","E","O",
+  "J","M","R","C","Q","Y","F","H","U"]);
+const CUBE_MINEABLE=new Set(["G","D","S","W","P","A","T","N","I","B","E","O",
+  "J","M","R","C","Q","Y","F","H","U"]);
+const CUBE_HARD={G:.32,D:.32,A:.3,N:.3,E:.25,W:.45,P:.4,T:.5,I:.4,S:.65,B:.65,O:.7,
+  J:.55,M:.55,R:.5,C:.4,Q:.45,Y:.8,F:.8,H:.5,U:.35};
+const CUBE_COLORS={
+  G:{top:"#58c95c",topD:"#2f9440",body:"#96601f",bodyD:"#6e451e",dot:"#7c4c18"},
+  D:{top:"#a8662c",topD:"#7c4c18",body:"#96601f",bodyD:"#6e451e",dot:"#5d3410"},
+  S:{top:"#a8b0ba",topD:"#7d858f",body:"#8a929c",bodyD:"#646c76",dot:"#565e68"},
+  W:{top:"#c98a4a",topD:"#96601f",body:"#7c5527",bodyD:"#54320f",dot:"#4a2808"},
+  P:{top:"#e0aa5e",topD:"#b97635",body:"#c98a4a",bodyD:"#96601f",dot:"#7c5527"},
+  A:{top:"#ffe9a8",topD:"#e8c96e",body:"#f2d98a",bodyD:"#d9b95c",dot:"#c9a84a"},
+  T:{top:"#f2dc9e",topD:"#d9b95c",body:"#e8cc82",bodyD:"#c9a84a",dot:"#a8883a"},
+  N:{top:"#ffffff",topD:"#cfe8f7",body:"#e8f4fc",bodyD:"#b8d8ee",dot:"#9cc4e0"},
+  I:{top:"#c9f2ff",topD:"#7ad9f2",body:"#9ae6f7",bodyD:"#4ab8d9",dot:"#2f8ab8"},
+  B:{top:"#c95a4a",topD:"#9c3a2e",body:"#b04a3a",bodyD:"#7c2e24",dot:"#5c1f18"},
+  X:{top:"#565e68",topD:"#363c44",body:"#454c56",bodyD:"#2c3138",dot:"#1d2126"},
+  E:{top:"#57c25e",topD:"#2f7a35",body:"#3d9e42",bodyD:"#256b2c",dot:"#1d5c27"},
+  O:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#4a5058"},
+  L:{top:"#ffb35c",topD:"#f5760a",body:"#e85a06",bodyD:"#b83a06",dot:"#ffd76e"},
+  J:{top:"#57c25e",topD:"#2f7a35",body:"#7a7f6a",bodyD:"#565b47",dot:"#3d9e42"},
+  M:{top:"#7ae0d4",topD:"#35a7a0",body:"#2f8f8a",bodyD:"#1d6660",dot:"#a8f2e8"},
+  R:{top:"#8a3a2e",topD:"#66281f",body:"#6e2a24",bodyD:"#4a1a16",dot:"#ffb35c"},
+  C:{top:"#c95ad9",topD:"#9c35b0",body:"#7a3a8f",bodyD:"#552664",dot:"#e8a6f2"},
+  Q:{top:"#ffe98a",topD:"#f2c94a",body:"#e8a83c",bodyD:"#b8761d",dot:"#fff3c4"},
+  Y:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#3dc9f2"},
+  F:{top:"#8a929c",topD:"#646c76",body:"#7d858f",bodyD:"#565e68",dot:"#2fd66f"},
+  H:{top:"#e83a30",topD:"#b8202a",body:"#d92b3a",bodyD:"#a81c2c",dot:"#ffd76e"},
+  U:{top:"#2f9e4f",topD:"#1d7a35",body:"#256b3a",bodyD:"#175c2c",dot:"#ff8ab0"},
+  V:{top:"#57c25e",topD:"#2f7a35",body:"#3d9e42",bodyD:"#256b2c",dot:"#7ed957"},
+  "~":{top:"#7ad9f7",topD:"#3dc9f2",body:"#2f9be8",bodyD:"#1760b8",dot:"#c9f6ff"}
+};
+function cubeHash(x,y){let h=(x*73856093)^(y*19349663);h=(h^(h>>13))*1274126177;
+  return ((h^(h>>16))>>>0)/4294967295;}
+function cubeCell(cx,cy){
+  if(cy<0||cy>=CROWS)return "."; /* open sky below: falling hurts */
+  if(cx<0||cx>=CB.cols)return "X";
+  return CB.grid[cy][cx];
+}
+function cubeSolidAtPx(px,py){
+  return CUBE_SOLID.has(cubeCell(Math.floor(px/CTS),Math.floor(py/CTS)));
+}
+/* is the hero's body overlapping a cell of this kind (water,
+   vines)? Shrunk box so brushing the edge doesn't count. */
+function cubeHeroIn(ch){
+  const x0=Math.floor((CB.x+6)/CTS),x1=Math.floor((CB.x+CB.w-6)/CTS);
+  const y0=Math.floor((CB.y+6)/CTS),y1=Math.floor((CB.y+CB.h-4)/CTS);
+  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
+    if(cubeCell(cx,cy)===ch)return true;
+  return false;
+}
+function cubeBuildLevel(l){
+  const defs=[null,
+    {cols:54,theme:0,need:3,par:90,startInv:5,startCol:2,flagCol:50,flagRow:11},
+    {cols:58,theme:1,need:3,par:110,startInv:11,startCol:2,flagCol:55,flagRow:11},
+    {cols:60,theme:2,need:3,par:110,startInv:5,startCol:2,flagCol:57,flagRow:11},
+    {cols:62,theme:3,need:4,par:130,startInv:14,startCol:2,flagCol:52,flagRow:6},
+    {cols:64,theme:4,need:4,par:140,startInv:16,startCol:2,flagCol:60,flagRow:8,portal:true},
+    {cols:66,theme:5,need:5,par:150,startInv:8,startCol:2,flagCol:63,flagRow:11},
+    {cols:68,theme:6,need:6,par:160,startInv:6,startCol:2,flagCol:65,flagRow:6},
+    {cols:68,theme:7,need:5,par:170,startInv:16,startCol:2,flagCol:64,flagRow:11},
+    {cols:70,theme:8,need:6,par:180,startInv:18,startCol:2,flagCol:66,flagRow:8,portal:true},
+    {cols:72,theme:9,need:6,par:200,startInv:6,startCol:2,flagCol:69,flagRow:5},
+    {cols:70,theme:10,need:6,par:190,startInv:8,startCol:2,flagCol:67,flagRow:11},
+    {cols:72,theme:11,need:8,par:200,startInv:9,startCol:2,flagCol:69,flagRow:4},
+    {cols:74,theme:12,need:8,par:210,startInv:11,startCol:2,flagCol:71,flagRow:11},
+    {cols:72,theme:13,need:7,par:210,startInv:8,startCol:2,flagCol:70,flagRow:11},
+    {cols:74,theme:14,need:8,par:220,startInv:12,startCol:2,flagCol:71,flagRow:11},
+    {cols:76,theme:15,need:9,par:230,startInv:11,startCol:2,flagCol:73,flagRow:11}
+  ];
+  const d=defs[l];
+  CB.cols=d.cols;CB.theme=d.theme;CB.need=d.need;CB.par=d.par;
+  CB.inv=d.startInv;CB.slippery=(l===3||l>=11);
+  CB.grid=Array.from({length:CROWS},()=>Array(d.cols).fill("."));
+  CB.crystalList=[];CB.enemies=[];CB.signs=[];CB.decor=[];
+  const set=(x,y,ch)=>{if(x>=0&&x<d.cols&&y>=0&&y<CROWS)CB.grid[y][x]=ch;};
+  const rect=(x,y,w,h,ch)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,ch);};
+  const ground=(x0,x1,top,under)=>{rect(x0,11,x1-x0+1,1,top);rect(x0,12,x1-x0+1,2,under);};
+  const crystal=(x,y,kind)=>CB.crystalList.push({cx:x,cy:y,got:false,kind:kind||"crystal",ph:cubeHash(x,y)*6.28});
+  const gift=(x,y)=>crystal(x,y,"gift");
+  const enemy=(x,row,type)=>CB.enemies.push({x:x*CTS+7,y:row*CTS-36,w:34,h:36,
+    vx:0,vy:0,dir:-1,type:type||"slime",t:cubeHash(x,row)*2,dead:false,squash:0,
+    baseY:row*CTS-36});
+  const sign=(x,row,text)=>CB.signs.push({col:x,row:row,text:text});
+  const tree=(x,topRow)=>{CB.decor.push({kind:"tree",col:x,row:topRow});};
+  const island=(x0,x1,top,topCh,underCh)=>{rect(x0,top,x1-x0+1,1,topCh||"G");
+    rect(x0,top+1,x1-x0+1,2,underCh||"D");
+    set(x0,top+2,".");set(x1,top+2,".");};     /* tapered underside */
+  const vine=(x,y0,y1)=>{for(let y=y0;y<=y1;y++)set(x,y,"V");};
+  const water=(x0,x1,y0,y1)=>rect(x0,y0,x1-x0+1,y1-y0+1,"~");
+  /* a 3-high wall on a plateau (topRow+3) with ore at feet
+     height: mine through it for the diamond / emerald */
+  const oreWall=(x,topRow,oreCh,wallCh)=>{
+    rect(x,topRow,1,3,wallCh);set(x,topRow+2,oreCh);};
+  if(l===1){ /* Green Meadow — learn to mine, then build up the cliff */
+    ground(0,53,"G","D");
+    rect(8,10,3,1,"D");set(9,9,"O");            /* crystal ore on a dirt mound */
+    sign(4,11,"⛏️ Mine blocks!");
+    tree(14,11);
+    set(11,10,"W");crystal(17,10);
+    enemy(20,11,"slime");
+    sign(23,11,"🧱 Build up!");
+    CB.checkpointCol=25;
+    rect(27,8,16,6,"S");rect(29,9,12,5,"X");rect(27,7,16,1,"G"); /* cliff */
+    crystal(32,6);crystal(36,6);
+    enemy(38,7,"grumb");
+    rect(43,8,1,6,"D");set(43,8,"G");rect(44,9,1,5,"D");set(44,9,"G");
+    rect(45,10,1,4,"D");set(45,10,"G");
+    crystal(47,10);tree(49,11);
+  }else if(l===2){ /* Desert Pyramid — bridge the pit, pillar up the pyramid */
+    ground(0,57,"A","T");
+    sign(4,11,"⛏️ Mine sand!");
+    CB.decor.push({kind:"cactus",col:12,row:11},{kind:"cactus",col:52,row:11});
+    crystal(15,10);enemy(18,11,"slime");
+    rect(21,9,3,2,"T");set(22,9,"O");           /* treasure ore in a sandstone block */
+    sign(20,11,"💎 Treasure!");
+    sign(25,11,"🌉 Build a bridge!");
+    CB.checkpointCol=25;
+    rect(27,11,6,2,".");                        /* sand pit (floor stays at row 13) */
+    CB.checkpointCol2=35;
+    /* pyramid: steps up, then a 4-high wall to build over, steps down */
+    const tops={36:10,37:9,38:8,39:4,40:4,41:4,42:4,43:4,44:4,
+                45:5,46:6,47:7,48:8,49:9,50:10};
+    for(const cx in tops){const top=tops[cx];
+      rect(+cx,top,1,14-top,"T");set(+cx,top,"A");}
+    rect(40,7,7,7,"X");                         /* solid core — no tunnelling */
+    crystal(41,3);enemy(43,4,"grumb");crystal(48,7);
+    enemy(54,11,"slime");
+  }else if(l===3){ /* Snowy Village — slippery ice, igloo, snowy cliff */
+    ground(0,59,"N","D");
+    sign(4,11,"⛏️ Mine snow!");
+    crystal(10,10);
+    CB.decor.push({kind:"pine",col:13,row:11},{kind:"pine",col:37,row:11});
+    rect(16,11,14,1,"I");                       /* frozen lake */
+    sign(15,11,"🧊 Slippery ice!");
+    crystal(22,10);enemy(26,11,"slime");
+    CB.decor.push({kind:"igloo",col:33,row:11},{kind:"house",col:40,row:11});
+    CB.checkpointCol=32;
+    sign(42,11,"🧱 Build up!");
+    rect(44,8,9,6,"S");rect(46,9,5,5,"X");rect(44,7,9,1,"N"); /* snowy cliff */
+    crystal(47,6);enemy(50,7,"grumb");
+    rect(53,8,1,6,"D");set(53,8,"N");rect(54,9,1,5,"D");set(54,9,"N");
+    rect(55,10,1,4,"D");set(55,10,"N");
+    crystal(56,10);
+  }else if(l===4){ /* Lava Castle — bridge the lava, pillar up the castle */
+    ground(0,61,"B","S");
+    sign(4,11,"⛏️ Mine stone!");
+    crystal(10,10);enemy(14,11,"grumb");
+    CB.decor.push({kind:"tower",col:6,row:11});
+    sign(18,11,"🌉 Bridge over lava!");
+    CB.checkpointCol=19;
+    rect(21,11,8,2,"L");rect(21,13,8,1,"X");    /* lava pool */
+    crystal(32,10);enemy(34,11,"slime");
+    set(38,10,"O");                             /* crystal ore by the castle */
+    sign(37,11,"🧱 Build up!");
+    rect(40,7,15,7,"B");rect(42,8,11,6,"X");rect(40,6,15,1,"S"); /* castle */
+    crystal(45,5);enemy(48,6,"grumb");crystal(50,5);
+    CB.decor.push({kind:"tower",col:53,row:6});
+  }else if(l===5){ /* Sky Islands — build bridges between floating islands */
+    island(0,11,11);island(17,28,10);island(34,45,9);island(51,63,8);
+    sign(4,11,"🌉 Build bridges!");
+    crystal(6,10);tree(9,11);
+    CB.checkpointCol=18;CB.checkpointCol2=35;CB.checkpointCol3=52;
+    set(20,9,"W");crystal(22,9);enemy(25,10,"slime");
+    crystal(39,8);enemy(40,9,"grumb");set(42,8,"O");
+    crystal(55,7);enemy(57,8,"slime");
+    sign(53,8,"🌀 The portal!");
+  }else if(l===6){ /* Jungle Temple — mine the temple, climb vines, bridge the pit */
+    ground(0,53,"G","D");ground(60,65,"G","D");rect(54,13,6,1,"D");
+    sign(4,11,"🌿 Jungle Temple!");
+    crystal(8,10);enemy(13,11,"slime");
+    CB.decor.push({kind:"jungle",col:15,row:11},{kind:"jungle",col:33,row:11},
+      {kind:"statue",col:21,row:8},{kind:"statue",col:46,row:5},
+      {kind:"jungle",col:61,row:11});
+    sign(17,11,"⛏️ Mine the temple!");
+    rect(18,10,1,4,"J");rect(19,9,1,5,"J");            /* temple steps */
+    rect(20,8,11,6,"J");rect(22,9,7,5,"X");            /* plateau, solid core */
+    oreWall(24,5,"F","J");                              /* emerald in the wall */
+    crystal(26,6);
+    oreWall(28,5,"Y","J");                              /* diamond in the wall */
+    enemy(30,8,"grumb");
+    CB.checkpointCol=20;
+    sign(34,11,"🌿 Climb the vines!");
+    vine(37,5,10);
+    rect(38,5,11,9,"J");rect(40,6,7,8,"X");            /* vine tower */
+    set(42,4,"Y");crystal(45,3);enemy(47,5,"grumb");
+    CB.checkpointCol2=39;
+    rect(49,6,1,8,"J");rect(50,7,1,7,"J");rect(51,8,1,6,"J");
+    rect(52,9,1,5,"J");rect(53,10,1,4,"J");            /* steps down */
+    sign(51,8,"🌉 Bridge the pit!");
+    crystal(57,9);enemy(61,11,"slime");
+    CB.checkpointCol3=60;
+  }else if(l===7){ /* Ocean Monument — swim, dive for ore, build up the tower */
+    ground(0,13,"A","T");
+    sign(4,11,"🏊 Swim! Hold ▲");
+    crystal(7,10);enemy(11,11,"grumb");
+    CB.decor.push({kind:"palm",col:10,row:11},{kind:"kelp",col:17,row:11},
+      {kind:"coral",col:31,row:11},{kind:"kelp",col:53,row:11});
+    sign(12,11,"💎 Dive for diamonds!");
+    rect(14,11,20,1,"M");rect(14,12,20,2,"X");         /* sea floor */
+    water(14,33,8,10);
+    crystal(20,10);set(25,10,"Y");enemy(29,10,"puffer");
+    rect(34,10,1,4,"M");rect(35,9,1,5,"M");            /* monument steps */
+    rect(36,8,15,6,"M");rect(38,9,11,5,"X");
+    set(38,8,"Q");set(48,8,"Q");                       /* glow blocks */
+    sign(37,8,"⛏️ Sea-stone temple!");
+    oreWall(42,5,"Y","M");crystal(46,6);enemy(49,8,"grumb");
+    CB.checkpointCol=36;
+    rect(51,11,6,1,"M");rect(51,12,6,2,"X");           /* second pool */
+    water(51,56,9,10);crystal(53,9);
+    ground(57,58,"A","T");
+    sign(57,11,"🧱 Build up!");
+    CB.checkpointCol2=57;
+    rect(59,6,8,8,"M");rect(61,7,4,7,"X");             /* monument tower */
+    set(59,6,"Q");set(61,5,"Y");crystal(63,4);
+  }else if(l===8){ /* Ember Fortress — lava bridges, pillar up, ember sprites */
+    ground(0,17,"R","X");ground(26,67,"R","X");
+    rect(18,11,8,2,"L");rect(18,13,8,1,"X");           /* lava pool */
+    rect(54,11,6,2,"L");rect(54,13,6,1,"X");           /* second lava pool */
+    sign(4,11,"🔥 Ember Fortress!");
+    crystal(8,10);enemy(13,10,"ember");
+    sign(16,11,"🌉 Bridge the lava!");
+    crystal(21,9);
+    CB.checkpointCol=27;
+    sign(27,11,"🧱 Build up!");
+    rect(28,10,1,4,"B");rect(29,9,1,5,"B");            /* fortress steps */
+    rect(30,6,17,8,"B");rect(32,7,13,7,"X");           /* fortress, solid core */
+    set(32,6,"Q");set(44,6,"Q");
+    CB.checkpointCol2=31;
+    oreWall(36,3,"Y","B");crystal(40,4);enemy(43,5,"ember");
+    rect(47,7,1,7,"B");rect(48,8,1,6,"B");rect(49,9,1,5,"B");
+    rect(50,10,1,4,"B");                               /* steps down */
+    crystal(56,9);enemy(60,11,"grumb");set(62,10,"Y");
+    CB.checkpointCol3=60;
+  }else if(l===9){ /* Void Islands — long bridges, twilight trees, portal */
+    island(0,11,11,"C","S");island(18,29,10,"C","S");
+    island(36,47,9,"C","S");island(54,69,8,"C","S");
+    sign(4,11,"🌀 Void Islands!");
+    crystal(6,10);
+    CB.decor.push({kind:"chorus",col:9,row:11},{kind:"chorus",col:20,row:10},
+      {kind:"chorus",col:38,row:9},{kind:"chorus",col:56,row:8});
+    sign(10,11,"🌉 Build bridges!");
+    crystal(23,9);set(26,9,"Y");enemy(28,10,"grumb");
+    CB.checkpointCol=19;
+    crystal(41,8);set(44,8,"Y");
+    CB.checkpointCol2=37;
+    enemy(58,7,"ember");crystal(61,7);set(64,7,"Y");
+    CB.checkpointCol3=55;
+    sign(57,8,"🌀 The portal!");
+  }else if(l===10){ /* Diamond Mountain — crevasse bridge, vine cliff, summit wall */
+    ground(0,16,"G","D");rect(17,13,6,1,"S");          /* crevasse */
+    sign(4,11,"💎 Diamond Mountain!");
+    crystal(8,10);set(11,10,"Y");enemy(13,11,"slime");
+    CB.decor.push({kind:"pine",col:15,row:11},{kind:"pine",col:28,row:6},
+      {kind:"spire",col:60,row:5},{kind:"spire",col:70,row:5});
+    sign(14,11,"🌉 Bridge the gap!");
+    crystal(19,9);
+    rect(23,10,1,4,"S");rect(24,9,1,5,"S");rect(25,8,1,6,"S");
+    rect(26,7,1,7,"S");                                /* mountain steps */
+    rect(27,6,10,8,"S");rect(29,7,6,7,"X");rect(27,6,10,1,"N");
+    crystal(31,4);enemy(34,6,"grumb");
+    CB.checkpointCol=27;
+    rect(37,7,1,7,"S");rect(38,8,1,6,"S");rect(39,9,1,5,"S");
+    ground(40,43,"G","D");
+    sign(41,11,"🌿 Climb the vines!");
+    vine(43,3,10);
+    rect(44,3,13,11,"S");rect(46,4,9,10,"X");rect(44,3,13,1,"N");
+    CB.checkpointCol2=45;
+    oreWall(50,0,"Y","S");crystal(53,1);enemy(55,2,"ember");
+    rect(57,4,1,10,"S");                               /* step to the summit */
+    rect(58,5,14,9,"S");rect(60,6,10,8,"X");rect(58,5,14,1,"N");
+    crystal(62,3);set(65,4,"Y");enemy(67,5,"grumb");
+    CB.checkpointCol3=59;
+  }else if(l===11){ /* Ded Moroz Village — izba, yolka, frozen pond,
+       pillar up the village hill, bridge the snow pit. Floating
+       4 + mineable 3 (gift, diamond, gift) = 7, need 6: mining
+       and building are both required. */
+    ground(0,69,"N","D");
+    sign(4,11,"🎄 Ded Moroz Village!");
+    gift(6,10);crystal(13,10);enemy(15,11,"snowman");
+    CB.decor.push({kind:"pine",col:5,row:11},{kind:"izba",col:10,row:11},
+      {kind:"yolka",col:18,row:11},{kind:"dedmoroz",col:21,row:11});
+    rect(23,11,7,1,"I");                         /* frozen pond */
+    sign(22,11,"🧊 Frozen pond!");
+    rect(31,10,3,1,"N");set(32,9,"H");           /* gift box on a snow mound */
+    sign(34,11,"🧱 Build up!");
+    rect(36,8,14,6,"W");rect(38,9,10,5,"X");rect(36,7,14,1,"N"); /* village hill */
+    CB.checkpointCol=37;
+    oreWall(40,4,"Y","W");crystal(43,6);oreWall(46,4,"H","W");
+    enemy(48,7,"snowman");
+    rect(50,8,1,6,"D");set(50,8,"N");rect(51,9,1,5,"D");set(51,9,"N");
+    rect(52,10,1,4,"D");set(52,10,"N");          /* steps down */
+    CB.checkpointCol2=53;
+    sign(54,11,"🌉 Bridge the pit!");
+    rect(55,11,6,2,".");rect(55,13,6,1,"S");     /* snow pit */
+    gift(57,9);
+    enemy(62,11,"snowman");
+    CB.decor.push({kind:"yolka",col:64,row:11},{kind:"pine",col:68,row:11});
+  }else if(l===12){ /* Snegurochka Ice Palace — bridge the moat,
+       mine the palace walls, climb garland vines to the roof.
+       Floating 6 + mineable 4 = 10, need 8. */
+    ground(0,71,"N","D");
+    sign(4,11,"❄️ Ice Palace!");
+    crystal(7,10);gift(14,10);enemy(19,11,"snowman");
+    CB.decor.push({kind:"icepalace",col:12,row:11},
+      {kind:"snegurochka",col:17,row:11},{kind:"pine",col:21,row:11});
+    sign(22,11,"🌉 Bridge the moat!");
+    rect(23,11,6,1,".");rect(23,12,6,1,"~");rect(23,13,6,1,"I"); /* moat */
+    crystal(25,9);
+    CB.checkpointCol=29;
+    rect(31,10,1,4,"I");rect(32,9,1,5,"I");      /* palace steps */
+    rect(33,8,16,6,"I");rect(35,9,12,5,"X");rect(33,7,16,1,"N");
+    CB.checkpointCol2=34;
+    oreWall(37,4,"Y","I");crystal(40,6);oreWall(43,4,"H","I");
     enemy(45,7,"snowman");
     CB.decor.push({kind:"snegurochka",col:47,row:7});
     rect(49,8,1,6,"I");rect(50,9,1,5,"I");rect(51,10,1,4,"I"); /* steps down */
@@ -9,7 +608,7 @@ l(37,4,"Y","I");crystal(40,6);oreWall(43,4,"H","I");
     CB.checkpointCol3=56;
     oreWall(60,1,"Y","I");crystal(63,3);enemy(65,4,"snowman");gift(66,3);
     CB.decor.push({kind:"spire",col:70,row:4});
-  }else{ /* New Year Night — fireworks, clock tower, bridge + pillar,
+  }else if(l===13){ /* New Year Night — fireworks, clock tower, bridge + pillar,
        ice lake, Ded Moroz sleigh at the flag. Floating 6 +
        mineable 3 = 9, need 8: mining and building required. */
     ground(0,73,"N","D");
@@ -34,6 +633,92 @@ l(37,4,"Y","I");crystal(40,6);oreWall(43,4,"H","I");
     CB.checkpointCol3=62;
     CB.decor.push({kind:"yolka",col:63,row:11},{kind:"sleigh",col:67,row:11});
     gift(69,10);
+  }else if(l===14){ /* Yolka Forest — frozen pond, garland-vine
+       climb up the giant decorated yolka to its branch platform,
+       mine the branch walls, bridge the snow pit. Floating 5 +
+       mineable 3 = 8, need 7: mining and building required. */
+    ground(0,71,"N","D");
+    sign(4,11,"🌲 Yolka Forest!");
+    gift(6,10);crystal(13,10);enemy(16,11,"snowman");
+    CB.decor.push({kind:"pine",col:5,row:11},{kind:"yolka",col:10,row:11},
+      {kind:"pine",col:20,row:11},{kind:"giantyolka",col:45,row:11});
+    rect(22,11,7,1,"I");                         /* frozen pond */
+    sign(21,11,"🧊 Frozen pond!");
+    rect(31,10,3,1,"N");set(32,9,"H");           /* gift box on a snow mound */
+    sign(35,11,"🌿 Climb the yolka!");
+    vine(40,7,10);                               /* garland vine up the trunk */
+    rect(44,8,3,6,"W");set(45,10,"X");           /* giant trunk (blocks the path) */
+    rect(41,7,10,1,"U");                         /* branch platform */
+    CB.checkpointCol=42;
+    oreWall(43,4,"Y","U");crystal(46,6);oreWall(48,4,"H","U");
+    enemy(50,7,"snowman");
+    rect(51,8,1,6,"U");set(51,8,"N");rect(52,9,1,5,"U");set(52,9,"N");
+    rect(53,10,1,4,"U");set(53,10,"N");          /* branch steps down */
+    CB.checkpointCol2=55;
+    sign(55,11,"🌉 Bridge the pit!");
+    rect(57,11,6,2,".");rect(57,13,6,1,"S");     /* snow pit */
+    gift(59,9);
+    enemy(65,11,"snowman");gift(67,10);
+    CB.checkpointCol3=64;
+    CB.decor.push({kind:"yolka",col:68,row:11},{kind:"pine",col:71,row:11});
+  }else if(l===15){ /* Ded Moroz Workshop — bridge the icy stream,
+       pillar up to the workshop roof, mine the roof walls for
+       gifts and diamonds, bridge the snow pit. Floating 6 +
+       mineable 4 = 10, need 8: mining and building required. */
+    ground(0,73,"N","D");
+    sign(4,11,"🎁 Ded Moroz Workshop!");
+    gift(6,10);crystal(13,10);
+    CB.decor.push({kind:"pine",col:5,row:11},{kind:"workshop",col:12,row:11},
+      {kind:"dedmoroz",col:20,row:11});
+    rect(23,10,3,1,"N");set(24,9,"H");           /* gift box on a snow mound */
+    sign(27,11,"🌉 Bridge the stream!");
+    rect(28,11,6,1,".");rect(28,12,6,1,"~");rect(28,13,6,1,"I"); /* icy stream */
+    crystal(30,9);
+    enemy(35,11,"snowman");
+    CB.checkpointCol=34;
+    sign(36,11,"🧱 Build up to the roof!");
+    rect(38,8,16,6,"W");rect(40,9,12,5,"X");rect(38,7,16,1,"N"); /* workshop roof */
+    CB.checkpointCol2=39;
+    oreWall(41,4,"Y","W");crystal(44,6);oreWall(47,4,"H","W");
+    enemy(50,7,"snowman");
+    CB.decor.push({kind:"toypile",col:52,row:7});
+    rect(54,8,1,6,"W");set(54,8,"N");rect(55,9,1,5,"W");set(55,9,"N");
+    rect(56,10,1,4,"W");set(56,10,"N");          /* steps down */
+    set(58,10,"H");                              /* gift box by the steps */
+    sign(59,11,"⛏️ Mine gifts!");
+    enemy(60,11,"snowman");
+    CB.checkpointCol3=59;
+    sign(62,11,"🌉 Bridge the pit!");
+    rect(63,11,5,2,".");rect(63,13,5,1,"S");     /* snow pit */
+    gift(65,9);gift(69,10);
+    CB.decor.push({kind:"giftstack",col:69,row:11},{kind:"pine",col:72,row:11});
+  }else{ /* Midnight Fireworks Town — clock striking twelve,
+       bridge the pit, pillar up the rooftops, mine the roof
+       walls, slide the ice lake to the sleigh. Floating 7 +
+       mineable 3 = 10, need 9: mining and building required. */
+    ground(0,75,"N","D");
+    sign(4,11,"🎆 Midnight Town!");
+    gift(6,10);crystal(12,10);enemy(15,11,"snowman");
+    CB.decor.push({kind:"townhouse",col:9,row:11},
+      {kind:"clocktower",col:19,row:11},{kind:"yolka",col:25,row:11});
+    rect(28,10,3,1,"N");set(29,9,"H");           /* gift box on a snow mound */
+    sign(31,11,"🌉 Bridge the pit!");
+    rect(32,11,6,2,".");rect(32,13,6,1,"S");     /* snow pit */
+    crystal(34,9);
+    CB.checkpointCol=39;
+    sign(40,11,"🧱 Build up!");
+    rect(42,8,14,6,"B");rect(44,9,10,5,"X");rect(42,7,14,1,"N"); /* town rooftops */
+    CB.checkpointCol2=43;
+    oreWall(45,4,"Y","B");crystal(48,6);gift(51,6);oreWall(52,4,"H","B");
+    enemy(54,7,"snowman");
+    CB.decor.push({kind:"townhouse",col:49,row:7});
+    rect(56,8,1,6,"B");set(56,8,"N");rect(57,9,1,5,"B");set(57,9,"N");
+    rect(58,10,1,4,"B");set(58,10,"N");          /* steps down */
+    sign(59,11,"🧊 Ice lake!");
+    rect(60,11,6,1,"I");gift(62,10);enemy(64,11,"snowman");
+    CB.checkpointCol3=67;
+    CB.decor.push({kind:"yolka",col:66,row:11},{kind:"sleigh",col:69,row:11});
+    gift(72,10);
   }
   CB.totalCrystals=CB.crystalList.length+
     CB.grid.flat().filter(c=>c==="O"||c==="Y"||c==="H").length;
@@ -518,6 +1203,18 @@ function cubeDrawBlock(cx,cy,ch,t){
     }
     ctx.fillStyle="rgba(255,255,255,.35)";
     ctx.beginPath();ctx.ellipse(x+14,y+12,5,3,-.6,0,6.29);ctx.fill();
+    if(CB.theme>=13){ /* garland baubles twinkling on the vine */
+      const cols=["#ff5a6e","#ffd76e","#7ae0ff","#ff8ab0"];
+      for(let i=0;i<3;i++){
+        const bx=x+10+cubeHash(cx*3+i,cy*7)*28;
+        const by=y+8+cubeHash(cx*7+i,cy*3)*32;
+        ctx.globalAlpha=.65+.35*Math.sin(t*4+i*2+cy);
+        ctx.fillStyle=cols[(cx+cy+i)%4];
+        ctx.beginPath();ctx.arc(bx,by,4.2,0,6.29);ctx.fill();
+        ctx.globalAlpha=1;ctx.fillStyle="rgba(255,255,255,.9)";
+        ctx.fillRect(bx-1.5,by-2.4,2.6,2.6);
+      }
+    }
     return;
   }
   if(ch==="L"){
@@ -718,662 +1415,4 @@ function cubeDrawHero(t){
   ctx.fillStyle="#ffcf9e";ctx.fillRect(-19,14-walk*.5,7,15);
   ctx.fillStyle="#c62820";ctx.fillRect(-19,12-walk*.5,7,7);
   /* head: blocky, teal cap */
-  ctx.fillStyle="#ffcf9e";ctx.fillRect(-13,-16,27,27);
-  ctx.fillStyle="rgba(0,0,0,.10)";ctx.fillRect(8,-16,6,27);
-  ctx.fillStyle="#14b8a6";ctx.fillRect(-14,-21,29,9);
-  ctx.fillRect(2,-14,17,5); /* cap brim */
-  ctx.fillStyle="#0d9488";ctx.fillRect(-14,-21,29,3);
-  /* face */
-  ctx.fillStyle="#232946";
-  ctx.fillRect(3,-6,4.5,6.5);ctx.fillRect(-7,-6,4.5,6.5);
-  ctx.fillStyle="#fff";ctx.fillRect(4.5,-5,1.8,1.8);ctx.fillRect(-5.5,-5,1.8,1.8);
-  ctx.strokeStyle="#8a5527";ctx.lineWidth=2.4;ctx.lineCap="round";
-  ctx.beginPath();ctx.arc(1,2,5,.25,Math.PI-.6);ctx.stroke();
-  ctx.fillStyle="rgba(255,120,130,.55)";
-  ctx.beginPath();ctx.arc(10,2,3.4,0,6.29);ctx.fill();
-  /* front arm + pickaxe (swings while mining) */
-  const swing=CB.mining?Math.sin(t*22)*.9:
-    CB.climb?-2.15+Math.sin(t*8)*.4:
-    CB.swim?Math.sin(t*9)*1.05:(CB.ground?walk*.04:-.5);
-  ctx.save();ctx.translate(13,15);ctx.rotate(-.35+swing);
-  ctx.fillStyle="#ffcf9e";ctx.fillRect(-3,0,7,15);
-  ctx.fillStyle="#c62820";ctx.fillRect(-3,-2,7,7);
-  /* pickaxe */
-  ctx.save();ctx.translate(1,15);ctx.rotate(.7);
-  ctx.fillStyle="#96601f";ctx.fillRect(-2.5,-4,5,24);
-  ctx.strokeStyle="#8a929c";ctx.lineWidth=5;ctx.lineCap="round";
-  ctx.beginPath();ctx.arc(0,-6,13,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
-  ctx.restore();ctx.restore();
-  ctx.restore();
-  ctx.globalAlpha=1;
-}
-function cubeDrawEnemy(e,t){
-  const x=e.x-CB.cam,y=e.y-CB.camY;
-  if(x<-70||x>viewW+70)return;
-  if(e.dead){
-    if(e.squash>.45)return;
-    ctx.globalAlpha=1-e.squash*2;
-    ctx.fillStyle=e.type==="slime"?"#5ee07f":e.type==="snowman"?"#e8f4fc":"#9b6bff";
-    ctx.fillRect(x-3,y+e.h-9,e.w+6,9);
-    ctx.globalAlpha=1;return;
-  }
-  const hop=e.type==="slime"&&!e.ground?1.08:1;
-  const squash=e.type==="slime"&&e.ground?.9:1;
-  ctx.save();ctx.translate(x+e.w/2,y+e.h);ctx.scale(1,squash*hop);
-  if(e.type==="ember"){ /* flying ember sprite: hot cube + spinning rods */
-    ctx.strokeStyle="#c94a06";ctx.lineWidth=5;ctx.lineCap="round";
-    for(let i=0;i<4;i++){
-      const a=t*5.2+i*Math.PI/2;
-      const rx=Math.cos(a)*21,ry=-17+Math.sin(a)*13;
-      ctx.beginPath();ctx.moveTo(rx*.45,-17+(ry+17)*.45);
-      ctx.lineTo(rx,ry);ctx.stroke();
-      ctx.fillStyle="#ffb35c";ctx.fillRect(rx-4.5,ry-4.5,9,9);
-    }
-    ctx.fillStyle="#f5760a";ctx.fillRect(-14,-31,28,28);
-    ctx.fillStyle="#ffb35c";ctx.fillRect(-14,-31,28,8);
-    ctx.fillStyle="#ffe98a";ctx.fillRect(-7,-24,14,13);
-    ctx.fillStyle="#7c1d06";
-    ctx.fillRect(-8+e.dir*2,-19,4.6,6);ctx.fillRect(4+e.dir*2,-19,4.6,6);
-    ctx.strokeStyle="#7c1d06";ctx.lineWidth=2.6;
-    ctx.beginPath();ctx.moveTo(-9,-23);ctx.lineTo(-3,-20.5);
-    ctx.moveTo(9,-23);ctx.lineTo(3,-20.5);ctx.stroke();
-    ctx.fillStyle="rgba(255,150,40,.8)"; /* flame flicker below */
-    ctx.beginPath();ctx.moveTo(-8,-3);
-    ctx.quadraticCurveTo(0,7+Math.sin(t*17+e.x)*4,8,-3);
-    ctx.closePath();ctx.fill();
-  }else if(e.type==="puffer"){ /* pufferfish */
-    ctx.fillStyle="#f2c94a"; /* tail */
-    ctx.beginPath();ctx.moveTo(-e.dir*13,-17);
-    ctx.lineTo(-e.dir*24,-25);ctx.lineTo(-e.dir*24,-9);
-    ctx.closePath();ctx.fill();
-    ctx.fillStyle="#ffe98a";
-    ctx.beginPath();ctx.arc(0,-17,16.5,0,6.29);ctx.fill();
-    ctx.strokeStyle="#d9a83c";ctx.lineWidth=2.6; /* spikes */
-    for(let i=0;i<8;i++){
-      const a=i/8*6.29+.4;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a)*14,-17+Math.sin(a)*14);
-      ctx.lineTo(Math.cos(a)*20,-17+Math.sin(a)*20);ctx.stroke();
-    }
-    ctx.fillStyle="#fff";ctx.beginPath();
-    ctx.arc(e.dir*6,-21,5.4,0,6.29);ctx.fill();
-    ctx.fillStyle="#232946";ctx.beginPath();
-    ctx.arc(e.dir*7.6,-21,2.7,0,6.29);ctx.fill();
-    ctx.strokeStyle="#b8761d";ctx.lineWidth=2.6;ctx.lineCap="round";
-    ctx.beginPath();ctx.arc(e.dir*12,-13,3.6,0,6.29);ctx.stroke();
-    ctx.fillStyle="rgba(255,150,160,.65)";
-    ctx.beginPath();ctx.arc(e.dir*1,-12,3.8,0,6.29);ctx.fill();
-  }else if(e.type==="snowman"){ /* grumpy snowman patrol */
-    const step=Math.sin(t*9+e.x*.06)*2.4;
-    ctx.fillStyle="#e8f4fc";
-    ctx.beginPath();ctx.arc(step*.4,-11,15,0,6.29);ctx.fill();
-    ctx.beginPath();ctx.arc(0,-29,11.5,0,6.29);ctx.fill();
-    ctx.fillStyle="#ffffff";
-    ctx.beginPath();ctx.arc(-4,-33,6,0,6.29);ctx.fill();
-    ctx.strokeStyle="#7c5527";ctx.lineWidth=3.6;ctx.lineCap="round"; /* twig arms */
-    ctx.beginPath();ctx.moveTo(-13,-18);ctx.lineTo(-24,-27+step);
-    ctx.moveTo(-19,-23+step);ctx.lineTo(-25,-20+step);
-    ctx.moveTo(13,-18);ctx.lineTo(24,-27-step);
-    ctx.moveTo(19,-23-step);ctx.lineTo(25,-20-step);ctx.stroke();
-    ctx.fillStyle="#e83a30";ctx.fillRect(-10,-21,20,6); /* scarf */
-    ctx.fillRect(4+e.dir*2,-16,6,11);
-    ctx.fillStyle="#232946"; /* coal eyes + buttons */
-    ctx.fillRect(-6+e.dir*2,-33,3.6,4.6);ctx.fillRect(3+e.dir*2,-33,3.6,4.6);
-    ctx.beginPath();ctx.arc(0,-13,2.4,0,6.29);ctx.fill();
-    ctx.beginPath();ctx.arc(0,-6,2.4,0,6.29);ctx.fill();
-    ctx.fillStyle="#f5760a"; /* carrot nose */
-    ctx.beginPath();ctx.moveTo(e.dir*2,-28);ctx.lineTo(e.dir*15,-25.4);
-    ctx.lineTo(e.dir*2,-23.4);ctx.closePath();ctx.fill();
-    ctx.strokeStyle="#33507a";ctx.lineWidth=2.6; /* grumpy brows */
-    ctx.beginPath();ctx.moveTo(-8,-36);ctx.lineTo(-2,-34);
-    ctx.moveTo(8,-36);ctx.lineTo(2,-34);ctx.stroke();
-    ctx.fillStyle="#2a4a8f"; /* little bucket hat */
-    ctx.fillRect(-9,-44,18,6);ctx.fillRect(-13,-39,26,3.6);
-  }else if(e.type==="slime"){
-    ctx.fillStyle="rgba(94,224,127,.88)";
-    ctx.beginPath();ctx.roundRect(-17,-34,34,34,9);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.4)";
-    ctx.beginPath();ctx.roundRect(-12,-31,13,9,5);ctx.fill();
-    ctx.fillStyle="#145c27";
-    ctx.fillRect(-9,-20,5,7);ctx.fillRect(5,-20,5,7);
-    ctx.strokeStyle="#145c27";ctx.lineWidth=2.4;ctx.lineCap="round";
-    ctx.beginPath();ctx.arc(0,-9,5,.3,Math.PI-.3);ctx.stroke();
-  }else{ /* grumb: grumpy purple cube critter */
-    ctx.fillStyle="#7a4ae0";ctx.fillRect(-17,-36,34,36);
-    ctx.fillStyle="#9b6bff";ctx.fillRect(-17,-36,34,8);
-    ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(10,-36,7,36);
-    ctx.fillStyle="#fff";ctx.fillRect(-11,-26,8,8);ctx.fillRect(4,-26,8,8);
-    ctx.fillStyle="#232946";
-    ctx.fillRect(-8+e.dir*2,-23,4,4);ctx.fillRect(7+e.dir*2,-23,4,4);
-    ctx.strokeStyle="#3a1d66";ctx.lineWidth=3;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(-12,-30);ctx.lineTo(-3,-27);
-    ctx.moveTo(12,-30);ctx.lineTo(3,-27);ctx.stroke();
-    ctx.fillStyle="#fff";
-    ctx.beginPath();ctx.moveTo(-7,-9);ctx.lineTo(-3,-9);ctx.lineTo(-5,-4);
-    ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(3,-9);ctx.lineTo(7,-9);ctx.lineTo(5,-4);
-    ctx.closePath();ctx.fill();
-    ctx.fillStyle="#4a2a8a"; /* little feet */
-    const step=Math.sin(t*10+e.x*.05)*3;
-    ctx.fillRect(-14+step,-3,11,4);ctx.fillRect(4-step,-3,11,4);
-  }
-  ctx.restore();
-}
-function drawCube(t){
-  const th=CUBE_THEMES[CB.theme];
-  ctx.setTransform(viewScale,0,0,viewScale,0,0);
-  /* sky */
-  const sky=ctx.createLinearGradient(0,0,0,viewH);
-  sky.addColorStop(0,th.sky[0]);sky.addColorStop(.55,th.sky[1]);
-  sky.addColorStop(1,th.sky[2]);
-  ctx.fillStyle=sky;ctx.fillRect(0,0,viewW,viewH);
-  /* blocky sun / moon + stars */
-  const sunX=viewW*.82-(CB.cam*.02)%60,sunY=viewH*.15;
-  ctx.fillStyle=th.sun;ctx.globalAlpha=.35;
-  ctx.fillRect(sunX-44,sunY-44,88,88);ctx.globalAlpha=1;
-  ctx.fillRect(sunX-30,sunY-30,60,60);
-  ctx.fillStyle="rgba(255,255,255,.5)";ctx.fillRect(sunX-30,sunY-30,60,10);
-  if(th.night){
-    ctx.fillStyle="#fff";
-    for(let i=0;i<46;i++){
-      const sx=(cubeHash(i,7)*2400-CB.cam*.12)%(viewW+40);
-      const sy=cubeHash(i,13)*viewH*.5;
-      ctx.globalAlpha=.4+cubeHash(i,3)*.6;
-      ctx.fillRect(sx<0?sx+viewW+40:sx,sy,3,3);
-    }
-    ctx.globalAlpha=1;
-  }
-  if(CB.theme===12){ /* New Year fireworks over the rooftops */
-    const bursts=[[.16,.20,"#ff5a6e",0],[.46,.13,"#ffd76e",1.7],
-      [.74,.24,"#7ae0ff",3.1],[.92,.12,"#ff8ab0",4.6],[.31,.30,"#9bffb0",5.4]];
-    for(const[fx,fy,col,off]of bursts){
-      const cyc=((t*.42+off)%1+1)%1;
-      const bx=viewW*fx-(CB.cam*.05)%40,by=viewH*fy;
-      const r=14+cyc*74,alpha=Math.max(0,1-cyc*1.15);
-      ctx.globalAlpha=alpha;ctx.strokeStyle=col;ctx.lineWidth=3;ctx.lineCap="round";
-      for(let i=0;i<14;i++){
-        const a=i/14*6.283+off;
-        const x1=bx+Math.cos(a)*r*.62,y1=by+Math.sin(a)*r*.62+cyc*cyc*26;
-        const x2=bx+Math.cos(a)*r,y2=by+Math.sin(a)*r+cyc*cyc*34;
-        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-        ctx.fillStyle="#fff";ctx.fillRect(x2-1.8,y2-1.8,3.6,3.6);
-      }
-      ctx.fillStyle=col;ctx.beginPath();ctx.arc(bx,by+cyc*cyc*20,4,0,6.29);ctx.fill();
-    }
-    ctx.globalAlpha=1;
-  }
-  /* blocky clouds (parallax) */
-  ctx.fillStyle=th.cloud;
-  for(let i=0;i<7;i++){
-    const cw=90+cubeHash(i,21)*90;
-    let cx=(i*340+cubeHash(i,5)*160-CB.cam*.22+t*7)%(viewW+320);
-    if(cx<-320)cx+=viewW+320;
-    const cy=34+cubeHash(i,9)*viewH*.2;
-    ctx.globalAlpha=.92;
-    ctx.fillRect(cx,cy,cw,22);ctx.fillRect(cx+16,cy-15,cw*.55,17);
-    ctx.fillRect(cx+cw*.45,cy-9,cw*.4,12);
-    ctx.fillStyle="rgba(140,175,225,.35)";ctx.fillRect(cx,cy+17,cw,5);
-    ctx.fillStyle=th.cloud;
-  }
-  ctx.globalAlpha=1;
-  /* distant voxel hills */
-  const hillBase=viewH*.86-CB.camY*.25;
-  for(let layer=0;layer<2;layer++){
-    ctx.fillStyle=layer?th.far:th.farD;
-    ctx.globalAlpha=layer?.85:.55;
-    const par=layer?.38:.2,step=72-layer*14;
-    const off=-((CB.cam*par)%step);
-    for(let x=off-step;x<viewW+step;x+=step){
-      const idx=Math.floor((x+CB.cam*par)/step);
-      const hh=54+cubeHash(idx,layer*7+1)*(layer?95:140);
-      ctx.fillRect(x,hillBase-hh,step,hh+viewH*.2);
-      ctx.fillStyle="rgba(255,255,255,.20)";
-      ctx.fillRect(x,hillBase-hh,step,7);
-      ctx.fillStyle=layer?th.far:th.farD;
-    }
-  }
-  ctx.globalAlpha=1;
-  /* decor behind blocks */
-  for(const d of CB.decor){
-    const x=(d.col+.5)*CTS-CB.cam,y=d.row*CTS-CB.camY;
-    if(x<-220||x>viewW+220)continue;
-    if(d.kind==="tree"){
-      ctx.fillStyle="#7c5527";ctx.fillRect(x-9,y-104,18,104);
-      ctx.fillStyle="#96601f";ctx.fillRect(x-9,y-104,6,104);
-      ctx.fillStyle="#2f9440";
-      ctx.fillRect(x-52,y-168,104,62);ctx.fillRect(x-36,y-196,72,34);
-      ctx.fillStyle="#57c25e";
-      ctx.fillRect(x-52,y-168,104,14);ctx.fillRect(x-36,y-196,72,12);
-      ctx.fillStyle="#e83a30";
-      ctx.beginPath();ctx.arc(x-28,y-128,7,0,6.29);ctx.fill();
-      ctx.beginPath();ctx.arc(x+24,y-146,7,0,6.29);ctx.fill();
-      ctx.beginPath();ctx.arc(x+4,y-112,7,0,6.29);ctx.fill();
-    }else if(d.kind==="cactus"){
-      ctx.fillStyle="#2f9440";
-      ctx.fillRect(x-10,y-92,20,92);ctx.fillRect(x-30,y-66,12,34);
-      ctx.fillRect(x-30,y-66,22,11);ctx.fillRect(x+18,y-78,12,40);
-      ctx.fillRect(x+8,y-78,22,11);
-      ctx.fillStyle="#57c25e";ctx.fillRect(x-10,y-92,7,92);
-      ctx.fillStyle="#ff8ab0";ctx.beginPath();ctx.arc(x,y-96,7,0,6.29);ctx.fill();
-    }else if(d.kind==="pine"){
-      ctx.fillStyle="#6e451e";ctx.fillRect(x-6,y-34,12,34);
-      ctx.fillStyle="#256b4a";
-      for(let i=0;i<3;i++){
-        const w=76-i*17,yy=y-34-i*34;
-        ctx.beginPath();ctx.moveTo(x-w/2,yy);ctx.lineTo(x+w/2,yy);
-        ctx.lineTo(x,yy-52);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#fff";
-        ctx.beginPath();ctx.moveTo(x-13,yy-38);ctx.lineTo(x+13,yy-38);
-        ctx.lineTo(x,yy-52);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#256b4a";
-      }
-    }else if(d.kind==="igloo"){
-      ctx.fillStyle="#eef9ff";
-      ctx.beginPath();ctx.arc(x,y,72,Math.PI,0);ctx.closePath();ctx.fill();
-      ctx.strokeStyle="#b8d8ee";ctx.lineWidth=3;
-      for(let i=1;i<4;i++){ctx.beginPath();
-        ctx.arc(x,y,72-i*17,Math.PI,0);ctx.stroke();}
-      ctx.fillStyle="#7fa8c8";
-      ctx.beginPath();ctx.arc(x+34,y,20,Math.PI,0);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#3a5a78";
-      ctx.beginPath();ctx.arc(x+34,y,13,Math.PI,0);ctx.closePath();ctx.fill();
-    }else if(d.kind==="house"){
-      ctx.fillStyle="#f2e3c4";ctx.fillRect(x-62,y-92,124,92);
-      ctx.fillStyle="#c93a2e";
-      ctx.beginPath();ctx.moveTo(x-74,y-92);ctx.lineTo(x+74,y-92);
-      ctx.lineTo(x,y-148);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#fff";
-      ctx.beginPath();ctx.moveTo(x-30,y-124);ctx.lineTo(x+30,y-124);
-      ctx.lineTo(x,y-148);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#7c4c18";ctx.fillRect(x-15,y-56,30,56);
-      ctx.fillStyle="#ffe98a";ctx.fillRect(x-48,y-74,26,26);
-      ctx.fillRect(x+24,y-74,26,26);
-      ctx.strokeStyle="#7c4c18";ctx.lineWidth=3;
-      ctx.strokeRect(x-48,y-74,26,26);ctx.strokeRect(x+24,y-74,26,26);
-    }else if(d.kind==="jungle"){
-      ctx.fillStyle="#5d3a1a";ctx.fillRect(x-11,y-150,22,150);
-      ctx.fillStyle="#7c5527";ctx.fillRect(x-11,y-150,8,150);
-      ctx.fillStyle="#1d7a35";
-      ctx.fillRect(x-72,y-216,144,74);ctx.fillRect(x-50,y-252,100,44);
-      ctx.fillStyle="#2f9440";
-      ctx.fillRect(x-72,y-216,144,18);ctx.fillRect(x-50,y-252,100,14);
-      ctx.strokeStyle="#256b2c";ctx.lineWidth=5;ctx.lineCap="round";
-      for(const vx of[-58,-24,30,62]){
-        ctx.beginPath();ctx.moveTo(x+vx,y-150);
-        ctx.quadraticCurveTo(x+vx+9,y-104,x+vx-4,y-64);ctx.stroke();
-      }
-      ctx.fillStyle="#ff8ab0";
-      ctx.beginPath();ctx.arc(x-34,y-186,7,0,6.29);ctx.fill();
-      ctx.beginPath();ctx.arc(x+40,y-200,7,0,6.29);ctx.fill();
-    }else if(d.kind==="palm"){
-      ctx.strokeStyle="#96601f";ctx.lineWidth=15;ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(x,y);
-      ctx.quadraticCurveTo(x+16,y-78,x+42,y-132);ctx.stroke();
-      ctx.strokeStyle="#2f9440";ctx.lineWidth=9;
-      for(let i=0;i<6;i++){
-        const a=-.35-i*.5;
-        ctx.beginPath();ctx.moveTo(x+42,y-132);
-        ctx.quadraticCurveTo(x+42+Math.cos(a)*58,y-132+Math.sin(a)*42-16,
-          x+42+Math.cos(a)*92,y-132+Math.sin(a)*58+22);
-        ctx.stroke();
-      }
-      ctx.fillStyle="#7c5527";
-      ctx.beginPath();ctx.arc(x+34,y-124,8,0,6.29);ctx.fill();
-      ctx.beginPath();ctx.arc(x+50,y-122,8,0,6.29);ctx.fill();
-    }else if(d.kind==="statue"){
-      ctx.fillStyle="#6a6f5a";ctx.fillRect(x-30,y-104,60,104);
-      ctx.fillStyle="#7a7f6a";ctx.fillRect(x-30,y-104,60,16);
-      ctx.fillStyle="#3d9e42";ctx.fillRect(x-30,y-104,60,9);
-      ctx.fillRect(x-22,y-64,16,10);ctx.fillRect(x+10,y-40,15,9);
-      ctx.fillStyle="#2e3324";
-      ctx.fillRect(x-19,y-84,11,13);ctx.fillRect(x+8,y-84,11,13);
-      ctx.fillRect(x-13,y-52,26,7);
-      ctx.fillRect(x-4,y-72,8,14);
-    }else if(d.kind==="kelp"){
-      ctx.strokeStyle="#1d9e6e";ctx.lineWidth=8;ctx.lineCap="round";
-      for(let i=0;i<3;i++){
-        const kx=x-18+i*18;
-        ctx.beginPath();ctx.moveTo(kx,y);
-        ctx.quadraticCurveTo(kx+Math.sin(t*1.8+i*2)*15,y-62,
-          kx+Math.cos(t*1.5+i)*11,y-122-i*16);
-        ctx.stroke();
-      }
-      ctx.fillStyle="#57c98a";
-      ctx.beginPath();ctx.ellipse(x-8,y-84,11,6,-.7,0,6.29);ctx.fill();
-      ctx.beginPath();ctx.ellipse(x+12,y-52,11,6,.7,0,6.29);ctx.fill();
-    }else if(d.kind==="coral"){
-      ctx.strokeStyle="#ff7d9c";ctx.lineWidth=10;ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y-52);
-      ctx.moveTo(x-4,y-34);ctx.lineTo(x-30,y-62);
-      ctx.moveTo(x-4,y-42);ctx.lineTo(x+24,y-72);
-      ctx.stroke();
-      ctx.strokeStyle="#ffb35c";ctx.lineWidth=8;
-      ctx.beginPath();ctx.moveTo(x+26,y);ctx.lineTo(x+30,y-38);
-      ctx.moveTo(x+29,y-24);ctx.lineTo(x+48,y-44);ctx.stroke();
-      ctx.fillStyle="#ffe3ee";
-      ctx.beginPath();ctx.arc(x-30,y-64,6,0,6.29);ctx.fill();
-      ctx.beginPath();ctx.arc(x+24,y-74,6,0,6.29);ctx.fill();
-    }else if(d.kind==="chorus"){
-      ctx.strokeStyle="#7a3a8f";ctx.lineWidth=13;ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-78);
-      ctx.moveTo(x,y-52);ctx.lineTo(x-36,y-102);
-      ctx.moveTo(x,y-64);ctx.lineTo(x+34,y-118);
-      ctx.moveTo(x-36,y-102);ctx.lineTo(x-48,y-136);
-      ctx.stroke();
-      ctx.fillStyle="#e8a6f2";
-      for(const[fx,fy]of[[0,-88],[-38,-112],[36,-128],[-50,-146],[14,-104]]){
-        ctx.beginPath();ctx.arc(x+fx,y+fy,9,0,6.29);ctx.fill();
-        ctx.fillStyle="rgba(255,255,255,.85)";
-        ctx.beginPath();ctx.arc(x+fx-3,y+fy-3,3,0,6.29);ctx.fill();
-        ctx.fillStyle="#e8a6f2";
-      }
-    }else if(d.kind==="spire"){
-      for(const[ox,h,w]of[[-26,74,26],[0,118,34],[28,84,26]]){
-        const g=ctx.createLinearGradient(x+ox,y-h,x+ox,y);
-        g.addColorStop(0,"#c9f6ff");g.addColorStop(.55,"#3dc9f2");
-        g.addColorStop(1,"#1760b8");
-        ctx.fillStyle=g;
-        ctx.beginPath();ctx.moveTo(x+ox,y-h);
-        ctx.lineTo(x+ox+w/2,y);ctx.lineTo(x+ox-w/2,y);
-        ctx.closePath();ctx.fill();
-        ctx.fillStyle="rgba(255,255,255,.75)";
-        ctx.beginPath();ctx.moveTo(x+ox,y-h);
-        ctx.lineTo(x+ox+w/5,y);ctx.lineTo(x+ox-w/8,y);
-        ctx.closePath();ctx.fill();
-      }
-    }else if(d.kind==="izba"){ /* snowy log izba, warm windows */
-      ctx.fillStyle="#8a5a2e";ctx.fillRect(x-78,y-104,156,104);
-      ctx.strokeStyle="#6e451e";ctx.lineWidth=4;
-      for(let i=1;i<5;i++){ctx.beginPath();
-        ctx.moveTo(x-78,y-104+i*21);ctx.lineTo(x+78,y-104+i*21);ctx.stroke();}
-      ctx.fillStyle="#a8662c";
-      for(const lx of[-78,66])for(let i=0;i<5;i++)
-        ctx.fillRect(x+lx,y-100+i*21,12,12);       /* log ends */
-      ctx.fillStyle="#7c4c18";                      /* steep roof */
-      ctx.beginPath();ctx.moveTo(x-94,y-100);ctx.lineTo(x+94,y-100);
-      ctx.lineTo(x,y-176);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#ffffff";                      /* snow on roof */
-      ctx.beginPath();ctx.moveTo(x-94,y-100);ctx.lineTo(x-30,y-100);
-      ctx.lineTo(x,y-176);ctx.lineTo(x+34,y-100);ctx.lineTo(x+94,y-100);
-      ctx.lineTo(x+58,y-122);ctx.lineTo(x,y-158);ctx.lineTo(x-58,y-122);
-      ctx.closePath();ctx.fill();
-      ctx.fillStyle="#96601f";ctx.fillRect(x+40,y-168,20,44); /* chimney */
-      ctx.fillStyle="#fff";ctx.fillRect(x+36,y-174,28,9);
-      ctx.fillStyle="rgba(255,255,255,.75)";        /* smoke puffs */
-      for(let i=0;i<3;i++){
-        const ph=((t*.35+i/3)%1);
-        ctx.globalAlpha=.75*(1-ph);
-        ctx.beginPath();ctx.arc(x+50+ph*26,y-182-ph*52,8+ph*13,0,6.29);ctx.fill();
-      }
-      ctx.globalAlpha=1;
-      ctx.fillStyle="#5d3410";ctx.fillRect(x-16,y-64,32,64);  /* door */
-      ctx.fillStyle="#ffd76e";ctx.beginPath();ctx.arc(x+9,y-32,3.6,0,6.29);ctx.fill();
-      for(const wx of[-58,34]){                     /* glowing windows */
-        ctx.fillStyle="#ffe98a";ctx.fillRect(x+wx,y-82,28,32);
-        ctx.strokeStyle="#5d3410";ctx.lineWidth=4;ctx.strokeRect(x+wx,y-82,28,32);
-        ctx.beginPath();ctx.moveTo(x+wx+14,y-82);ctx.lineTo(x+wx+14,y-50);
-        ctx.moveTo(x+wx,y-66);ctx.lineTo(x+wx+28,y-66);ctx.stroke();
-        ctx.fillStyle="#e83a30";ctx.fillRect(x+wx-3,y-88,34,7); /* carved trim */
-      }
-      ctx.fillStyle="#fff";ctx.fillRect(x-84,y-8,168,8);      /* snow drift */
-    }else if(d.kind==="yolka"){ /* decorated New Year yolka */
-      ctx.fillStyle="#6e451e";ctx.fillRect(x-8,y-30,16,30);
-      const tiers=[[104,-24],[84,-78],[62,-128],[40,-172]];
-      for(const[w,ty]of tiers){
-        ctx.fillStyle="#1d7a35";
-        ctx.beginPath();ctx.moveTo(x-w/2,y+ty);ctx.lineTo(x+w/2,y+ty);
-        ctx.lineTo(x,y+ty-66);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#2f9e4f";
-        ctx.beginPath();ctx.moveTo(x-w/2,y+ty);ctx.lineTo(x,y+ty);
-        ctx.lineTo(x,y+ty-66);ctx.closePath();ctx.fill();
-        ctx.fillStyle="rgba(255,255,255,.85)";      /* snow dusting */
-        ctx.beginPath();ctx.moveTo(x-13,y+ty-46);ctx.lineTo(x+13,y+ty-46);
-        ctx.lineTo(x,y+ty-66);ctx.closePath();ctx.fill();
-      }
-      const cols=["#ff5a6e","#ffd76e","#7ae0ff","#ff8ab0","#9bffb0"];
-      for(let i=0;i<22;i++){                        /* baubles + garland lights */
-        const row=i%4,ty=[-38,-92,-140,-182][row];
-        const spread=[42,34,24,14][row];
-        const ox=(cubeHash(i,d.col)-.5)*2*spread;
-        const tw=.55+.45*Math.sin(t*4+i*1.7);
-        ctx.globalAlpha=tw;ctx.fillStyle=cols[i%5];
-        ctx.beginPath();ctx.arc(x+ox,y+ty+cubeHash(i,9)*16,5,0,6.29);ctx.fill();
-        ctx.globalAlpha=1;ctx.fillStyle="rgba(255,255,255,.9)";
-        ctx.fillRect(x+ox-1.8,y+ty+cubeHash(i,9)*16-2.6,3,3);
-      }
-      ctx.save();ctx.translate(x,y-248);            /* star on top */
-      ctx.rotate(Math.sin(t*2)*.12);
-      ctx.fillStyle="#ffd76e";ctx.beginPath();
-      for(let i=0;i<10;i++){
-        const a=-Math.PI/2+i*Math.PI/5,r=i%2?8:19;
-        const px=Math.cos(a)*r,py=Math.sin(a)*r;
-        if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
-      }
-      ctx.closePath();ctx.fill();ctx.restore();
-      for(const[gx,col]of[[-38,"#d92b3a"],[24,"#2f68d8"],[-6,"#2f9e4f"]]){
-        ctx.fillStyle=col;ctx.fillRect(x+gx,y-22,26,22);      /* gifts below */
-        ctx.fillStyle="#ffd76e";ctx.fillRect(x+gx+10,y-22,6,22);
-        ctx.fillRect(x+gx,y-14,26,5);
-      }
-    }else if(d.kind==="dedmoroz"){ /* Ded Moroz: red coat, beard, staff */
-      ctx.fillStyle="#b8202a";                      /* long coat */
-      ctx.beginPath();ctx.moveTo(x-24,y);ctx.lineTo(x-16,y-96);
-      ctx.lineTo(x+16,y-96);ctx.lineTo(x+24,y);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#d92b3a";
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-96);
-      ctx.lineTo(x+16,y-96);ctx.lineTo(x+24,y);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#ffffff";ctx.fillRect(x-24,y-12,48,12);  /* fur hem */
-      ctx.fillRect(x-4,y-96,8,86);                             /* fur trim */
-      ctx.fillStyle="#ffd76e";ctx.fillRect(x-15,y-58,30,7);    /* belt */
-      ctx.fillStyle="#ffcf9e";ctx.beginPath();ctx.arc(x,y-112,17,0,6.29);ctx.fill();
-      ctx.fillStyle="#ffffff";                      /* big white beard */
-      ctx.beginPath();ctx.moveTo(x-16,y-108);ctx.lineTo(x+16,y-108);
-      ctx.lineTo(x+8,y-66);ctx.lineTo(x,y-58);ctx.lineTo(x-8,y-66);
-      ctx.closePath();ctx.fill();
-      ctx.fillStyle="#ffcf9e";ctx.beginPath();ctx.arc(x,y-110,10,0,6.29);ctx.fill();
-      ctx.fillStyle="#232946";ctx.fillRect(x-7,y-114,3.6,4.6);ctx.fillRect(x+4,y-114,3.6,4.6);
-      ctx.fillStyle="#e88a76";ctx.beginPath();ctx.arc(x,y-104,3.6,0,6.29);ctx.fill();
-      ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.lineCap="round"; /* brows */
-      ctx.beginPath();ctx.moveTo(x-9,y-118);ctx.lineTo(x-2,y-117);
-      ctx.moveTo(x+9,y-118);ctx.lineTo(x+2,y-117);ctx.stroke();
-      ctx.fillStyle="#d92b3a";                      /* fur hat */
-      ctx.beginPath();ctx.moveTo(x-18,y-122);ctx.lineTo(x+18,y-122);
-      ctx.lineTo(x+6,y-150);ctx.lineTo(x-8,y-146);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#fff";ctx.fillRect(x-19,y-126,38,9);
-      ctx.beginPath();ctx.arc(x+8,y-150,7,0,6.29);ctx.fill();
-      ctx.strokeStyle="#7ae0ff";ctx.lineWidth=5;    /* magic staff */
-      ctx.beginPath();ctx.moveTo(x+34,y);ctx.lineTo(x+30,y-128);ctx.stroke();
-      ctx.fillStyle="#c9f6ff";ctx.beginPath();ctx.arc(x+30,y-138,11,0,6.29);ctx.fill();
-      ctx.fillStyle="#fff";ctx.font="900 17px ui-rounded,system-ui,sans-serif";
-      ctx.fillText("❄",x+30,y-137);
-      ctx.fillStyle="#ffcf9e";ctx.beginPath();ctx.arc(x+31,y-84,7,0,6.29);ctx.fill();
-      ctx.fillStyle="#2f9e4f";                      /* gift sack */
-      ctx.beginPath();ctx.ellipse(x-34,y-24,19,25,.2,0,6.29);ctx.fill();
-      ctx.fillStyle="#ffd76e";ctx.fillRect(x-44,y-52,20,7);
-      ctx.fillStyle="#d92b3a";ctx.fillRect(x-42,y-34,15,13);
-      ctx.fillStyle="#ffd76e";ctx.fillRect(x-36,y-34,3.4,13);
-    }else if(d.kind==="snegurochka"){ /* Snegurochka: blue coat, braid */
-      ctx.fillStyle="#7ad9f2";                      /* long coat */
-      ctx.beginPath();ctx.moveTo(x-22,y);ctx.lineTo(x-14,y-92);
-      ctx.lineTo(x+14,y-92);ctx.lineTo(x+22,y);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#a8e8fa";
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-92);
-      ctx.lineTo(x+14,y-92);ctx.lineTo(x+22,y);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#ffffff";ctx.fillRect(x-22,y-11,44,11);
-      ctx.fillRect(x-3.5,y-92,7,82);
-      ctx.fillStyle="#c9f6ff";                      /* snowflake trim */
-      ctx.font="900 13px ui-rounded,system-ui,sans-serif";
-      ctx.fillText("❄",x-12,y-34);ctx.fillText("❄",x+12,y-52);ctx.fillText("❄",x-11,y-68);
-      ctx.fillStyle="#ffe3c4";ctx.beginPath();ctx.arc(x,y-108,16,0,6.29);ctx.fill();
-      ctx.fillStyle="#f2d98a";                      /* blonde hair + braid */
-      ctx.beginPath();ctx.arc(x,y-114,16.5,Math.PI,0);ctx.closePath();ctx.fill();
-      for(let i=0;i<4;i++){
-        ctx.beginPath();ctx.arc(x+17+(i%2?3:-1),y-96+i*13,6.4,0,6.29);ctx.fill();
-      }
-      ctx.fillStyle="#7ad9f2";ctx.beginPath();ctx.arc(x+18,y-42,5,0,6.29);ctx.fill();
-      ctx.fillStyle="#232946";ctx.fillRect(x-7,y-110,3.6,4.8);ctx.fillRect(x+4,y-110,3.6,4.8);
-      ctx.fillStyle="rgba(255,138,176,.75)";
-      ctx.beginPath();ctx.arc(x-10,y-101,4,0,6.29);ctx.fill();
-      ctx.beginPath();ctx.arc(x+10,y-101,4,0,6.29);ctx.fill();
-      ctx.strokeStyle="#c95a7a";ctx.lineWidth=2.6;ctx.lineCap="round";
-      ctx.beginPath();ctx.arc(x,y-100,5,.3,Math.PI-.3);ctx.stroke();
-      ctx.fillStyle="#c9f2ff";                      /* kokoshnik crown */
-      ctx.beginPath();ctx.moveTo(x-17,y-120);ctx.quadraticCurveTo(x,y-152,x+17,y-120);
-      ctx.quadraticCurveTo(x,y-130,x-17,y-120);ctx.closePath();ctx.fill();
-      ctx.strokeStyle="#7ad9f2";ctx.lineWidth=3;ctx.stroke();
-      ctx.fillStyle="#ff8ab0";ctx.beginPath();ctx.arc(x,y-136,4.6,0,6.29);ctx.fill();
-      ctx.fillStyle="#ffd76e";ctx.beginPath();ctx.arc(x-10,y-128,3.4,0,6.29);ctx.fill();
-      ctx.beginPath();ctx.arc(x+10,y-128,3.4,0,6.29);ctx.fill();
-      ctx.strokeStyle="#a8e8fa";ctx.lineWidth=9;    /* arms + muff */
-      ctx.beginPath();ctx.moveTo(x-14,y-82);ctx.lineTo(x-4,y-56);
-      ctx.moveTo(x+14,y-82);ctx.lineTo(x+4,y-56);ctx.stroke();
-      ctx.fillStyle="#ffffff";
-      ctx.beginPath();ctx.ellipse(x,y-52,13,9,0,0,6.29);ctx.fill();
-    }else if(d.kind==="icepalace"){ /* Snegurochka's ice palace */
-      const tower=(ox,w,h)=>{
-        const g=ctx.createLinearGradient(x+ox,y-h,x+ox,y);
-        g.addColorStop(0,"rgba(201,246,255,.95)");g.addColorStop(1,"rgba(122,217,242,.75)");
-        ctx.fillStyle=g;ctx.fillRect(x+ox-w/2,y-h,w,h);
-        ctx.fillStyle="#9ae6f7";
-        ctx.beginPath();ctx.moveTo(x+ox-w/2-7,y-h);ctx.lineTo(x+ox+w/2+7,y-h);
-        ctx.lineTo(x+ox,y-h-64);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#ffffff";
-        ctx.beginPath();ctx.moveTo(x+ox-11,y-h-38);ctx.lineTo(x+ox+11,y-h-38);
-        ctx.lineTo(x+ox,y-h-64);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#ffd76e";ctx.beginPath();ctx.arc(x+ox,y-h-68,5,0,6.29);ctx.fill();
-        ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=2.6;
-        ctx.beginPath();ctx.moveTo(x+ox-w/4,y-h+12);ctx.lineTo(x+ox-w/4,y-12);ctx.stroke();
-      };
-      tower(-64,52,128);tower(64,52,128);tower(0,76,178);
-      ctx.fillStyle="rgba(168,232,250,.9)";ctx.fillRect(x-92,y-74,184,74);
-      ctx.fillStyle="#ffffff";ctx.fillRect(x-98,y-84,196,13);   /* snow roofline */
-      for(let i=0;i<9;i++){                         /* icicles */
-        const ix=x-88+i*22;
-        ctx.fillStyle="#c9f6ff";
-        ctx.beginPath();ctx.moveTo(ix,y-71);ctx.lineTo(ix+9,y-71);
-        ctx.lineTo(ix+4.5,y-52-(i%3)*7);ctx.closePath();ctx.fill();
-      }
-      ctx.fillStyle="#2a6a9a";                      /* arched door glow */
-      ctx.beginPath();ctx.moveTo(x-21,y);ctx.lineTo(x-21,y-44);
-      ctx.quadraticCurveTo(x,y-68,x+21,y-44);ctx.lineTo(x+21,y);
-      ctx.closePath();ctx.fill();
-      ctx.fillStyle="#ffe98a";
-      ctx.beginPath();ctx.moveTo(x-14,y);ctx.lineTo(x-14,y-42);
-      ctx.quadraticCurveTo(x,y-60,x+14,y-42);ctx.lineTo(x+14,y);
-      ctx.closePath();ctx.fill();
-      for(const wx of[-64,64]){                     /* tower windows */
-        ctx.fillStyle="#ffe98a";ctx.fillRect(x+wx-10,y-104,20,28);
-        ctx.strokeStyle="#2a6a9a";ctx.lineWidth=3.4;ctx.strokeRect(x+wx-10,y-104,20,28);
-      }
-      const cols=["#ff5a6e","#ffd76e","#7ae0ff","#ff8ab0"];
-      for(let i=0;i<10;i++){                        /* garland swag */
-        const gx=x-84+i*18.6,gy=y-92+Math.sin(i/9*Math.PI)*13;
-        ctx.globalAlpha=.6+.4*Math.sin(t*4+i*1.9);ctx.fillStyle=cols[i%4];
-        ctx.beginPath();ctx.arc(gx,gy,4.6,0,6.29);ctx.fill();ctx.globalAlpha=1;
-      }
-    }else if(d.kind==="clocktower"){ /* midnight clock tower */
-      ctx.fillStyle="#8a4a3a";ctx.fillRect(x-42,y-196,84,196);
-      ctx.fillStyle="#a85a44";ctx.fillRect(x-42,y-196,30,196);
-      ctx.strokeStyle="rgba(255,235,220,.35)";ctx.lineWidth=3;
-      for(let i=1;i<7;i++){ctx.beginPath();
-        ctx.moveTo(x-42,y-196+i*28);ctx.lineTo(x+42,y-196+i*28);ctx.stroke();}
-      ctx.fillStyle="#5c3428";ctx.fillRect(x-50,y-208,100,14);
-      ctx.fillStyle="#2f7a5c";                      /* spire */
-      ctx.beginPath();ctx.moveTo(x-46,y-208);ctx.lineTo(x+46,y-208);
-      ctx.lineTo(x,y-292);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#ffffff";
-      ctx.beginPath();ctx.moveTo(x-15,y-262);ctx.lineTo(x+15,y-262);
-      ctx.lineTo(x,y-292);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#ffd76e";ctx.beginPath();ctx.arc(x,y-298,7,0,6.29);ctx.fill();
-      ctx.strokeStyle="#ffd76e";ctx.lineWidth=3.4;ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(x,y-292);ctx.lineTo(x,y-306);ctx.stroke();
-      ctx.fillStyle="#fff7e0";                      /* clock face: 11:55 */
-      ctx.beginPath();ctx.arc(x,y-162,34,0,6.29);ctx.fill();
-      ctx.strokeStyle="#5c3428";ctx.lineWidth=5;ctx.stroke();
-      ctx.fillStyle="#5c3428";
-      for(let i=0;i<12;i++){
-        const a=i/12*6.283;
-        ctx.fillRect(x+Math.cos(a)*27-2,y-162+Math.sin(a)*27-2,4,4);
-      }
-      ctx.strokeStyle="#232946";ctx.lineWidth=5;
-      ctx.beginPath();ctx.moveTo(x,y-162);ctx.lineTo(x-4,y-184);ctx.stroke();
-      ctx.lineWidth=3.6;
-      ctx.beginPath();ctx.moveTo(x,y-162);ctx.lineTo(x-24,y-172);ctx.stroke();
-      ctx.fillStyle="#e83a30";ctx.beginPath();ctx.arc(x,y-162,4.6,0,6.29);ctx.fill();
-      ctx.fillStyle="#ffe98a";ctx.fillRect(x-13,y-104,26,34);  /* lit window */
-      ctx.strokeStyle="#5c3428";ctx.lineWidth=3.4;ctx.strokeRect(x-13,y-104,26,34);
-      ctx.fillStyle="#3a241c";                      /* arched door */
-      ctx.beginPath();ctx.moveTo(x-17,y);ctx.lineTo(x-17,y-36);
-      ctx.quadraticCurveTo(x,y-56,x+17,y-36);ctx.lineTo(x+17,y);
-      ctx.closePath();ctx.fill();
-      const cols=["#ff5a6e","#ffd76e","#7ae0ff","#ff8ab0"];
-      for(let i=0;i<8;i++){                         /* garland under clock */
-        const gx=x-38+i*11,gy=y-116+Math.sin(i/7*Math.PI)*9;
-        ctx.globalAlpha=.6+.4*Math.sin(t*4+i*2.1);ctx.fillStyle=cols[i%4];
-        ctx.beginPath();ctx.arc(gx,gy,4,0,6.29);ctx.fill();ctx.globalAlpha=1;
-      }
-    }else if(d.kind==="sleigh"){ /* Ded Moroz sleigh + reindeer */
-      /* reindeer (right, facing right) */
-      const rx=x+86,ry=y;
-      ctx.strokeStyle="#7c5527";ctx.lineWidth=7;ctx.lineCap="round";
-      for(const[lx,ph]of[[-26,0],[-12,2],[16,1],[30,3]]){
-        const sw=Math.sin(t*3+ph)*4;
-        ctx.beginPath();ctx.moveTo(rx+lx,ry-44);ctx.lineTo(rx+lx+sw,ry-2);ctx.stroke();
-      }
-      ctx.fillStyle="#a8662c";
-      ctx.beginPath();ctx.ellipse(rx,ry-58,44,24,0,0,6.29);ctx.fill();
-      ctx.fillStyle="#c98a4a";
-      ctx.beginPath();ctx.ellipse(rx-4,ry-64,36,16,0,0,6.29);ctx.fill();
-      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(rx-42,ry-66,9,0,6.29);ctx.fill();
-      ctx.strokeStyle="#a8662c";ctx.lineWidth=17;   /* neck */
-      ctx.beginPath();ctx.moveTo(rx+34,ry-70);ctx.lineTo(rx+56,ry-98);ctx.stroke();
-      ctx.fillStyle="#a8662c";                      /* head */
-      ctx.beginPath();ctx.ellipse(rx+66,ry-102,19,12,.5,0,6.29);ctx.fill();
-      ctx.fillStyle="#c98a4a";
-      ctx.beginPath();ctx.ellipse(rx+80,ry-94,9,6.4,.5,0,6.29);ctx.fill();
-      ctx.fillStyle="#e83a30";                      /* red nose */
-      ctx.beginPath();ctx.arc(rx+88,ry-91,5.4,0,6.29);ctx.fill();
-      ctx.fillStyle="#232946";ctx.beginPath();ctx.arc(rx+62,ry-106,3.4,0,6.29);ctx.fill();
-      ctx.strokeStyle="#e8d8b8";ctx.lineWidth=4.4;  /* antlers */
-      for(const sgn of[-1,1]){
-        ctx.beginPath();ctx.moveTo(rx+54+sgn*5,ry-112);
-        ctx.quadraticCurveTo(rx+46+sgn*9,ry-140,rx+54+sgn*13,ry-156);
-        ctx.moveTo(rx+49+sgn*8,ry-132);ctx.lineTo(rx+34+sgn*8,ry-142);
-        ctx.moveTo(rx+51+sgn*11,ry-146);ctx.lineTo(rx+66+sgn*11,ry-154);
-        ctx.stroke();
-      }
-      ctx.fillStyle="#d92b3a";ctx.fillRect(rx+38,ry-84,17,9);  /* collar */
-      ctx.fillStyle="#ffd76e";ctx.beginPath();ctx.arc(rx+47,ry-71,5,0,6.29);ctx.fill();
-      /* reins + harness to sleigh */
-      ctx.strokeStyle="#5d3410";ctx.lineWidth=3.4;
-      ctx.beginPath();ctx.moveTo(rx+40,ry-80);
-      ctx.quadraticCurveTo(x+30,y-84,x+2,y-78);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(rx-40,ry-56);ctx.lineTo(x+34,y-40);ctx.stroke();
-      /* sleigh body */
-      ctx.fillStyle="#b8202a";
-      ctx.beginPath();ctx.moveTo(x-72,y-34);ctx.lineTo(x+34,y-34);
-      ctx.quadraticCurveTo(x+52,y-34,x+50,y-58);ctx.lineTo(x+38,y-58);
-      ctx.lineTo(x+34,y-46);ctx.lineTo(x-58,y-46);
-      ctx.quadraticCurveTo(x-76,y-46,x-72,y-34);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#d92b3a";ctx.fillRect(x-72,y-40,112,7);
-      ctx.fillStyle="#ffd76e";ctx.fillRect(x-72,y-34,112,4.4);
-      ctx.strokeStyle="#c9d4de";ctx.lineWidth=5;    /* runners */
-      ctx.beginPath();ctx.moveTo(x-84,y-8);ctx.lineTo(x+44,y-8);
-      ctx.quadraticCurveTo(x+62,y-8,x+60,y-24);ctx.stroke();
-      ctx.lineWidth=4;
-      for(const sx of[-58,-18,24]){
-        ctx.beginPath();ctx.moveTo(x+sx,y-30);ctx.lineTo(x+sx,y-9);ctx.stroke();
-      }
-      /* gift sack in the back */
-      ctx.fillStyle="#2f9e4f";
-      ctx.beginPath();ctx.ellipse(x-52,y-62,22,27,.15,0,6.29);ctx.fill();
-      ctx.fillStyle="#ffd76e";ctx.fillRect(x-63,y-92,22,8);
-      ctx.fillStyle="#d92b3a";ctx.fillRect(x-60,y-72,16,14);
-      ctx.fillStyle="#ffd76e";ctx.fillRect(x-54,y-72,3.6,14);
-      ctx.fillStyle="#2f68d8";ctx.fillRect(x-42,y-58,14,12);
-      /* Ded Moroz seated, waving */
-      const dx=x-8;
-      ctx.fillStyle="#b8202a";
-      ctx.beginPath();ctx.moveTo(dx-24,y-40);ctx.lineTo(dx-16,y-104);
-      ctx.lineTo(dx+16,y-104);ctx.lineTo(dx+24,y-40);ctx.closePath();ctx.fill();
-      ctx.fillStyle="
+  ctx.fillStyle="#ff
