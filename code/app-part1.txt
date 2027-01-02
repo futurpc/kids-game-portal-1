@@ -107,8 +107,9 @@ const sfx={
 
 /* ---------------- games, levels, progression ---------------- */
 const LEVELS=5; /* most games; Super Pip has 38 (114 stars),
-   Cube Builder has 13, Little Coder and Water Works have 10, Digger 8 */
-const gameLevels=g=>g==="platform"?38:g==="cube"?13:
+   Cube Builder has 16, Little Coder and Water Works have 10, Digger 8,
+   Piano Practice 5 (100 melodies inside each of levels 1–3, 10 in 4–5) */
+const gameLevels=g=>g==="platform"?38:g==="cube"?16:
   (g==="water"||g==="coder")?10:g==="digger"?8:LEVELS;
 /* ---------------- screenshot mode ----------------
    ?shot=1&level=N opens Super Pip level N directly for clean
@@ -124,6 +125,9 @@ const gameLevels=g=>g==="platform"?38:g==="cube"?13:
    mission with a part-built arrow program,
    ?shot=1&game=water&level=N a pipe puzzle with the stream
    already flowing partway,
+   ?shot=1&game=piano&level=N sheet music mid-melody with the
+   current note gold and its key glowing (level 5 shows a
+   hidden "?" note with no glow),
    ?shot=1&game=chess|checkers&level=N a friendly board mid-game
    with the hint bulb's star showing,
    ?shot=1&game=digger&level=N the Digger mid-dig with
@@ -144,7 +148,7 @@ const SHOT=(()=>{
     const q=new URLSearchParams(location.search);
     if(!["1","true",""].includes(q.get("shot")))return null;
     const game=q.get("game")==="turbo"||q.get("game")==="cube"||q.get("game")==="powder"||q.get("game")==="maze"||q.get("game")==="digger"||q.get("game")==="chess"||q.get("game")==="checkers"?q.get("game"):
-      ["math","letters","logic","coder","water"].includes(q.get("game"))?q.get("game"):
+      ["math","letters","logic","coder","water","piano"].includes(q.get("game"))?q.get("game"):
       (q.get("game")==null||q.get("game")==="platform")?"platform":null;
     if(!game)return null;
     const lvl=Number(q.get("level"));
@@ -162,6 +166,13 @@ const SHOT=(()=>{
   }catch(e){return null;}
 })();
 if(SHOT){document.body.classList.add("shot");soundOn=false;syncSoundButtons();}
+/* ?dedmoroz=1 is a direct link to the Ded Moroz tracker dashboard:
+   it opens straight away and never asks "Who's playing?" first —
+   even on a fresh device with no profile. No profile is created
+   for it; the picker only appears if the visitor then heads to
+   the games (‹ Игры) with nobody chosen yet. */
+const DM_DIRECT=(()=>{try{return new URLSearchParams(location.search)
+  .get("dedmoroz")==="1";}catch(e){return false;}})();
 const GAMES={
   platform:{title:"Super Pip Adventure",color:"#35c759",labels:["Coins","Lives"],
     names:["Green Hills","Sunset Valley","Snowy Peaks","Starry Night","Lava Castle",
@@ -236,7 +247,8 @@ const GAMES={
   cube:{title:"Cube Builder",color:"#3dc9f2",labels:["Crystals","Lives"],
     names:["Green Meadow","Desert Pyramid","Snowy Village","Lava Castle","Sky Islands",
            "Jungle Temple","Ocean Monument","Ember Fortress","Void Islands","Diamond Mountain",
-           "Ded Moroz Village","Snegurochka Ice Palace","New Year Night"],
+           "Ded Moroz Village","Snegurochka Ice Palace","New Year Night",
+           "Yolka Forest","Ded Moroz Workshop","Midnight Fireworks Town"],
     goal:l=>{
       const keys="<br>← → move · ↑ / Space jump (hold ▲ to climb vines 🌿 and swim up 🏊, ▼ to dive) · tap a block to ⛏️ mine it, tap empty space to 🧱 build there"+
         "<br>Keys: <b>X</b> mine · <b>E</b> build";
@@ -253,7 +265,10 @@ const GAMES={
         10:"<b>Diamond Mountain</b>! Bridge the crevasse, climb the <b>vines</b> 🌿 up the snowy cliff, mine through the summit wall and plant yourself by the flag. Collect <b>💎 6 diamonds</b>!",
         11:"🎄 <b>Ded Moroz Village</b>! Slide over the frozen pond past the snowy <b>izba</b> and the decorated <b>yolka</b>, say hi to <b>Ded Moroz</b> 🎅, <b>mine gift boxes 🎁 and diamond ore 💎</b>, pillar up the village hill, build a bridge over the snow pit and collect <b>💎/🎁 6</b>! Mind the snowmen ⛄",
         12:"❄️ <b>Snegurochka Ice Palace</b>! <b>Snegurochka</b> is waiting by her sparkling ice towers — bridge the icy moat, mine through the palace walls for <b>gifts 🎁 and diamonds 💎</b>, climb the garland vines to the palace roof and collect <b>💎/🎁 8</b>! The ice is slippery!",
-        13:"🎆 <b>New Year Night</b>! Fireworks over the <b>clock tower</b> 🕛 — almost midnight! Bridge the snow pit, pillar up, mine <b>gift boxes 🎁 and diamond ore 💎</b>, slide the ice lake to <b>Ded Moroz and his reindeer sleigh</b> 🛷 and collect <b>💎/🎁 8</b> before the clock strikes twelve!"
+        13:"🎆 <b>New Year Night</b>! Fireworks over the <b>clock tower</b> 🕛 — almost midnight! Bridge the snow pit, pillar up, mine <b>gift boxes 🎁 and diamond ore 💎</b>, slide the ice lake to <b>Ded Moroz and his reindeer sleigh</b> 🛷 and collect <b>💎/🎁 8</b> before the clock strikes twelve!",
+        14:"🌲 <b>Yolka Forest</b>! A <b>giant decorated yolka</b> 🎄 towers over the pines — slide the frozen pond, <b>climb the garland vine</b> 🌿 (hold ▲) up to its branches, mine <b>gift boxes 🎁 and diamond ore 💎</b> in the branches, build a bridge over the snow pit and collect <b>💎/🎁 7</b>! Mind the snowmen ⛄",
+        15:"🎁 <b>Ded Moroz Workshop</b>! Toys and gifts everywhere 🧸 — say hi to <b>Ded Moroz</b> 🎅, bridge the icy stream, <b>pillar up to the workshop roof</b>, mine through the walls for <b>gifts 🎁 and diamonds 💎</b>, bridge the snow pit and collect <b>💎/🎁 8</b>!",
+        16:"🎆 <b>Midnight Fireworks Town</b>! The clock is striking <b>twelve</b> 🕛 and fireworks fill the sky — bridge the snow pit, pillar up the town rooftops, mine <b>gift boxes 🎁 and diamond ore 💎</b>, slide the ice lake to <b>Ded Moroz and his sleigh</b> 🛷 and collect <b>💎/🎁 9</b>! Happy New Year! 🎉"
       }[l];
       return what+keys;
     }},
@@ -343,6 +358,20 @@ const GAMES={
         10:"The <b>Grand Fountain</b> finale ⛲ — the biggest boards, two targets every time, and a cross pipe that splits four ways. You are the water master!"
       }[l];
       return what+"<br>Water flows through connected pipes — follow the blue! 💧 Stuck? Tap <b>💡 Hint</b>. No sound needed — just look! 👀";
+    }},
+  piano:{title:"Piano Practice",color:"#8a4ae0",labels:["Melody","Notes"],
+    names:["First Notes C–G","Adding A","Full Octave",
+           "Leaps and Stars","Piano Star"],
+    goal:l=>{
+      const what={
+        1:"🎹 Read the <b>sheet music</b>! The <b>gold note</b> on the staff is the one to play — and its <b>key glows gold</b> too. Tap it and hear the piano sing! Notes <b>C D E F G</b>, with their names on the keys.",
+        2:"🎹 A new note joins: <b>A</b>! The melodies grow a little longer — and once in a while a note's key <b>won't glow</b> 🤫 Read the staff and find the key yourself! Wrong tap? The glow comes back to help.",
+        3:"🎹 The <b>full octave</b>: C D E F G A B and high <b>C</b>! Now about <b>1 note in 5</b> has no glowing key — you're really reading music now. The key names start to fade…",
+        4:"🎹 <b>Leaps!</b> The melodies jump around the keyboard, and about <b>1 note in 3</b> hides its glowing key. Only middle C keeps its name. You can do it, pianist!",
+        5:"🌟 <b>Piano Star!</b> Long concert melodies, and <b>half the notes</b> have no glowing key at all — just you and the sheet music. Finish all 10 melodies to become a Piano Star!"
+      }[l];
+      return what+"<br>🎵 <b>"+(l<=3?100:10)+" melodies</b> in this level, each a real song of <b>16–32 notes</b> — the sheet music pages along as you play. Finish them all to open the next level. Your progress is saved, so you can take a break and come back! Tap <b>▶ Listen first</b> to hear a melody before you play it."+
+        (soundOn?"":"<br>🔇 <b>Sound is off</b> — tap the gold button in the game to turn it on and hear the piano!");
     }},
   snake:{title:"Snake",color:"#5ee07f",labels:["Apples","Length"],
     names:["The Garden","Stone Path","Crossroads","The Maze","Serpent King"],
@@ -460,7 +489,7 @@ const MEM_PAIRS=[3,6,8,10,12];
 
    PLAY-PASS DEPENDENCY (one currency): educational games
    (EDU_GAMES — Web Hero Math, ABC Letters, Logic Lab,
-   Little Coder and Water Works) earn EDU_REWARD passes only
+   Little Coder, Water Works and Piano Practice) earn EDU_REWARD passes only
    for finishing the FRONTIER level — the next uncompleted
    one (see eduFrontier). Replays of completed levels are
    practice: playable, stars can improve, but no tickets, so
@@ -484,19 +513,25 @@ const MEM_PAIRS=[3,6,8,10,12];
    passes existed (or brand-new players) get STARTER_PASSES
    once. Saves from the old key+pass system convert their key
    balance into passes 1:1 on load (see loadProgress). */
-const EDU_GAMES=new Set(["math","letters","logic","coder","water"]);
-const EDU_ORDER=["math","letters","logic","coder","water"];
+const EDU_GAMES=new Set(["math","letters","logic","coder","water","piano"]);
+const EDU_ORDER=["math","letters","logic","coder","water","piano"];
 const isEdu=g=>EDU_GAMES.has(g);
 const EDU_REWARD={passes:3};        /* per frontier level finished */
 const PLAY_COST=1;                  /* starting an open fun level */
 const UNLOCK_PLAY_COST=2;           /* unblocking a new level + playing it */
 const STARTER_PASSES=3;             /* one-time grant on migration */
 const SAVE_KEY="goshas-games-progress-v1";
-const unlocked={platform:1,turbo:1,cube:1,powder:1,math:1,letters:1,logic:1,coder:1,water:1,snake:1,breakout:1,memory:1,maze:1,digger:1};
-const stars={platform:{},turbo:{},cube:{},powder:{},math:{},letters:{},logic:{},coder:{},water:{},snake:{},breakout:{},memory:{},maze:{},digger:{}};
+const unlocked={platform:1,turbo:1,cube:1,powder:1,math:1,letters:1,logic:1,coder:1,water:1,piano:1,snake:1,breakout:1,memory:1,maze:1,digger:1,chess:1,checkers:1};
+const stars={platform:{},turbo:{},cube:{},powder:{},math:{},letters:{},logic:{},coder:{},water:{},piano:{},snake:{},breakout:{},memory:{},maze:{},digger:{},chess:{},checkers:{}};
+/* Piano Practice inside-the-level progress: melodies finished
+   per level (of 100 in levels 1–3, of 10 in levels 4–5) +
+   wrong taps / notes so far, so Simon can resume mid-level.
+   Saved + cloud-merged with the profile. */
+const pianoMelodyTotal=l=>l<=3?100:10;
+let pianoProgress={};
 let passBalance=STARTER_PASSES;
-const keyUnlocked={platform:[],turbo:[],cube:[],powder:[],math:[],letters:[],logic:[],coder:[],water:[],snake:[],breakout:[],memory:[],maze:[],digger:[]};
-const grandfathered={platform:1,turbo:1,cube:1,powder:1,math:1,letters:1,logic:1,coder:1,water:1,snake:1,breakout:1,memory:1,maze:1};
+const keyUnlocked={platform:[],turbo:[],cube:[],powder:[],math:[],letters:[],logic:[],coder:[],water:[],piano:[],snake:[],breakout:[],memory:[],maze:[],digger:[],chess:[],checkers:[]};
+const grandfathered={platform:1,turbo:1,cube:1,powder:1,math:1,letters:1,logic:1,coder:1,water:1,piano:1,snake:1,breakout:1,memory:1,maze:1,digger:1,chess:1,checkers:1};
 let migratedSave=false;
 
 /* ================================================================
@@ -523,7 +558,7 @@ const PROFILES_KEY="goshas-games-profiles-v1";
 const CLOUD_QUEUE_KEY="goshas-games-cloud-queue-v1";
 const PROFILE_AVATARS=["🦸","🦁","🚀","🐼","🦊","🐸","🦄","🐙","⚽","🎸","🌈","🤖"];
 const GAME_ORDER=["platform","turbo","cube","powder","math","letters",
-                  "logic","coder","water","snake","breakout","memory","maze",
+                  "logic","coder","water","piano","snake","breakout","memory","maze",
                   "chess","checkers","digger"];
 let profilesStore={version:1,activeId:null,profiles:[]};
 let syncState=(SUPABASE_URL&&SUPABASE_ANON_KEY)?"idle":"local";
@@ -664,15 +699,16 @@ function persistProfilesStore(){
   catch(e){/* storage blocked: profiles last for this session */}
 }
 function snapshotProgress(){
-  return {version:11,unlocked:cloneData(unlocked),stars:cloneData(stars),
+  return {version:12,unlocked:cloneData(unlocked),stars:cloneData(stars),
     passes:passBalance,keyUnlocked:cloneData(keyUnlocked),
-    grandfathered:cloneData(grandfathered)};
+    grandfathered:cloneData(grandfathered),
+    piano:cloneData(pianoProgress)};
 }
 function freshProgress(){
   const u={},s={},k={},gf={};
   for(const g of Object.keys(GAMES)){u[g]=1;s[g]={};k[g]=[];gf[g]=1;}
-  return {version:11,unlocked:u,stars:s,passes:STARTER_PASSES,
-          keyUnlocked:k,grandfathered:gf};
+  return {version:12,unlocked:u,stars:s,passes:STARTER_PASSES,
+          keyUnlocked:k,grandfathered:gf,piano:{}};
 }
 /* merge two progress snapshots keeping the best of each —
    max stars per level, max unlocked/grandfathered frontier,
@@ -718,7 +754,7 @@ function mergeProgressMax(a,b){
     return s;
   };
   const out=norm(a),other=norm(b);
-  out.version=11;
+  out.version=12;
   /* tickets: max, never less — a spent balance on one device
      must not erase tickets earned on another */
   out.passes=Math.max(out.passes,other.passes);
@@ -754,6 +790,19 @@ function mergeProgressMax(a,b){
       l=>Number.isInteger(l)&&l>=2&&l<=maxL))].sort((x,y)=>x-y);
   }
   out.keyUnlocked=mergedKeys;
+  /* Piano Practice melody progress: keep the side that finished
+     more melodies in each level (its wrong/notes counts travel
+     with it); ties keep the fewer wrong taps. Sanitized. */
+  const mergedPiano={};
+  for(let l=1;l<=5;l++){
+    const cand=[out.piano&&out.piano[l],other.piano&&other.piano[l]]
+      .filter(v=>v&&typeof v==="object")
+      .map(v=>({done:num(v.done,0,pianoMelodyTotal(l)),wrong:num(v.wrong,0,1e6),
+                notes:num(v.notes,0,1e6)}))
+      .sort((x,y)=>y.done-x.done||x.wrong-y.wrong);
+    if(cand.length&&cand[0].done>0)mergedPiano[l]=cand[0];
+  }
+  out.piano=mergedPiano;
   return out;
 }
 /* merge two stats objects keeping the best of each: union of
@@ -942,90 +991,4 @@ async function fetchCloudProfile(name){
   return Array.isArray(rows)&&rows.length?rows[0]:null;
 }
 /* pull on profile select; ALWAYS merge, never replace and
-   never last-write-wins: an empty profile created first on a
-   fresh device (newer updatedAt, no progress) must not wipe
-   the real progress migrated on the iPad, and vice versa.
-   Timestamps only decide nothing here — content does: if the
-   merged result has more than the cloud row, push it back up
-   so the cloud heals to the best of both. */
-async function pullProfileCloud(p){
-  if(!cloudConfigured()||SHOT||!p)return;
-  syncState="syncing";updateSyncBadge();
-  try{
-    const row=await fetchCloudProfile(p.name);
-    if(row&&row.data){
-      const cloudAt=Number.isFinite(row.data.updatedAt)
-        ?row.data.updatedAt:Date.parse(row.updated_at)||0;
-      const cloudProgress=mergeProgressMax(row.data.progress,null);
-      const cloudStats=mergeStatsMax(row.data.stats,null);
-      /* local PIN/avatar stay local — cloud rows carry no PIN */
-      if(mergeCloudDataIntoProfile(p,row.data))
-        refreshAfterCloudMerge(p);
-      else persistProfilesStore();
-      p.updatedAt=Math.max(p.updatedAt||0,cloudAt);
-      const localAhead=
-        stableStringify(p.progress)!==stableStringify(cloudProgress)||
-        stableStringify(p.stats)!==stableStringify(cloudStats);
-      if(localAhead)await pushProfileCloud(p);
-      else syncState="synced";
-    }else{
-      await pushProfileCloud(p); /* first sync creates the row */
-    }
-  }catch(e){
-    noteCloudFailure(e);
-    enqueueCloud(p);
-  }
-  updateSyncBadge();
-}
-function scheduleCloudPush(){
-  if(!cloudConfigured()||SHOT||cloudPushTimer)return;
-  cloudPushTimer=setTimeout(()=>{
-    cloudPushTimer=0;
-    const p=activeProfile();
-    if(p)pushProfileCloud(p);
-  },4000);
-}
-function syncStatusText(){
-  if(!cloudConfigured())
-    return "☁️ <b>Cloud not connected</b> — profiles and stats save on this device only. "+
-      "Add the Supabase URL + anon key at the top of the code to sync across devices.";
-  return {synced:"☁️ <b>Cloud synced</b> — progress and stats are backed up.",
-    syncing:"☁️ Syncing…",
-    setup:"☁️ <b>Cloud table not set up yet</b> — profiles and stats are saved on this device and queued; they will sync once the <b>game_profiles</b> table exists in Supabase.",
-    pending:"☁️ <b>Sync pending</b> — changes are queued on this device and will upload when possible.",
-    offline:"☁️ <b>Offline</b> — changes are queued on this device and will upload when you're back online.",
-    idle:"☁️ Cloud connected."}[syncState]||"☁️ Cloud connected.";
-}
-function updateSyncBadge(){
-  const el=$("cloudStatus");
-  if(el&&$("statsSheet").classList.contains("show"))
-    el.innerHTML=syncStatusText();
-  const btn=$("profileBtn");
-  if(btn)btn.title=cloudConfigured()
-    ?"Who's playing? · "+syncState:"Who's playing?";
-}
-function resetProgressGlobals(){
-  for(const g of Object.keys(GAMES)){
-    unlocked[g]=1;stars[g]={};keyUnlocked[g]=[];grandfathered[g]=1;
-  }
-  passBalance=STARTER_PASSES;
-}
-/* apply one progress snapshot (legacy save or a profile's) to
-   the working globals — call resetProgressGlobals() first when
-   switching profiles so nothing leaks between players */
-function applyProgressData(data){
-  if(!data||typeof data!=="object"){migratedSave=true;return;}
-    /* First Words / Shape Safari were replaced by Logic Lab /
-       Little Coder: their stars, unlocks and grandfathering carry
-       over to the new games (passes are untouched), so nothing
-       Simon earned is ever lost in the swap */
-    for(const [oldG,newG] of [["words","logic"],["shapes","coder"]]){
-      for(const field of ["unlocked","stars","keyUnlocked","grandfathered"]){
-        if(data[field]&&typeof data[field]==="object"&&
-           data[field][newG]==null&&data[field][oldG]!=null){
-          data[field][newG]=data[field][oldG];migratedSave=true;
-        }
-      }
-    }
-    for(const g of Object.keys(GAMES)){
-      const maxL=gameLevels(g);
+   never last-write-wins: an

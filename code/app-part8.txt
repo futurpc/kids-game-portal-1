@@ -1,4 +1,44 @@
- glass2=vgrad(x,s.y+62,30,[[0,"#ffe9b0"],[1,"#e8a83d"]]);
+13);
+      ctx.lineTo(wx-Math.cos(a)*13,s.y+s.h-14-Math.sin(a)*13);ctx.stroke();
+    }
+    /* warm electronics box body (deck Pip rides on) */
+    const body=vgrad(x,s.y,44,[[0,"#f2e8d8"],[.55,"#d9c9a8"],[1,"#a8926e"]]);
+    ctx.fillStyle=body;ctx.beginPath();ctx.roundRect(x,s.y,s.w,42,9);ctx.fill();
+    ctx.strokeStyle="rgba(110,90,60,.6)";ctx.lineWidth=2.6;ctx.stroke();
+    ctx.fillStyle="#c96a42";ctx.fillRect(x+6,s.y+26,s.w-12,9); /* dust stripe */
+    for(let px=x+22;px<x+s.w-14;px+=34)
+      ell(px,s.y+15,4,4,"rgba(110,90,60,.65)");
+    ctx.fillStyle="rgba(255,255,255,.6)";ctx.fillRect(x+6,s.y+3,s.w-12,3.4);
+    /* solar panel wing */
+    ctx.save();ctx.translate(x+30,s.y-4);ctx.rotate(-.16);
+    const panel=vgrad(0,-8,16,[[0,"#3d6ad9"],[1,"#1d3580"]]);
+    ctx.fillStyle=panel;ctx.beginPath();ctx.roundRect(-52,-8,104,16,4);ctx.fill();
+    ctx.strokeStyle="rgba(180,210,255,.7)";ctx.lineWidth=1.8;
+    for(let px=-38;px<48;px+=17){
+      ctx.beginPath();ctx.moveTo(px,-7);ctx.lineTo(px,7);ctx.stroke();
+    }
+    ctx.restore();
+    /* camera mast with friendly eyes */
+    capsule(x+s.w-42,s.y,x+s.w-42,s.y-52,7,"#9aa3b2");
+    ctx.fillStyle="#f2e8d8";ctx.beginPath();
+    ctx.roundRect(x+s.w-66,s.y-76,48,28,8);ctx.fill();
+    ctx.strokeStyle="rgba(110,90,60,.65)";ctx.lineWidth=2.4;ctx.stroke();
+    for(const ex of[x+s.w-54,x+s.w-30]){
+      ell(ex,s.y-62,7,7,"#2e3a4a");
+      ell(ex-2,s.y-64,2.4,2.4,"#bde6ff");
+    }
+    ell(x+s.w-42,s.y-84,4,4,"#e83a47"); /* blinking light */
+    if(Math.sin(t*4)>0)ell(x+s.w-42,s.y-84,9,9,"rgba(255,90,90,.3)");
+    return;
+  }
+  if(s.type==="dome"){ /* Mars station glass dome, roof walkable */
+    blobShadow(x+s.w/2,s.y+s.h+5,s.w*.56,.3);
+    /* habitat inside */
+    const hab=vgrad(x,s.y+40,s.h-40,[[0,"#ffffff"],[1,"#c9d4e2"]]);
+    ctx.fillStyle=hab;ctx.beginPath();
+    ctx.roundRect(x+52,s.y+52,s.w-104,s.h-52,14);ctx.fill();
+    ctx.strokeStyle="rgba(100,120,145,.6)";ctx.lineWidth=2.4;ctx.stroke();
+    const glass2=vgrad(x,s.y+62,30,[[0,"#ffe9b0"],[1,"#e8a83d"]]);
     for(let wx=x+76;wx<x+s.w-90;wx+=56){
       ctx.fillStyle=glass2;ctx.beginPath();ctx.roundRect(wx,s.y+66,36,30,7);ctx.fill();
       ctx.strokeStyle="rgba(120,90,40,.55)";ctx.lineWidth=2;ctx.stroke();
@@ -1327,27 +1367,4 @@
     moon:["#f2f4fa","#b8bfd2","#6b7288"],mars:["#ffd9b0","#e08a5c","#8a4526"],
     mosmetro:["#ffffff","#f2e8d8","#b8a482"],
     sarasota:["#b8f0e8","#3dc9b8","#147a6e"],orlando:["#ffd9ec","#ff8ab0","#a81f5c"],
-    miami:["#ffe0c9","#ff9e7a","#b84a2e"],london:["#dbe7f2","#9ab4cc","#54687c"],
-    egypt:["#fff3d0","#e8cc8f","#a8874e"],tokyo:["#ffd9ec","#ff9ec4","#a81f5c"],
-    australia:["#ffe0b8","#f5a623","#9c6200"],winter:["#ffffff","#dce9f5","#9ab4cc"],
-    icecave:["#eaf9ff","#a8dcf5","#4a84ad"]}[th.kind]||["#c9a86e","#8a6a42","#54380f"];
-  const g=vgrad(x,s.y,22,[[0,pal[0]],[.45,pal[1]],[1,pal[2]]]);
-  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x,s.y,s.w,22,7);ctx.fill();
-  ctx.strokeStyle="rgba(25,16,8,.5)";ctx.lineWidth=2.4;ctx.stroke();
-  ctx.fillStyle="rgba(255,255,255,.42)";ctx.fillRect(x+5,s.y+2.5,s.w-10,3.6);
-  if(th.kind==="mine"||th.kind==="soil"){ /* plank seams + nails */
-    ctx.strokeStyle="rgba(60,38,14,.5)";ctx.lineWidth=2;
-    for(let bx=x+34;bx<x+s.w-8;bx+=34){
-      ctx.beginPath();ctx.moveTo(bx,s.y+3);ctx.lineTo(bx,s.y+19);ctx.stroke();
-    }
-    for(const nx of[x+10,x+s.w-10])ell(nx,s.y+11,2.4,2.4,"rgba(40,26,10,.7)");
-  }else if(th.kind==="sewer"){ /* metal grate */
-    ctx.fillStyle="rgba(16,28,24,.55)";
-    for(let bx=x+10;bx<x+s.w-8;bx+=18)ctx.fillRect(bx,s.y+6,8,10);
-  }else if(th.kind==="core"){
-    ctx.strokeStyle="rgba(255,140,60,.75)";ctx.lineWidth=2;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(x+12,s.y+16);ctx.lineTo(x+s.w*.45,s.y+9);
-    ctx.lineTo(x+s.w-14,s.y+15);ctx.stroke();
-  }
-  if(th.kind==="soil"){ /* roots dangling underneath */
-    ctx.strokeStyle="rgba(124,85,39,.
+    miami:["#ffe0c9","#ff9e7a","#b84a2e"],london:[

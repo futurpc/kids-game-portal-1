@@ -1,4 +1,60 @@
-16-flap,side*48,-8-flap);
+");
+      ell(ex+e.dir*1.4,-26.6,1.7,2.1,"#2c1830");
+    }
+    ell(0,-22,2.6,2,"#2c1830");
+    ctx.strokeStyle="rgba(90,30,70,.7)";ctx.lineWidth=2.2;ctx.lineCap="round";
+    ctx.beginPath();ctx.arc(0,-20,4.2,.25,Math.PI-.25);ctx.stroke();
+    ell(-7,-16,4.6,6.4,"rgba(255,255,255,.55)",-.4); /* jelly shine */
+    ctx.restore();
+    return;
+  }
+  if(e.kind==="raptor"){ /* little dinosaur, all bounce + tail */
+    const bob4=Math.abs(Math.sin(e.ph))*3,cy5=e.y+18-bob4,cx=x+19;
+    blobShadow(cx,e.y+34,24,.26);
+    ctx.lineCap="round";
+    /* long balancing tail */
+    const tailG=vgrad(cx,cy5-12,26,[[0,"#8ee6a8"],[1,"#3d9e52"]]);
+    ctx.fillStyle=tailG;ctx.beginPath();
+    ctx.moveTo(cx-e.dir*12,cy5-4);
+    ctx.quadraticCurveTo(cx-e.dir*34,cy5-8+Math.sin(e.ph)*3,cx-e.dir*44,cy5+4);
+    ctx.quadraticCurveTo(cx-e.dir*26,cy5+7,cx-e.dir*11,cy5+7);
+    ctx.closePath();ctx.fill();
+    for(const side of[-1,1]){ /* springy legs */
+      const sw4=Math.sin(e.ph+(side<0?0:Math.PI))*8;
+      capsule(cx+side*6,cy5+7,cx+side*6+sw4*.5,e.y+23,6,"#3d9e52");
+      capsule(cx+side*6+sw4*.5,e.y+23,cx+side*6+sw4,e.y+31,5,"#2e7a3d");
+      ell(cx+side*6+sw4+3,e.y+32,6.4,2.8,"#2e7a3d");
+    }
+    const body=vgrad(cx,cy5-15,32,[[0,"#a8e88a"],[.55,"#57c95c"],[1,"#2e8a3d"]]);
+    ell(cx,cy5,19,13.5,body);
+    ell(cx+e.dir*4,cy5+5,11,7.6,"#f7ecc4"); /* belly */
+    for(let k=0;k<4;k++) /* back stripes */
+      ell(cx-10+k*7,cy5-9,3.4,5.4,"rgba(30,110,55,.55)",.4);
+    /* tiny arms */
+    capsule(cx+e.dir*13,cy5+2,cx+e.dir*19,cy5+8+Math.sin(e.ph*2)*2,4.6,"#3d9e52");
+    /* head with friendly snout */
+    ell(cx+e.dir*17,cy5-11,11.4,9.4,body);
+    ell(cx+e.dir*25,cy5-7,7.6,5.4,"#8ee6a8");
+    ell(cx+e.dir*30,cy5-9,1.9,1.6,"#1d5c2e");
+    ell(cx+e.dir*18,cy5-14,3.8,4.4,"#ffffff");
+    ell(cx+e.dir*19.4,cy5-13.6,2,2.4,"#1c2c1e");
+    ctx.strokeStyle="#1d5c2e";ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(cx+e.dir*24,cy5-5,5,.15,2.2);ctx.stroke();
+    ctx.fillStyle="#ffffff"; /* one goofy tooth */
+    ctx.beginPath();ctx.moveTo(cx+e.dir*27,cy5-2.4);
+    ctx.lineTo(cx+e.dir*29.4,cy5-2.4);ctx.lineTo(cx+e.dir*28.2,cy5+1.6);
+    ctx.closePath();ctx.fill();
+    return;
+  }
+  if(e.kind==="ptero"){ /* pterodactyl gliding overhead */
+    const cx=x+26,cy5=e.y+15,flap=Math.sin(e.ph*1.15)*13;
+    ctx.save();ctx.translate(cx,cy5);ctx.scale(e.dir,1);
+    /* big leathery wings */
+    for(const side of[-1,1]){
+      const wg=vgrad(0,-16,34,[[0,"#ffb35c"],[1,"#e86a3c"]]);
+      ctx.fillStyle=wg;ctx.beginPath();
+      ctx.moveTo(0,-2);
+      ctx.quadraticCurveTo(side*26,-16-flap,side*48,-8-flap);
       ctx.quadraticCurveTo(side*34,2-flap*.4,side*20,4);
       ctx.quadraticCurveTo(side*9,7,0,5);
       ctx.closePath();ctx.fill();
@@ -1186,44 +1242,4 @@ function drawPlat(s,x,th,t){
       ctx.strokeStyle="#5c6474";ctx.lineWidth=3;
       const a=t*3+wx;
       ctx.beginPath();
-      ctx.moveTo(wx+Math.cos(a)*13,s.y+s.h-14+Math.sin(a)*13);
-      ctx.lineTo(wx-Math.cos(a)*13,s.y+s.h-14-Math.sin(a)*13);ctx.stroke();
-    }
-    /* warm electronics box body (deck Pip rides on) */
-    const body=vgrad(x,s.y,44,[[0,"#f2e8d8"],[.55,"#d9c9a8"],[1,"#a8926e"]]);
-    ctx.fillStyle=body;ctx.beginPath();ctx.roundRect(x,s.y,s.w,42,9);ctx.fill();
-    ctx.strokeStyle="rgba(110,90,60,.6)";ctx.lineWidth=2.6;ctx.stroke();
-    ctx.fillStyle="#c96a42";ctx.fillRect(x+6,s.y+26,s.w-12,9); /* dust stripe */
-    for(let px=x+22;px<x+s.w-14;px+=34)
-      ell(px,s.y+15,4,4,"rgba(110,90,60,.65)");
-    ctx.fillStyle="rgba(255,255,255,.6)";ctx.fillRect(x+6,s.y+3,s.w-12,3.4);
-    /* solar panel wing */
-    ctx.save();ctx.translate(x+30,s.y-4);ctx.rotate(-.16);
-    const panel=vgrad(0,-8,16,[[0,"#3d6ad9"],[1,"#1d3580"]]);
-    ctx.fillStyle=panel;ctx.beginPath();ctx.roundRect(-52,-8,104,16,4);ctx.fill();
-    ctx.strokeStyle="rgba(180,210,255,.7)";ctx.lineWidth=1.8;
-    for(let px=-38;px<48;px+=17){
-      ctx.beginPath();ctx.moveTo(px,-7);ctx.lineTo(px,7);ctx.stroke();
-    }
-    ctx.restore();
-    /* camera mast with friendly eyes */
-    capsule(x+s.w-42,s.y,x+s.w-42,s.y-52,7,"#9aa3b2");
-    ctx.fillStyle="#f2e8d8";ctx.beginPath();
-    ctx.roundRect(x+s.w-66,s.y-76,48,28,8);ctx.fill();
-    ctx.strokeStyle="rgba(110,90,60,.65)";ctx.lineWidth=2.4;ctx.stroke();
-    for(const ex of[x+s.w-54,x+s.w-30]){
-      ell(ex,s.y-62,7,7,"#2e3a4a");
-      ell(ex-2,s.y-64,2.4,2.4,"#bde6ff");
-    }
-    ell(x+s.w-42,s.y-84,4,4,"#e83a47"); /* blinking light */
-    if(Math.sin(t*4)>0)ell(x+s.w-42,s.y-84,9,9,"rgba(255,90,90,.3)");
-    return;
-  }
-  if(s.type==="dome"){ /* Mars station glass dome, roof walkable */
-    blobShadow(x+s.w/2,s.y+s.h+5,s.w*.56,.3);
-    /* habitat inside */
-    const hab=vgrad(x,s.y+40,s.h-40,[[0,"#ffffff"],[1,"#c9d4e2"]]);
-    ctx.fillStyle=hab;ctx.beginPath();
-    ctx.roundRect(x+52,s.y+52,s.w-104,s.h-52,14);ctx.fill();
-    ctx.strokeStyle="rgba(100,120,145,.6)";ctx.lineWidth=2.4;ctx.stroke();
-    const
+      ctx.moveTo(wx+Math.cos(a)*13,s.y+s.h-14+Math.sin(a)*

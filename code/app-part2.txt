@@ -1,4 +1,91 @@
-
+ empty profile created first on a
+   fresh device (newer updatedAt, no progress) must not wipe
+   the real progress migrated on the iPad, and vice versa.
+   Timestamps only decide nothing here — content does: if the
+   merged result has more than the cloud row, push it back up
+   so the cloud heals to the best of both. */
+async function pullProfileCloud(p){
+  if(!cloudConfigured()||SHOT||!p)return;
+  syncState="syncing";updateSyncBadge();
+  try{
+    const row=await fetchCloudProfile(p.name);
+    if(row&&row.data){
+      const cloudAt=Number.isFinite(row.data.updatedAt)
+        ?row.data.updatedAt:Date.parse(row.updated_at)||0;
+      const cloudProgress=mergeProgressMax(row.data.progress,null);
+      const cloudStats=mergeStatsMax(row.data.stats,null);
+      /* local PIN/avatar stay local — cloud rows carry no PIN */
+      if(mergeCloudDataIntoProfile(p,row.data))
+        refreshAfterCloudMerge(p);
+      else persistProfilesStore();
+      p.updatedAt=Math.max(p.updatedAt||0,cloudAt);
+      const localAhead=
+        stableStringify(p.progress)!==stableStringify(cloudProgress)||
+        stableStringify(p.stats)!==stableStringify(cloudStats);
+      if(localAhead)await pushProfileCloud(p);
+      else syncState="synced";
+    }else{
+      await pushProfileCloud(p); /* first sync creates the row */
+    }
+  }catch(e){
+    noteCloudFailure(e);
+    enqueueCloud(p);
+  }
+  updateSyncBadge();
+}
+function scheduleCloudPush(){
+  if(!cloudConfigured()||SHOT||cloudPushTimer)return;
+  cloudPushTimer=setTimeout(()=>{
+    cloudPushTimer=0;
+    const p=activeProfile();
+    if(p)pushProfileCloud(p);
+  },4000);
+}
+function syncStatusText(){
+  if(!cloudConfigured())
+    return "☁️ <b>Cloud not connected</b> — profiles and stats save on this device only. "+
+      "Add the Supabase URL + anon key at the top of the code to sync across devices.";
+  return {synced:"☁️ <b>Cloud synced</b> — progress and stats are backed up.",
+    syncing:"☁️ Syncing…",
+    setup:"☁️ <b>Cloud table not set up yet</b> — profiles and stats are saved on this device and queued; they will sync once the <b>game_profiles</b> table exists in Supabase.",
+    pending:"☁️ <b>Sync pending</b> — changes are queued on this device and will upload when possible.",
+    offline:"☁️ <b>Offline</b> — changes are queued on this device and will upload when you're back online.",
+    idle:"☁️ Cloud connected."}[syncState]||"☁️ Cloud connected.";
+}
+function updateSyncBadge(){
+  const el=$("cloudStatus");
+  if(el&&$("statsSheet").classList.contains("show"))
+    el.innerHTML=syncStatusText();
+  const btn=$("profileBtn");
+  if(btn)btn.title=cloudConfigured()
+    ?"Who's playing? · "+syncState:"Who's playing?";
+}
+function resetProgressGlobals(){
+  for(const g of Object.keys(GAMES)){
+    unlocked[g]=1;stars[g]={};keyUnlocked[g]=[];grandfathered[g]=1;
+  }
+  pianoProgress={};
+  passBalance=STARTER_PASSES;
+}
+/* apply one progress snapshot (legacy save or a profile's) to
+   the working globals — call resetProgressGlobals() first when
+   switching profiles so nothing leaks between players */
+function applyProgressData(data){
+  if(!data||typeof data!=="object"){migratedSave=true;return;}
+    /* First Words / Shape Safari were replaced by Logic Lab /
+       Little Coder: their stars, unlocks and grandfathering carry
+       over to the new games (passes are untouched), so nothing
+       Simon earned is ever lost in the swap */
+    for(const [oldG,newG] of [["words","logic"],["shapes","coder"]]){
+      for(const field of ["unlocked","stars","keyUnlocked","grandfathered"]){
+        if(data[field]&&typeof data[field]==="object"&&
+           data[field][newG]==null&&data[field][oldG]!=null){
+          data[field][newG]=data[field][oldG];migratedSave=true;
+        }
+      }
+    }
+    for(const g of Object.keys(GAMES)){
+      const maxL=gameLevels(g);
       const u=data.unlocked&&data.unlocked[g];
       if(Number.isFinite(u))unlocked[g]=clamp(Math.floor(u),1,maxL);
       const saved=data.stars&&data.stars[g];
@@ -29,8 +116,10 @@
                play like every new fun level) through Diamond
                Mountain (10), finishing Diamond Mountain readies
                Ded Moroz Village (11, 2 passes to unlock + play)
-               through Snegurochka Ice Palace (12) to New Year
-               Night (13), and finishing Little Coder level 5
+               through Snegurochka Ice Palace (12) and New Year
+               Night (13) to Yolka Forest (14), Ded Moroz
+               Workshop (15) and Midnight Fireworks Town (16),
+               and finishing Little Coder level 5
                (Repeat Power) readies Longer Paths (6) — which
                also becomes the frontier level that earns +3
                tickets, since eduFrontier scans all 10 levels —
@@ -42,7 +131,7 @@
       }
     }
     /* saves from before ABC Letters / Logic Lab / Little Coder /
-       Water Works existed simply lack those games: they start
+       Water Works / Piano Practice existed simply lack those games: they start
        fresh (level 1,
        no stars) while every existing star/unlock/pass above
        is preserved exactly; mark migrated so the new shape of
@@ -62,6 +151,19 @@
        preserved exactly; freeze the new save shape right away */
     if(!(data.unlocked&&Number.isFinite(data.unlocked.powder)))
       migratedSave=true;
+    /* Piano Practice melody progress (absent in older saves:
+       starts empty, everything else preserved) */
+    pianoProgress={};
+    if(data.piano&&typeof data.piano==="object"){
+      for(let l=1;l<=5;l++){
+        const v=data.piano[l];
+        if(v&&typeof v==="object"&&Number.isFinite(v.done)&&v.done>0)
+          pianoProgress[l]={
+            done:clamp(Math.floor(v.done),0,pianoMelodyTotal(l)),
+            wrong:Number.isFinite(v.wrong)?Math.max(0,Math.floor(v.wrong)):0,
+            notes:Number.isFinite(v.notes)?Math.max(0,Math.floor(v.notes)):0};
+      }
+    }
     /* old key+pass saves: the key balance converts into play
        passes 1:1 (added below, once passes are known) and the
        keys field is dropped from the save — one currency now */
@@ -174,7 +276,10 @@ function renderProfileGrid(){
   $("profileIntro").textContent=profilesStore.profiles.length
     ?"Tap your name — your stars, levels and 🎟️ tickets are saved just for you."
     :"Let's make your player! Your stars, levels and 🎟️ tickets will be saved just for you.";
-  $("profileCloseBtn").style.display=activeProfile()?"":"none";
+  /* the ?dedmoroz=1 visitor may close the picker and keep
+     browsing — they were never asked for a name to get in */
+  $("profileCloseBtn").style.display=
+    (activeProfile()||DM_DIRECT)?"":"none";
 }
 function showProfileSection(which){
   $("profileMain").style.display=which==="main"?"":"none";
@@ -997,7 +1102,8 @@ function initProfiles(){
     sfx.pop();pinTarget=null;pinSuccess=null;
     renderProfileGrid();showProfileSection("main");});
   $("profileSheet").addEventListener("click",e=>{
-    if(e.target.id==="profileSheet"&&activeProfile())hideProfileSheet();});
+    if(e.target.id==="profileSheet"&&(activeProfile()||DM_DIRECT))
+      hideProfileSheet();});
   $("statsTabPlayer").addEventListener("click",()=>{
     sfx.pop();statsView="player";renderStatsView();});
   $("statsTabAdmin").addEventListener("click",()=>{
@@ -1031,8 +1137,10 @@ function initProfiles(){
       if(p)pullProfileCloud(p);
     });
   }
-  /* first open (or no player chosen yet): who is playing? */
-  if(!activeProfile())showProfileSheet();
+  /* first open (or no player chosen yet): who is playing?
+     Except the ?dedmoroz=1 direct link, which goes straight to
+     the tracker dashboard with no name asked and no profile made */
+  if(!activeProfile()&&!DM_DIRECT)showProfileSheet();
 }
 /* ADMIN ALL-OPEN: the profile named Gosha (case-insensitive —
    the same rule as isAdminProfile, which gates the Admin stats
@@ -1344,7 +1452,8 @@ function showKeySheet(emoji,title,text,yesLabel,yesAction,noLabel,noAction,celeb
     b.type="button";b.className="edu-choice";
     b.textContent={math:"🕸️ Web Hero Math",letters:"🔤 ABC Letters",
       logic:"🧪 Logic Lab",coder:"🤖 Little Coder",
-      water:"💧 Water Works"}[g];
+      water:"💧 Water Works",
+      piano:"🎹 Piano Practice"}[g];
     b.setAttribute("aria-label","Play "+GAMES[g].title+" to earn play passes");
     b.addEventListener("click",()=>{sfx.pop();hideKeySheet();goLevels(g);});
     eduBox.appendChild(b);
@@ -1362,7 +1471,7 @@ $("keySheet").addEventListener("click",e=>{
    one friendly prompt — 2 passes unblocks the level forever
    and starts it. Exactly 1 pass explains the 2-pass cost (an
    open level still costs 1); 0 passes sends Simon to a
-   learning game (his choice of the five). */
+   learning game (his choice of the six). */
 function promptUnlock(game,l,fromNext){
   const name=GAMES[game].names[l-1],title=GAMES[game].title;
   const later=()=>{hideKeySheet();if(fromNext||view==="game")goLevels(game);};
@@ -1375,98 +1484,4 @@ function promptUnlock(game,l,fromNext){
         if(!spendUnlockAndPlay(game,l)){promptUnlock(game,l,fromNext);return;}
         justUnlocked={game,level:l};
         sfx.unlock();
-        hideKeySheet();
-        startLevel(game,l,{prepaid:true}); /* the 2 passes covered this play */
-      },
-      "Not yet",later);
-  }else if(passBalance===1){
-    sfx.bump();
-    showKeySheet("🎟️","You need 2 passes! 🎟️",
-      "A <b>new level</b> costs <b>2 🎟️</b> — 1 to unlock it forever "+
-      "and 1 to play. You have <b>🎟️ ×1</b>.<br>"+
-      "Play an open level for <b>1 🎟️</b>, or finish the glowing "+
-      "next learning level to earn <b>+3 🎟️</b> and unlock "+
-      "<b>Level "+l+" · "+name+"</b>. Pick one:",
-      "Later",later,null,null,false,true);
-  }else{
-    sfx.bump();
-    showKeySheet("🎟️","No play passes! 🎟️",
-      "Play a <b>learning game</b> to earn passes! 🎟️<br>"+
-      "Finish the glowing next level and you get <b>+3 🎟️</b> — "+
-      "then come back and unlock <b>Level "+l+" · "+name+
-      "</b> for 2. Pick one:",
-      "Later",later,null,null,false,true);
-  }
-}
-/* Starting a fun level with no passes left: friendly redirect to
-   a learning game (Simon's choice), always free, earns 3 passes. */
-function promptNoPasses(game,l){
-  sfx.bump();
-  const name=GAMES[game].names[l-1];
-  const later=()=>{hideKeySheet();if(view==="game")goLevels(game);};
-  showKeySheet("🎟️","No play passes! 🎟️",
-    "Play a <b>learning game</b> to earn more 🎟️<br>"+
-    "Finish the glowing next level and you get <b>+3 🎟️ play passes</b> — "+
-    "then come back and play <b>Level "+l+" · "+name+"</b>! Pick one:",
-    "Later",later,null,null,false,true);
-}
-/* Tapping a 🔒 tile explains the previous-level dependency. */
-function promptPrevLocked(game,l){
-  sfx.bump();
-  const name=GAMES[game].names[l-1];
-  const text=isEdu(game)
-    ?"Finish <b>Level "+(l-1)+"</b> first, then <b>Level "+l+" · "+name+
-     "</b> opens.<br>Finish the glowing next level to earn <b>+3 🎟️ play passes</b> — replays are practice!"
-    :"Finish <b>Level "+(l-1)+"</b> first. Then <b>Level "+l+" · "+name+
-     "</b> costs <b>2 🎟️</b> to unlock and play (earn passes in a learning game). Open levels cost <b>1 🎟️</b> per play.";
-  if(canPlay(game,l-1)){
-    showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
-      "▶ Play level "+(l-1),()=>{hideKeySheet();startLevel(game,l-1);},
-      "Later",hideKeySheet);
-  }else if(levelState(game,l-1)==="key"){
-    showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
-      "🎟️ Unlock level "+(l-1),()=>promptUnlock(game,l-1,false),
-      "Later",hideKeySheet);
-  }else{
-    showKeySheet("🔒","Finish level "+(l-1)+" first!",text,
-      "OK",hideKeySheet);
-  }
-}
-function goLevels(game){
-  if(!SHOT&&!activeProfile()){showProfileSheet();return;}
-  flushStats();
-  if(game!=="maze"&&typeof mazeNetStop==="function")mazeNetStop(true);
-  if(!(typeof isBoardGame==="function"&&isBoardGame(game))&&
-     typeof boardNetStop==="function")boardNetStop(true);
-  active=game;mode="idle";exitFullscreen();hideKeySheet();
-  $("levelView").classList.toggle("powder-levels",game==="powder");
-  if(typeof stopMathSpeech==="function")stopMathSpeech();
-  $("levelGameTitle").textContent=GAMES[game].title;
-  const eduFront=isEdu(game)&&!allOpen()?eduFrontier(game):null;
-  $("levelSub").textContent=game==="maze"&&typeof mazeLevelSub==="function"&&mazeLevelSub()
-    ?mazeLevelSub()
-    :typeof isBoardGame==="function"&&isBoardGame(game)&&
-     typeof boardLevelSub==="function"&&boardLevelSub(game)
-    ?boardLevelSub(game)
-    :allOpen()
-    ?"👑 Admin · all open · free"
-    :isEdu(game)
-    ?(eduFront.allDone
-      ?"🎟️ +3 on top level · replays practice"
-      :"🎟️ +3 on Level "+eduFront.level+" · replays practice")
-    :passBalance>0
-      ?"🎟️ 1 per play · 2 to unlock + play"
-      :"No 🎟️ passes — play a learning game!";
-  refreshBalancePills();
-  $("levelStars").textContent="★ "+gameStars(game)+" / "+(gameLevels(game)*3);
-  const grid=$("levelGrid");grid.innerHTML="";
-  grid.classList.toggle("many",gameLevels(game)>5);
-  grid.classList.toggle("no-passes",
-    !allOpen()&&!isEdu(game)&&passBalance<1);
-  for(let l=1;l<=gameLevels(game);l++){
-    const state=levelState(game,l),got=stars[game][l]||0;
-    const isFrontier=!!eduFront&&state==="open"&&l===eduFront.level;
-    const isPractice=!!eduFront&&state==="open"&&!isFrontier;
-    const tile=document.createElement("button");
-    tile.className="level-tile"+
-      (state==="pre
+        hideK
